@@ -1,0 +1,1504 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Modrinth Studio — Download</title>
+		<meta
+			name="description"
+			content="Modrinth Studio is an unofficial fork of the Modrinth App with Lunar Client, LabyMod, NoRisk and Horizon as instances, a Play mode home screen and your own servers. Free for Windows, macOS and Linux."
+		/>
+		<meta property="og:title" content="Modrinth Studio" />
+		<meta
+			property="og:description"
+			content="The Modrinth App with extras. Free for Windows, macOS and Linux."
+		/>
+		<meta property="og:image" content="img/play-home.webp" />
+		<link rel="icon" href="icon.png" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+			rel="stylesheet"
+		/>
+		<style>
+			:root {
+				--bg: #0e0f11;
+				--bg-2: #131518;
+				--surface: #1a1c20;
+				--surface-2: #23262b;
+				--border: rgba(255, 255, 255, 0.08);
+				--border-strong: rgba(255, 255, 255, 0.14);
+				--text: #eef0f2;
+				--muted: #9ba1a9;
+				--brand: #1bd96a;
+				--brand-ink: #062b14;
+				--purple: #8b5cf6;
+				--radius: 20px;
+				color-scheme: dark;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			html {
+				scroll-behavior: smooth;
+			}
+			body {
+				margin: 0;
+				background: var(--bg);
+				color: var(--text);
+				font-family:
+					Inter,
+					system-ui,
+					-apple-system,
+					'Segoe UI',
+					Roboto,
+					sans-serif;
+				line-height: 1.55;
+				-webkit-font-smoothing: antialiased;
+				overflow-x: hidden;
+			}
+			a {
+				color: var(--brand);
+			}
+			img {
+				max-width: 100%;
+				height: auto;
+				display: block;
+			}
+			.wrap {
+				max-width: 1160px;
+				margin: 0 auto;
+				padding: 0 24px;
+			}
+
+			/* ---------- header ---------- */
+			header {
+				position: sticky;
+				top: 0;
+				z-index: 20;
+				background: rgba(14, 15, 17, 0.72);
+				backdrop-filter: blur(14px) saturate(1.4);
+				-webkit-backdrop-filter: blur(14px) saturate(1.4);
+				border-bottom: 1px solid var(--border);
+			}
+			header .wrap {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				height: 64px;
+			}
+			.brand {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				font-weight: 700;
+				font-size: 17px;
+				color: var(--text);
+				text-decoration: none;
+			}
+			.brand .mark {
+				width: 30px;
+				height: 30px;
+				border-radius: 8px;
+			}
+			nav {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+			}
+			nav a {
+				color: var(--muted);
+				text-decoration: none;
+				font-weight: 500;
+				font-size: 15px;
+				padding: 8px 12px;
+				border-radius: 10px;
+			}
+			nav a:hover {
+				color: var(--text);
+				background: rgba(255, 255, 255, 0.05);
+			}
+			nav .nav-cta {
+				color: var(--brand-ink);
+				background: var(--brand);
+				font-weight: 700;
+			}
+			nav .nav-cta:hover {
+				color: var(--brand-ink);
+				background: var(--brand);
+				filter: brightness(1.08);
+			}
+
+			/* ---------- hero ---------- */
+			.hero {
+				position: relative;
+				padding: 88px 0 72px;
+			}
+			.hero::before {
+				content: '';
+				position: absolute;
+				inset: 0;
+				background:
+					radial-gradient(45% 55% at 78% 30%, rgba(139, 92, 246, 0.18), transparent 70%),
+					radial-gradient(40% 50% at 20% 20%, rgba(27, 217, 106, 0.16), transparent 70%);
+				pointer-events: none;
+			}
+			.hero::after {
+				content: '';
+				position: absolute;
+				inset: 0;
+				background-image:
+					linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+					linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+				background-size: 48px 48px;
+				mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
+				-webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
+				pointer-events: none;
+			}
+			.hero .wrap {
+				position: relative;
+				z-index: 1;
+				display: grid;
+				grid-template-columns: 1fr 1.15fr;
+				gap: 56px;
+				align-items: center;
+			}
+			.eyebrow {
+				display: inline-flex;
+				align-items: center;
+				gap: 8px;
+				font-size: 13px;
+				font-weight: 600;
+				color: var(--brand);
+				background: rgba(27, 217, 106, 0.1);
+				border: 1px solid rgba(27, 217, 106, 0.25);
+				padding: 6px 12px;
+				border-radius: 999px;
+			}
+			.eyebrow .dot {
+				width: 7px;
+				height: 7px;
+				border-radius: 50%;
+				background: var(--brand);
+				box-shadow: 0 0 10px var(--brand);
+			}
+			h1 {
+				font-size: clamp(40px, 5.4vw, 66px);
+				line-height: 1.02;
+				letter-spacing: -0.035em;
+				font-weight: 800;
+				margin: 22px 0 18px;
+			}
+			h1 .accent {
+				background: linear-gradient(90deg, var(--brand), #6ee7a8 45%, #a78bfa);
+				-webkit-background-clip: text;
+				background-clip: text;
+				color: transparent;
+			}
+			.lead {
+				color: var(--muted);
+				font-size: 19px;
+				max-width: 520px;
+				margin: 0 0 32px;
+			}
+			.actions {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 12px;
+				align-items: center;
+			}
+			.btn {
+				display: inline-flex;
+				align-items: center;
+				gap: 10px;
+				font-weight: 700;
+				font-size: 17px;
+				padding: 15px 26px;
+				border-radius: 14px;
+				text-decoration: none;
+				transition:
+					transform 0.15s ease,
+					filter 0.15s ease,
+					background 0.15s ease;
+			}
+			.btn svg {
+				width: 20px;
+				height: 20px;
+				flex: none;
+			}
+			.btn-primary {
+				background: var(--brand);
+				color: var(--brand-ink);
+				box-shadow:
+					0 10px 30px rgba(27, 217, 106, 0.28),
+					inset 0 1px 0 rgba(255, 255, 255, 0.35);
+			}
+			.btn-primary:hover {
+				filter: brightness(1.07);
+				transform: translateY(-1px);
+			}
+			.btn-ghost {
+				color: var(--text);
+				background: rgba(255, 255, 255, 0.06);
+				border: 1px solid var(--border-strong);
+			}
+			.btn-ghost:hover {
+				background: rgba(255, 255, 255, 0.1);
+			}
+			.meta {
+				color: var(--muted);
+				font-size: 14px;
+				margin-top: 16px;
+				min-height: 22px;
+			}
+			.meta a {
+				color: var(--muted);
+			}
+			.os-row {
+				display: flex;
+				gap: 18px;
+				margin-top: 26px;
+				color: var(--muted);
+				font-size: 14px;
+			}
+			.os-row span {
+				display: inline-flex;
+				align-items: center;
+				gap: 7px;
+			}
+			.os-row svg {
+				width: 16px;
+				height: 16px;
+			}
+			.shot {
+				position: relative;
+			}
+			.shot::before {
+				content: '';
+				position: absolute;
+				inset: 8% 4% -6%;
+				background: radial-gradient(
+					closest-side,
+					rgba(27, 217, 106, 0.35),
+					rgba(139, 92, 246, 0.2),
+					transparent
+				);
+				filter: blur(40px);
+				z-index: -1;
+			}
+			.shot img {
+				border-radius: 18px;
+				border: 1px solid var(--border-strong);
+				box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.7);
+				transform: perspective(2000px) rotateY(-4deg);
+				transition: transform 0.6s ease;
+			}
+			.shot:hover img {
+				transform: perspective(2000px) rotateY(0deg);
+			}
+
+			/* ---------- clients strip ---------- */
+			.clients {
+				border-top: 1px solid var(--border);
+				border-bottom: 1px solid var(--border);
+				background: var(--bg-2);
+				padding: 26px 0;
+			}
+			.clients .wrap {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: center;
+				gap: 14px 30px;
+			}
+			.clients .label {
+				color: var(--muted);
+				font-size: 14px;
+				font-weight: 500;
+			}
+			.client {
+				display: inline-flex;
+				align-items: center;
+				gap: 10px;
+				font-weight: 600;
+				font-size: 15px;
+			}
+			.mono {
+				width: 30px;
+				height: 30px;
+				border-radius: 8px;
+				display: grid;
+				place-items: center;
+				font-size: 12px;
+				font-weight: 800;
+				color: #fff;
+			}
+			.logo {
+				width: 32px;
+				height: 32px;
+				border-radius: 9px;
+				object-fit: cover;
+				background: var(--surface-2);
+			}
+			.logo + .mono {
+				display: none;
+			}
+			.logo.failed {
+				display: none;
+			}
+			.logo.failed + .mono {
+				display: grid;
+			}
+			.mono.pack {
+				background: rgba(27, 217, 106, 0.14);
+				color: var(--brand);
+			}
+			.mono.pack svg {
+				width: 18px;
+				height: 18px;
+			}
+
+			/* ---------- features ---------- */
+			section {
+				padding: 96px 0;
+			}
+			.section-head {
+				text-align: center;
+				max-width: 640px;
+				margin: 0 auto 56px;
+			}
+			.kicker {
+				color: var(--brand);
+				font-weight: 700;
+				font-size: 13px;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+			}
+			h2 {
+				font-size: clamp(30px, 3.6vw, 42px);
+				line-height: 1.1;
+				letter-spacing: -0.025em;
+				margin: 10px 0 14px;
+			}
+			.section-head p {
+				color: var(--muted);
+				font-size: 18px;
+				margin: 0;
+			}
+			.feature-row {
+				display: grid;
+				grid-template-columns: 1fr 1.2fr;
+				gap: 64px;
+				align-items: center;
+				margin-bottom: 96px;
+			}
+			.feature-row:last-child {
+				margin-bottom: 0;
+			}
+			.feature-row.flip .text {
+				order: 2;
+			}
+			.feature-row h3 {
+				font-size: 28px;
+				letter-spacing: -0.02em;
+				margin: 0 0 12px;
+			}
+			.feature-row p {
+				color: var(--muted);
+				font-size: 17px;
+				margin: 0 0 18px;
+			}
+			.checks {
+				list-style: none;
+				padding: 0;
+				margin: 0;
+				display: grid;
+				gap: 10px;
+			}
+			.checks li {
+				display: flex;
+				gap: 10px;
+				align-items: flex-start;
+				font-size: 15px;
+			}
+			.checks svg {
+				width: 20px;
+				height: 20px;
+				color: var(--brand);
+				flex: none;
+				margin-top: 1px;
+			}
+			.feature-row img {
+				border-radius: 16px;
+				border: 1px solid var(--border);
+				box-shadow: 0 30px 60px -25px rgba(0, 0, 0, 0.8);
+			}
+			.grid {
+				display: grid;
+				grid-template-columns: repeat(3, 1fr);
+				gap: 16px;
+			}
+			.tile {
+				background: linear-gradient(180deg, var(--surface), var(--bg-2));
+				border: 1px solid var(--border);
+				border-radius: var(--radius);
+				padding: 24px;
+				transition:
+					border-color 0.2s ease,
+					transform 0.2s ease;
+			}
+			.tile:hover {
+				border-color: var(--border-strong);
+				transform: translateY(-2px);
+			}
+			.tile .ico {
+				width: 42px;
+				height: 42px;
+				border-radius: 12px;
+				display: grid;
+				place-items: center;
+				background: rgba(27, 217, 106, 0.12);
+				color: var(--brand);
+				margin-bottom: 16px;
+			}
+			.tile .ico svg {
+				width: 22px;
+				height: 22px;
+			}
+			.tile strong {
+				display: block;
+				font-size: 17px;
+				margin-bottom: 6px;
+			}
+			.tile span {
+				color: var(--muted);
+				font-size: 15px;
+			}
+
+			/* ---------- downloads ---------- */
+			#download {
+				background:
+					radial-gradient(50% 60% at 50% 0%, rgba(27, 217, 106, 0.1), transparent 70%), var(--bg-2);
+				border-top: 1px solid var(--border);
+				border-bottom: 1px solid var(--border);
+			}
+			.platforms {
+				display: grid;
+				grid-template-columns: repeat(3, 1fr);
+				gap: 16px;
+			}
+			.card {
+				position: relative;
+				background: var(--surface);
+				border: 1px solid var(--border);
+				border-radius: var(--radius);
+				padding: 26px;
+			}
+			.card.current {
+				border-color: rgba(27, 217, 106, 0.6);
+				box-shadow: 0 0 0 4px rgba(27, 217, 106, 0.08);
+			}
+			.card .badge {
+				position: absolute;
+				top: 18px;
+				right: 18px;
+				font-size: 12px;
+				font-weight: 700;
+				color: var(--brand);
+				background: rgba(27, 217, 106, 0.12);
+				padding: 4px 10px;
+				border-radius: 999px;
+				display: none;
+			}
+			.card.current .badge {
+				display: block;
+			}
+			.card h3 {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				margin: 0 0 4px;
+				font-size: 20px;
+			}
+			.card h3 svg {
+				width: 26px;
+				height: 26px;
+			}
+			.card p {
+				color: var(--muted);
+				margin: 0 0 20px;
+				font-size: 14px;
+			}
+			.files {
+				display: flex;
+				flex-direction: column;
+				gap: 8px;
+			}
+			.file {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				gap: 12px;
+				background: var(--surface-2);
+				border: 1px solid transparent;
+				border-radius: 12px;
+				padding: 12px 14px;
+				color: var(--text);
+				text-decoration: none;
+				font-weight: 600;
+				font-size: 15px;
+				transition:
+					border-color 0.15s ease,
+					background 0.15s ease;
+			}
+			.file:hover {
+				border-color: rgba(27, 217, 106, 0.5);
+				background: #272b31;
+			}
+			.file .right {
+				display: inline-flex;
+				align-items: center;
+				gap: 8px;
+				color: var(--muted);
+				font-weight: 500;
+				font-size: 13px;
+			}
+			.file .right svg {
+				width: 16px;
+				height: 16px;
+				color: var(--brand);
+			}
+			.file.missing {
+				opacity: 0.45;
+				pointer-events: none;
+			}
+			.release-line {
+				text-align: center;
+				color: var(--muted);
+				font-size: 14px;
+				margin-top: 24px;
+			}
+
+			/* ---------- help ---------- */
+			.help {
+				max-width: 800px;
+				margin: 0 auto;
+				display: grid;
+				gap: 10px;
+			}
+			details {
+				background: var(--surface);
+				border: 1px solid var(--border);
+				border-radius: 16px;
+				padding: 0 22px;
+			}
+			details[open] {
+				border-color: var(--border-strong);
+			}
+			summary {
+				cursor: pointer;
+				font-weight: 600;
+				padding: 18px 0;
+				list-style: none;
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				gap: 16px;
+			}
+			summary::-webkit-details-marker {
+				display: none;
+			}
+			summary::after {
+				content: '+';
+				font-size: 22px;
+				font-weight: 400;
+				color: var(--muted);
+				transition: transform 0.2s ease;
+			}
+			details[open] summary::after {
+				transform: rotate(45deg);
+			}
+			details .body {
+				color: var(--muted);
+				padding-bottom: 18px;
+			}
+			details ol {
+				margin: 0;
+				padding-left: 20px;
+			}
+			details li {
+				margin-bottom: 6px;
+			}
+			details p {
+				margin: 0 0 8px;
+			}
+			code {
+				background: var(--surface-2);
+				border: 1px solid var(--border);
+				border-radius: 6px;
+				padding: 2px 7px;
+				font-size: 13.5px;
+				color: var(--text);
+				font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+				word-break: break-all;
+			}
+
+			/* ---------- final CTA ---------- */
+			.cta {
+				text-align: center;
+				padding: 96px 0;
+			}
+			.cta-box {
+				position: relative;
+				overflow: hidden;
+				border-radius: 28px;
+				border: 1px solid var(--border-strong);
+				padding: 64px 24px;
+				background:
+					radial-gradient(60% 120% at 0% 0%, rgba(27, 217, 106, 0.22), transparent 60%),
+					radial-gradient(60% 120% at 100% 100%, rgba(139, 92, 246, 0.25), transparent 60%),
+					var(--surface);
+			}
+			.cta-box .mark {
+				display: block;
+				width: 72px;
+				height: 72px;
+				margin: 0 auto 18px;
+				border-radius: 18px;
+				filter: drop-shadow(0 10px 30px rgba(27, 217, 106, 0.35));
+			}
+			.cta-box h2 {
+				margin-top: 0;
+			}
+			.cta-box p {
+				color: var(--muted);
+				font-size: 18px;
+				margin: 0 0 28px;
+			}
+
+			footer {
+				color: var(--muted);
+				font-size: 14px;
+				border-top: 1px solid var(--border);
+				padding: 36px 0 56px;
+			}
+			footer .wrap {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: space-between;
+				gap: 20px;
+			}
+			footer p {
+				margin: 0;
+				max-width: 620px;
+			}
+			footer .links {
+				display: flex;
+				gap: 18px;
+			}
+			footer a {
+				color: var(--muted);
+			}
+			footer a:hover {
+				color: var(--text);
+			}
+
+			.notice {
+				background: rgba(255, 163, 71, 0.1);
+				border: 1px solid rgba(255, 163, 71, 0.3);
+				border-radius: 12px;
+				padding: 10px 14px;
+				color: var(--text);
+				font-size: 14px;
+				margin-top: 16px;
+				max-width: 520px;
+				display: none;
+			}
+			.notice.show {
+				display: block;
+			}
+
+			/* ---------- reveal on scroll ---------- */
+			.reveal {
+				opacity: 0;
+				transform: translateY(18px);
+				transition:
+					opacity 0.7s ease,
+					transform 0.7s ease;
+			}
+			.reveal.in {
+				opacity: 1;
+				transform: none;
+			}
+			@media (prefers-reduced-motion: reduce) {
+				.reveal {
+					opacity: 1;
+					transform: none;
+					transition: none;
+				}
+				.shot img,
+				.shot:hover img {
+					transform: none;
+				}
+				html {
+					scroll-behavior: auto;
+				}
+			}
+
+			/* ---------- smaller screens ---------- */
+			@media (max-width: 960px) {
+				.hero {
+					padding-top: 56px;
+				}
+				.hero .wrap,
+				.feature-row {
+					grid-template-columns: 1fr;
+					gap: 40px;
+				}
+				.feature-row.flip .text {
+					order: 0;
+				}
+				.shot img {
+					transform: none;
+				}
+				.grid,
+				.platforms {
+					grid-template-columns: 1fr 1fr;
+				}
+			}
+			@media (max-width: 640px) {
+				nav a:not(.nav-cta) {
+					display: none;
+				}
+				.grid,
+				.platforms {
+					grid-template-columns: 1fr;
+				}
+				section,
+				.cta {
+					padding: 64px 0;
+				}
+				.feature-row {
+					margin-bottom: 64px;
+				}
+				.btn {
+					width: 100%;
+					justify-content: center;
+				}
+				.os-row {
+					flex-wrap: wrap;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+			<symbol
+				id="i-download"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2.4"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			>
+				<path d="M12 3v12" />
+				<path d="m7 10 5 5 5-5" />
+				<path d="M5 21h14" />
+			</symbol>
+			<symbol
+				id="i-check"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2.4"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			>
+				<circle cx="12" cy="12" r="10" opacity=".25" />
+				<path d="m8 12 3 3 5-6" />
+			</symbol>
+			<symbol id="i-windows" viewBox="0 0 24 24" fill="currentColor">
+				<path
+					d="M3 5.5 10.5 4.5v7H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"
+				/>
+			</symbol>
+			<symbol id="i-apple" viewBox="0 0 24 24" fill="currentColor">
+				<path
+					d="M16.4 12.7c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8s-1.9-.8-3-.8c-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.6zM14.1 5.6c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3z"
+				/>
+			</symbol>
+			<symbol
+				id="i-linux"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			>
+				<rect x="3" y="4" width="18" height="14" rx="2" />
+				<path d="m7 9 3 2.5L7 14" />
+				<path d="M12.5 14H17" />
+				<path d="M8 21h8" />
+			</symbol>
+			<symbol
+				id="i-server"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			>
+				<rect x="2" y="2" width="20" height="8" rx="2" />
+				<rect x="2" y="14" width="20" height="8" rx="2" />
+				<path d="M6 6h.01M6 18h.01" />
+			</symbol>
+			<symbol
+				id="i-chart"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			>
+				<path d="M3 3v18h18" />
+				<path d="m7 15 4-4 3 3 6-7" />
+			</symbol>
+			<symbol
+				id="i-brush"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			>
+				<path d="m14.6 3.4 6 6L11 19l-6-6z" />
+				<path d="M5 13c-2 1-2.5 4-2 7 3 .5 6 0 7-2" />
+			</symbol>
+			<symbol
+				id="i-video"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			>
+				<rect x="2" y="6" width="14" height="12" rx="2" />
+				<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 10.5" />
+			</symbol>
+			<symbol
+				id="i-clock"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			>
+				<circle cx="12" cy="12" r="10" />
+				<path d="M12 6v6l4 2" />
+			</symbol>
+			<symbol
+				id="i-news"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			>
+				<path d="M4 22h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9h4" />
+				<path d="M10 6h6M10 10h6M10 14h4" />
+			</symbol>
+		</svg>
+
+		<header>
+			<div class="wrap">
+				<a class="brand" href="./">
+					<img class="mark" src="icon.png" alt="" />
+					Modrinth Studio
+				</a>
+				<nav>
+					<a href="#features">Features</a>
+					<a href="#help">Help</a>
+					<a href="https://github.com/Tigrolino/modrinth-studios">GitHub</a>
+					<a class="nav-cta" href="#download">Download</a>
+				</nav>
+			</div>
+		</header>
+
+		<div class="hero">
+			<div class="wrap">
+				<div>
+					<span class="eyebrow"
+						><span class="dot"></span
+						><span id="eyebrow-text">Free for Windows, macOS and Linux</span></span
+					>
+					<h1>Your Minecraft launcher, <span class="accent">with extras.</span></h1>
+					<p class="lead">
+						Everything the Modrinth App does, plus Lunar Client, LabyMod, NoRisk and Horizon as
+						instances, a Play mode home screen and your own servers in one place.
+					</p>
+					<div class="actions">
+						<a id="primary" class="btn btn-primary" href="#download">
+							<svg><use href="#i-download" /></svg>
+							<span id="primary-label">Download</span>
+						</a>
+						<a class="btn btn-ghost" href="#download">Other platforms</a>
+					</div>
+					<div class="meta" id="primary-meta">Loading the latest version…</div>
+					<div class="notice" id="notice"></div>
+					<div class="os-row">
+						<span
+							><svg><use href="#i-windows" /></svg>Windows</span
+						>
+						<span
+							><svg><use href="#i-apple" /></svg>macOS</span
+						>
+						<span
+							><svg><use href="#i-linux" /></svg>Linux</span
+						>
+					</div>
+				</div>
+				<div class="shot">
+					<img
+						src="img/play-home.webp"
+						width="1920"
+						height="1280"
+						alt="Illustration of Modrinth Studio's Play mode home screen"
+					/>
+				</div>
+			</div>
+		</div>
+
+		<div class="clients">
+			<div class="wrap">
+				<span class="label">Play with</span>
+				<span class="client"
+					><img
+						class="logo"
+						src="https://github.com/LunarClient.png?size=96"
+						alt=""
+						width="32"
+						height="32"
+						loading="lazy"
+						onerror="this.classList.add('failed')"
+					/><span class="mono" style="background: linear-gradient(135deg, #6a5cff, #3b2fb0)"
+						>LC</span
+					>Lunar Client</span
+				>
+				<span class="client"
+					><img
+						class="logo"
+						src="https://github.com/LabyMod.png?size=96"
+						alt=""
+						width="32"
+						height="32"
+						loading="lazy"
+						onerror="this.classList.add('failed')"
+					/><span class="mono" style="background: linear-gradient(135deg, #2d8cf0, #1556a8)"
+						>LM</span
+					>LabyMod</span
+				>
+				<span class="client"
+					><img
+						class="logo"
+						src="https://norisk.gg/icon-192.png"
+						alt=""
+						width="32"
+						height="32"
+						loading="lazy"
+						onerror="this.classList.add('failed')"
+					/><span class="mono" style="background: linear-gradient(135deg, #e8304a, #8f1426)"
+						>NR</span
+					>NoRisk Client</span
+				>
+				<span class="client"
+					><img
+						class="logo"
+						src="https://github.com/horizon-rust.png?size=96"
+						alt=""
+						width="32"
+						height="32"
+						loading="lazy"
+						onerror="this.classList.add('failed')"
+					/><span class="mono" style="background: linear-gradient(135deg, #8b5cf6, #4c2a9e)">H</span
+					>Horizon</span
+				>
+				<span class="client"
+					><span class="mono pack"
+						><svg
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						>
+							<path d="M21 8 12 3 3 8v8l9 5 9-5z" />
+							<path d="m3 8 9 5 9-5" />
+							<path d="M12 13v8" /></svg></span
+					>Any Modrinth modpack</span
+				>
+			</div>
+		</div>
+
+		<section id="features">
+			<div class="wrap">
+				<div class="section-head reveal">
+					<div class="kicker">Features</div>
+					<h2>One launcher for every way you play</h2>
+					<p>Keep using the Modrinth App you know. Studio adds what was missing.</p>
+				</div>
+
+				<div class="feature-row reveal">
+					<div class="text">
+						<h3>Your favourite clients, as instances</h3>
+						<p>
+							Pick Lunar Client, LabyMod, NoRisk or Horizon when you create an instance. Studio
+							downloads it, signs you in with your Minecraft account and starts it like any other
+							instance.
+						</p>
+						<ul class="checks">
+							<li>
+								<svg><use href="#i-check" /></svg>Playtime, logs and the Stop button work as usual
+							</li>
+							<li>
+								<svg><use href="#i-check" /></svg>Copy servers, settings and worlds from your old
+								install
+							</li>
+							<li>
+								<svg><use href="#i-check" /></svg>Client news and patch notes right on the instance
+								page
+							</li>
+						</ul>
+					</div>
+					<img
+						src="img/choose-client.webp"
+						width="1920"
+						height="1280"
+						loading="lazy"
+						alt="Illustration of choosing a client for a new instance"
+					/>
+				</div>
+
+				<div class="feature-row flip reveal">
+					<div class="text">
+						<h3>Add Modrinth mods to Lunar Client</h3>
+						<p>
+							Lunar + Fabric and Lunar + Forge instances get the normal Content tab. Browse
+							Modrinth, click install, and the mods load inside Lunar.
+						</p>
+						<ul class="checks">
+							<li>
+								<svg><use href="#i-check" /></svg>Turn mods on and off without leaving the app
+							</li>
+							<li>
+								<svg><use href="#i-check" /></svg>Runs on the same Java Lunar's own launcher uses
+							</li>
+						</ul>
+					</div>
+					<img
+						src="img/lunar-content.webp"
+						width="1920"
+						height="1280"
+						loading="lazy"
+						alt="Illustration of a Lunar Client instance with Modrinth mods"
+					/>
+				</div>
+
+				<div class="feature-row reveal">
+					<div class="text">
+						<h3>Play mode: a home for your main instance</h3>
+						<p>
+							Open the launcher and you're one click from playing. Your instance, its stats,
+							screenshots and the worlds you played last, all on one screen.
+						</p>
+						<ul class="checks">
+							<li>
+								<svg><use href="#i-check" /></svg>Star your favourites and switch in one click
+							</li>
+							<li>
+								<svg><use href="#i-check" /></svg>Jump back into a world or server straight away
+							</li>
+						</ul>
+					</div>
+					<img
+						src="img/instance-picker.webp"
+						width="1920"
+						height="1280"
+						loading="lazy"
+						alt="Illustration of Play mode's instance picker"
+					/>
+				</div>
+
+				<div class="grid reveal">
+					<div class="tile">
+						<div class="ico">
+							<svg><use href="#i-server" /></svg>
+						</div>
+						<strong>Your own servers</strong>
+						<span
+							>Connect a Pterodactyl panel and manage those servers just like Modrinth Hosting ones:
+							console, files, mods, backups.</span
+						>
+					</div>
+					<div class="tile">
+						<div class="ico">
+							<svg><use href="#i-chart" /></svg>
+						</div>
+						<strong>Server analytics</strong>
+						<span
+							>Who played when, peak times, sessions and lag spikes, read straight from your
+							server's logs.</span
+						>
+					</div>
+					<div class="tile">
+						<div class="ico">
+							<svg><use href="#i-brush" /></svg>
+						</div>
+						<strong>Make it yours</strong>
+						<span
+							>Custom backgrounds, videos, accent colours, startup screen and even the app
+							icon.</span
+						>
+					</div>
+					<div class="tile">
+						<div class="ico">
+							<svg><use href="#i-video" /></svg>
+						</div>
+						<strong>Replays</strong>
+						<span>Find and manage your replay recordings per instance.</span>
+					</div>
+					<div class="tile">
+						<div class="ico">
+							<svg><use href="#i-clock" /></svg>
+						</div>
+						<strong>Several at once</strong>
+						<span
+							>Launch the same instance more than once and keep playtime honest with
+							corrections.</span
+						>
+					</div>
+					<div class="tile">
+						<div class="ico">
+							<svg><use href="#i-news" /></svg>
+						</div>
+						<strong>Studio news</strong>
+						<span>New features explain themselves in the app, next to Modrinth's own news.</span>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section id="download">
+			<div class="wrap">
+				<div class="section-head reveal">
+					<div class="kicker">Download</div>
+					<h2>Get Modrinth Studio</h2>
+					<p>Free. Installs next to the official Modrinth App and updates itself.</p>
+				</div>
+				<div class="platforms reveal">
+					<div class="card" data-os="windows">
+						<span class="badge">Your system</span>
+						<h3>
+							<svg><use href="#i-windows" /></svg>Windows
+						</h3>
+						<p>Windows 10 and 11, 64-bit.</p>
+						<div class="files">
+							<a class="file" data-asset="windows-setup" href="#"
+								>Installer<span class="right"
+									><span class="size">.exe</span><svg><use href="#i-download" /></svg></span
+							></a>
+							<a class="file" data-asset="windows-msi" href="#"
+								>MSI package<span class="right"
+									><span class="size">.msi</span><svg><use href="#i-download" /></svg></span
+							></a>
+						</div>
+					</div>
+					<div class="card" data-os="mac">
+						<span class="badge">Your system</span>
+						<h3>
+							<svg><use href="#i-apple" /></svg>macOS
+						</h3>
+						<p>Apple Silicon and Intel, macOS 11 or newer.</p>
+						<div class="files">
+							<a class="file" data-asset="mac-dmg" href="#"
+								>Disk image<span class="right"
+									><span class="size">.dmg</span><svg><use href="#i-download" /></svg></span
+							></a>
+						</div>
+					</div>
+					<div class="card" data-os="linux">
+						<span class="badge">Your system</span>
+						<h3>
+							<svg><use href="#i-linux" /></svg>Linux
+						</h3>
+						<p>64-bit. Pick whichever fits your distro.</p>
+						<div class="files">
+							<a class="file" data-asset="linux-appimage" href="#"
+								>AppImage<span class="right"
+									><span class="size">Any distro</span><svg><use href="#i-download" /></svg></span
+							></a>
+							<a class="file" data-asset="linux-deb" href="#"
+								>.deb<span class="right"
+									><span class="size">Ubuntu, Mint</span><svg><use href="#i-download" /></svg></span
+							></a>
+							<a class="file" data-asset="linux-rpm" href="#"
+								>.rpm<span class="right"
+									><span class="size">Fedora</span><svg><use href="#i-download" /></svg></span
+							></a>
+						</div>
+					</div>
+				</div>
+				<div class="release-line" id="release-line"></div>
+			</div>
+		</section>
+
+		<section id="help">
+			<div class="wrap">
+				<div class="section-head reveal">
+					<div class="kicker">Help</div>
+					<h2>Installing</h2>
+					<p>Studio isn't code-signed yet, so your system may ask once before opening it.</p>
+				</div>
+				<div class="help reveal">
+					<details data-os="windows">
+						<summary>Windows says "Windows protected your PC"</summary>
+						<div class="body">
+							<p>
+								SmartScreen doesn't know the app yet. Click <strong>More info</strong>, then
+								<strong>Run anyway</strong>.
+							</p>
+						</div>
+					</details>
+					<details data-os="mac">
+						<summary>macOS says the app "can't be opened" or "is damaged"</summary>
+						<div class="body">
+							<ol>
+								<li>Open the .dmg and drag Modrinth Studio into Applications.</li>
+								<li>
+									Open it once. When macOS refuses, go to
+									<strong>System Settings → Privacy &amp; Security</strong> and click
+									<strong>Open Anyway</strong>.
+								</li>
+								<li>
+									If it says the app is damaged, run this in Terminal and open it again:<br /><code
+										>xattr -cr "/Applications/Modrinth Studio.app"</code
+									>
+								</li>
+							</ol>
+						</div>
+					</details>
+					<details data-os="linux">
+						<summary>Running the AppImage on Linux</summary>
+						<div class="body">
+							<ol>
+								<li>
+									Make it executable: right-click → Properties → Allow executing, or run
+									<code>chmod +x Modrinth*.AppImage</code>
+								</li>
+								<li>Double-click it, or run <code>./Modrinth*.AppImage</code></li>
+								<li>
+									If nothing happens, install FUSE. On Ubuntu:
+									<code>sudo apt install libfuse2</code>
+								</li>
+							</ol>
+							<p style="margin-top: 10px">
+								The AppImage updates itself. With the .deb or .rpm, install new versions from this
+								page.
+							</p>
+						</div>
+					</details>
+					<details>
+						<summary>Can I keep the official Modrinth App?</summary>
+						<div class="body">
+							<p>
+								Yes. Studio installs next to it and uses the same instances, so you can switch
+								between them.
+							</p>
+						</div>
+					</details>
+					<details>
+						<summary>How do updates work?</summary>
+						<div class="body">
+							<p>
+								Studio checks for new versions itself and offers the update in the app. You don't
+								need to come back here.
+							</p>
+						</div>
+					</details>
+				</div>
+			</div>
+		</section>
+
+		<div class="cta">
+			<div class="wrap">
+				<div class="cta-box reveal">
+					<img class="mark" src="icon.png" alt="" />
+					<h2>Ready to play?</h2>
+					<p>Free, open source and updates itself.</p>
+					<a id="cta-download" class="btn btn-primary" href="#download">
+						<svg><use href="#i-download" /></svg>
+						<span id="cta-label">Download Modrinth Studio</span>
+					</a>
+				</div>
+			</div>
+		</div>
+
+		<footer>
+			<div class="wrap">
+				<p>
+					Modrinth Studio is an unofficial, personal fork of the open-source
+					<a href="https://github.com/modrinth/code">Modrinth App</a>. It isn't made, endorsed or
+					supported by Modrinth. For the official app, go to
+					<a href="https://modrinth.com/app">modrinth.com/app</a>.
+				</p>
+				<div class="links">
+					<a href="https://github.com/Tigrolino/modrinth-studios">Source code</a>
+					<a href="https://github.com/Tigrolino/modrinth-studios/releases">All releases</a>
+					<a href="https://github.com/Tigrolino/modrinth-studios/issues">Report a problem</a>
+				</div>
+			</div>
+		</footer>
+
+		<script>
+			const REPO = 'Tigrolino/modrinth-studios'
+			const RELEASES = `https://github.com/${REPO}/releases/latest`
+
+			// Which file of a release each download link is.
+			const MATCHERS = {
+				'windows-setup': (n) => /x64-setup\.exe$/i.test(n),
+				'windows-msi': (n) => /x64.*\.msi$/i.test(n),
+				'mac-dmg': (n) => /\.dmg$/i.test(n),
+				'linux-appimage': (n) => /\.AppImage$/i.test(n),
+				'linux-deb': (n) => /amd64\.deb$/i.test(n),
+				'linux-rpm': (n) => /x86_64\.rpm$/i.test(n),
+			}
+			const PRIMARY = {
+				windows: { asset: 'windows-setup', name: 'Windows' },
+				mac: { asset: 'mac-dmg', name: 'macOS' },
+				linux: { asset: 'linux-appimage', name: 'Linux' },
+			}
+
+			function detectOs() {
+				const platform = (
+					navigator.userAgentData?.platform ||
+					navigator.platform ||
+					''
+				).toLowerCase()
+				const ua = navigator.userAgent.toLowerCase()
+				if (/android|iphone|ipad|ipod/.test(ua)) return 'mobile'
+				if (platform.includes('win') || ua.includes('windows')) return 'windows'
+				if (platform.includes('mac') || ua.includes('mac os')) return 'mac'
+				if (platform.includes('linux') || ua.includes('linux') || ua.includes('x11')) return 'linux'
+				return null
+			}
+
+			const size = (bytes) =>
+				bytes > 1e6 ? `${Math.round(bytes / 1e6)} MB` : `${Math.round(bytes / 1e3)} KB`
+
+			function showNotice(html) {
+				const el = document.getElementById('notice')
+				el.innerHTML = html
+				el.classList.add('show')
+			}
+
+			const os = detectOs()
+			const primary = document.getElementById('primary')
+			const cta = document.getElementById('cta-download')
+			const primaryMeta = document.getElementById('primary-meta')
+
+			if (os && PRIMARY[os]) {
+				document.getElementById('primary-label').textContent = `Download for ${PRIMARY[os].name}`
+				document.getElementById('cta-label').textContent = `Download for ${PRIMARY[os].name}`
+				document.querySelector(`.card[data-os="${os}"]`)?.classList.add('current')
+				document.querySelector(`details[data-os="${os}"]`)?.setAttribute('open', '')
+			} else if (os === 'mobile') {
+				document.getElementById('primary-label').textContent = 'See downloads'
+				showNotice(
+					'Modrinth Studio runs on computers (Windows, macOS and Linux), not on phones or tablets.',
+				)
+			}
+
+			async function load() {
+				const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+					headers: { Accept: 'application/vnd.github+json' },
+				})
+				if (!res.ok) throw new Error(`GitHub answered ${res.status}`)
+				const release = await res.json()
+				const version = release.tag_name.replace(/^studio-v/, '')
+				const found = {}
+				for (const [key, match] of Object.entries(MATCHERS)) {
+					const asset = release.assets.find((a) => match(a.name))
+					if (asset) found[key] = asset
+				}
+				for (const link of document.querySelectorAll('[data-asset]')) {
+					const asset = found[link.dataset.asset]
+					if (asset) {
+						link.href = asset.browser_download_url
+						const label = link.querySelector('.size')
+						if (label) label.textContent = size(asset.size)
+					} else {
+						link.classList.add('missing')
+						link.removeAttribute('href')
+					}
+				}
+				const date = new Date(release.published_at).toLocaleDateString(undefined, {
+					year: 'numeric',
+					month: 'long',
+					day: 'numeric',
+				})
+				document.getElementById('eyebrow-text').textContent = `Version ${version} is out`
+				const main = os && PRIMARY[os] ? found[PRIMARY[os].asset] : null
+				const whatsNew = `<a href="${release.html_url}">What's new</a>`
+				if (main) {
+					primary.href = cta.href = main.browser_download_url
+					primaryMeta.innerHTML = `Version ${version} · ${size(main.size)} · ${whatsNew}`
+				} else {
+					primaryMeta.innerHTML = `Version ${version} · ${date} · ${whatsNew}`
+					if (os && PRIMARY[os]) {
+						showNotice(
+							`This release has no ${PRIMARY[os].name} download yet. Try the other platforms or <a href="https://github.com/${REPO}/releases">an older release</a>.`,
+						)
+					}
+				}
+				document.getElementById('release-line').innerHTML =
+					`Version ${version}, released ${date}. ${whatsNew} · <a href="https://github.com/${REPO}/releases">Older versions</a>`
+			}
+
+			load().catch((error) => {
+				console.warn('Could not load the latest release:', error)
+				// Still usable: every download goes to the release page instead.
+				primary.href = cta.href = RELEASES
+				primaryMeta.innerHTML = `Couldn't load the file list. <a href="${RELEASES}">Open the latest release on GitHub</a>.`
+				for (const link of document.querySelectorAll('[data-asset]')) link.href = RELEASES
+			})
+
+			// Fade sections in as they scroll into view.
+			const reveals = document.querySelectorAll('.reveal')
+			if ('IntersectionObserver' in window) {
+				const io = new IntersectionObserver(
+					(entries) => {
+						for (const e of entries) {
+							if (e.isIntersecting) {
+								e.target.classList.add('in')
+								io.unobserve(e.target)
+							}
+						}
+					},
+					{ threshold: 0.12 },
+				)
+				reveals.forEach((el) => io.observe(el))
+			} else {
+				reveals.forEach((el) => el.classList.add('in'))
+			}
+		</script>
+	</body>
+</html>

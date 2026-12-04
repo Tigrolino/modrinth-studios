@@ -20,6 +20,10 @@ Client installations are unofficial. Each client is launched the way its own lau
 
 The News panel also shows Modrinth Studios' own update articles, and both kinds of article open inside the app instead of the browser. The article for a big update opens once by itself the first time you start that version.
 
+## CurseForge modpacks
+
+Drop a CurseForge modpack export (.zip) onto the app, or pick it under Create instance → Upload a modpack, to install it. CurseForge only lists a pack's mods by number and needs an API key to download them, so Studio finds each mod on Modrinth by name instead and uses the version made for the pack's Minecraft version and loader. The pack's settings, worlds and other files are copied as they are. Before installing, it shows how many mods it found and links the ones that aren't on Modrinth so you can download them yourself. Versions can differ slightly from the original pack.
+
 ## Hosting your own servers
 
 The Servers tab is called Hosting here, and besides Modrinth Hosting it can show servers from any [Pterodactyl](https://pterodactyl.io) panel. Each server in the list is labeled so you can tell which is which.
@@ -102,6 +106,14 @@ You can choose the text and images shown on Discord while you play.
 - Banners in the app can be dismissed.
 - Renaming an instance doesn't break anything.
 - It can be installed alongside the official Modrinth App.
+
+## Downloads and releases
+
+Pushing a tag like `studio-v1.4.1` builds the app for Windows, Linux and macOS (`.github/workflows/studio-release.yml`) and publishes them together as one release once all three are done. The download page in `studio-site/` is published to GitHub Pages (`.github/workflows/studio-site.yml`) and always offers the newest release, so it only needs updating when the page itself changes.
+
+One-time setup for the page: repo Settings → Pages → Source: "GitHub Actions".
+
+The builds aren't code-signed, so Windows shows a SmartScreen prompt and macOS needs "Open anyway". The download page explains both. On Linux the app's binary is called `ModrinthStudio`, so the .deb and .rpm can be installed next to the official Modrinth App.
 
 ## License
 

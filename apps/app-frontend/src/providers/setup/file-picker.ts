@@ -58,7 +58,8 @@ export function setupFilePickerProvider() {
 		async pickModpackFile(options) {
 			const result = await open({
 				multiple: false,
-				filters: [{ name: 'Modpack', extensions: ['mrpack'] }],
+				// Modrinth Studios: CurseForge exports (.zip) too, see features/curseforge-import.
+				filters: [{ name: 'Modpack', extensions: ['mrpack', 'zip'] }],
 			})
 			if (!result) return null
 			const path = getDialogPath(result)

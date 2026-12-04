@@ -33,6 +33,8 @@ pub fn init<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
             studio_clients_import,
             studio_news_text,
             studio_news_media,
+            studio_is_curseforge_pack,
+            studio_convert_curseforge_pack,
         ])
         .build()
 }
@@ -191,4 +193,21 @@ pub async fn studio_news_media(url: String) -> Result<tauri::ipc::Response> {
     Ok(tauri::ipc::Response::new(
         studio_clients::news_media(&url).await?,
     ))
+}
+
+/// Modrinth Studios: whether a dropped/picked file is a CurseForge modpack
+/// export (a .zip with a manifest.json).
+#[tauri::command]
+pub async fn studio_is_curseforge_pack(path: std::path::PathBuf) -> Result<bool> {
+    Ok(studio_clients::is_curseforge_pack(&path).await)
+}
+
+/// Modrinth Studios: turns a CurseForge modpack export into an .mrpack with
+/// its mods found on Modrinth. Install the returned `mrpackPath` like any
+/// .mrpack file.
+#[tauri::command]
+pub async fn studio_convert_curseforge_pack(
+    path: std::path::PathBuf,
+) -> Result<studio_clients::CurseForgeConversion> {
+    Ok(studio_clients::convert_curseforge_pack(&path).await?)
 }

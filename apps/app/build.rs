@@ -532,6 +532,8 @@ fn main() {
                         "studio_clients_import",
                         "studio_news_text",
                         "studio_news_media",
+                        "studio_is_curseforge_pack",
+                        "studio_convert_curseforge_pack",
                         "norisk_pack_mods",
                         "norisk_sign_in",
                         "norisk_signed_in",

@@ -1,0 +1,49 @@
+name: Modrinth Studios download page
+
+# Modrinth Studios addition: publishes studio-site/ (the download page) to
+# GitHub Pages at https://tigrolino.github.io/modrinth-studios/.
+#
+# The page itself asks GitHub for the latest release when someone opens it,
+# so it never has to be rebuilt for a new version — this only runs when the
+# page changes.
+#
+# One-time setup: repo Settings → Pages → Build and deployment → Source:
+# "GitHub Actions".
+
+on:
+  push:
+    branches:
+      - studio
+    paths:
+      - 'studio-site/**'
+      - '.github/workflows/studio-site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: studio-site
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

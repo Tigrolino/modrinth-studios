@@ -3,10 +3,14 @@ name: Modrinth Studios release
 # Modrinth Studios addition. This is a new, self-contained workflow — it
 # does not touch or reuse Modrinth's own theseus-build.yml/theseus-release.yml,
 # which are wired to Modrinth's private S3 bucket and code-signing certs we
-# don't have. Push a tag like `studio-v0.1.0` to build the Windows app,
-# sign the update artifacts with our own updater key, and publish a GitHub
-# release with a `latest.json` that apps/app/tauri-release.conf.json points
-# the in-app updater at.
+# don't have. Push a tag like `studio-v1.4.0` to build the app for Windows,
+# Linux and macOS, sign the update artifacts with our own updater key, and
+# publish one GitHub release with a `latest.json` that
+# apps/app/tauri-release.conf.json points the in-app updater at.
+#
+# The release is created as a draft first and only published once every
+# platform has finished, so the download page and the in-app updater never
+# see a half-uploaded release.
 #
 # Releases publish straight to this repo. That only works while this repo
 # is public — GitHub doesn't support token auth on plain
@@ -19,6 +23,10 @@ name: Modrinth Studios release
 #     TAURI_SIGNING_PRIVATE_KEY_PASSWORD (the keypair Claude generated when
 #     setting this up; ask for it again with `tauri signer generate` if lost
 #     — you'll also need to update the pubkey in tauri-release.conf.json).
+#
+# The builds aren't code-signed (that needs paid Apple/Windows certificates),
+# so Windows shows a SmartScreen prompt and macOS needs "Open anyway"; the
+# download page explains both.
 
 on:
   push:
@@ -32,12 +40,61 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+
 jobs:
-  release:
-    runs-on: windows-latest
+  create-release:
+    name: Create draft release
+    runs-on: ubuntu-latest
+    outputs:
+      release-id: ${{ steps.create.outputs.release-id }}
+    steps:
+      - name: Create (or reuse) the draft release
+        id: create
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft \
+              --title "Modrinth Studios $TAG" \
+              --notes "Auto-built from $GITHUB_SHA. Update from Settings once this release finishes publishing, or download it from the Modrinth Studios download page."
+          fi
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -n1)
+          echo "release-id=$id" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: create-release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            platform: windows-latest
+            args: ''
+          # Ubuntu 22.04 so the Linux build also runs on older distros
+          # (an AppImage only works on systems at least as new as its builder).
+          - name: Linux
+            platform: ubuntu-22.04
+            args: ''
+          # One download for both Apple Silicon and Intel Macs.
+          - name: macOS
+            platform: macos-latest
+            args: --target universal-apple-darwin
+            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
+    runs-on: ${{ matrix.platform }}
     steps:
       - name: Check out code
         uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential file libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
@@ -52,6 +109,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: '1.95.0'
+          targets: ${{ matrix.rust-targets }}
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -67,18 +125,42 @@ jobs:
         shell: bash
         run: cp packages/app-lib/.env.prod packages/app-lib/.env
 
-      - name: Build and publish
+      - name: Build and upload
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # The DMG layout step needs a GUI session that CI runners don't have.
+          TAURI_BUNDLER_DMG_IGNORE_CI: 'true'
         with:
           projectPath: apps/app
-          tagName: ${{ github.ref_name }}
-          releaseName: 'Modrinth Studios ${{ github.ref_name }}'
-          releaseBody: |
-            Auto-built from ${{ github.sha }}. Update from Settings once this release finishes publishing.
-          releaseDraft: false
-          prerelease: false
-          args: --config tauri-release.conf.json
+          releaseId: ${{ needs.create-release.outputs.release-id }}
+          args: ${{ matrix.args }} --config tauri-release.conf.json
+
+  publish:
+    name: Publish release
+    needs: [create-release, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the updater file covers every platform
+        # Each build adds its platform to latest.json. If two finished at the
+        # same moment one entry could be lost; better to stop here than to
+        # publish a release some installs can't update to.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern latest.json --dir .
+          for platform in windows-x86_64 linux-x86_64 darwin-aarch64 darwin-x86_64; do
+            if ! jq -e --arg p "$platform" '.platforms[$p].url' latest.json >/dev/null; then
+              echo "::error::latest.json has no entry for $platform. Re-run the failed build job, then this one."
+              exit 1
+            fi
+          done
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest

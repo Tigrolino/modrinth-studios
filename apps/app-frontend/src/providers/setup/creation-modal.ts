@@ -11,6 +11,7 @@ import { useRouter } from 'vue-router'
 import type UnknownPackWarningModal from '@/components/ui/install_flow/UnknownPackWarningModal.vue'
 import type ModpackAlreadyInstalledModal from '@/components/ui/modal/ModpackAlreadyInstalledModal.vue'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
+import { importCurseForgePack, isZip } from '@/features/curseforge-import/state'
 import { trackEvent } from '@/helpers/analytics'
 import { get_project, get_search_results } from '@/helpers/cache.js'
 import { import_instance } from '@/helpers/import.js'
@@ -130,6 +131,12 @@ export function setupCreationModal(
 			if (config.modpackSelection.value) {
 				const { projectId, versionId, name } = config.modpackSelection.value
 				await proceedWithModpackCreation(projectId, versionId, name)
+				return
+			}
+
+			// Modrinth Studios: a CurseForge export is converted (mods from Modrinth) first.
+			if (config.modpackFilePath.value && isZip(config.modpackFilePath.value)) {
+				await importCurseForgePack(config.modpackFilePath.value, handleError)
 				return
 			}
 

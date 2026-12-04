@@ -20,12 +20,17 @@
 //! reference; Lunar and LabyMod use the same endpoints their launchers use,
 //! which can change without notice.
 
+mod curseforge_pack;
 mod horizon;
 mod import;
 mod labymod;
 mod lunar;
 mod norisk;
 
+pub use curseforge_pack::{
+    CurseForgeConversion, MatchedMod, MissingMod, convert_curseforge_pack,
+    is_curseforge_pack,
+};
 pub use import::{ImportItem, ImportSource, import_from, import_sources};
 pub use horizon::{
     HorizonProject, horizon_store_install, horizon_store_list,

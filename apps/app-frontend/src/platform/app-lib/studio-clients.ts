@@ -192,3 +192,24 @@ export async function clientImport(
 		items,
 	})
 }
+
+/** Modrinth Studios: CurseForge modpack exports, installed with mods from Modrinth. */
+export interface CurseForgeConversion {
+	mrpackPath: string
+	name: string
+	gameVersion: string
+	loader: string
+	matched: { name: string; title: string; slug: string }[]
+	missing: { name: string; url: string }[]
+}
+
+export async function isCurseForgePack(path: string): Promise<boolean> {
+	return await invoke<boolean>('plugin:studio-clients|studio_is_curseforge_pack', { path })
+}
+
+export async function convertCurseForgePack(path: string): Promise<CurseForgeConversion> {
+	return await invoke<CurseForgeConversion>(
+		'plugin:studio-clients|studio_convert_curseforge_pack',
+		{ path },
+	)
+}

@@ -74,15 +74,12 @@ import { RouterView, useRoute, useRouter } from 'vue-router'
 import { useRouteLoading } from '@/app/runtime/use-route-loading'
 import { useSharedInstanceLockSync } from '@/app/runtime/use-shared-instance-lock-sync'
 import AppSidebar from '@/app/shell/sidebar/index.vue'
-import ArticleViewerModal from '@/features/news/ArticleViewerModal.vue'
 import AppTitleBar from '@/app/shell/title-bar/index.vue'
 import { trackExternalFileDownload } from '@/components/ui/download-manager/external-file-downloads'
 import ErrorModal from '@/components/ui/ErrorModal.vue'
 import HostingUpdateRequired from '@/components/ui/HostingUpdateRequired.vue'
 import AddServerToInstanceModal from '@/components/ui/install_flow/AddServerToInstanceModal.vue'
 import UnknownPackWarningModal from '@/components/ui/install_flow/UnknownPackWarningModal.vue'
-// Modrinth Studios: client installations (Lunar, LabyMod, NoRisk, Horizon)
-import ClientInstallModal from '@/features/studio-clients/ClientInstallModal.vue'
 import IconEditorModal from '@/components/ui/instance_settings/InstanceIconEditorModal.vue'
 import MinecraftAuthErrorModal from '@/components/ui/minecraft-auth-error-modal/MinecraftAuthErrorModal.vue'
 import MinecraftRequiredModal from '@/components/ui/minecraft-required-modal/MinecraftRequiredModal.vue'
@@ -99,7 +96,6 @@ import SurveyPopup from '@/components/ui/SurveyPopup.vue'
 import { useCheckDisableMouseover } from '@/composables/macCssFix.js'
 import { useAppEvent } from '@/composables/use-app-event'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
-import { usePlayMode } from '@/features/play-mode/state'
 import { useError } from '@/composables/use-error.js'
 import { useInstanceMetadataRefresh } from '@/composables/use-instance-metadata-refresh'
 import { useQuickInstanceLimit } from '@/composables/use-quick-instance-limit.ts'
@@ -110,6 +106,8 @@ import {
 } from '@/composables/use-studio-appearance.ts'
 import { isDarkTheme, useTheme } from '@/composables/use-theme.ts'
 import { config } from '@/config'
+import CurseForgeImportModal from '@/features/curseforge-import/CurseForgeImportModal.vue'
+import { importCurseForgePack, isZip } from '@/features/curseforge-import/state'
 import ServerPlayHandler from '@/features/hosting/play-handler.vue'
 import { prefetchHostingData } from '@/features/hosting/prefetch'
 import InstanceActionModals from '@/features/instances/instance-actions/instance-action-modals.vue'
@@ -121,8 +119,12 @@ import { maxMemoryQueryOptions } from '@/features/java/queries'
 import SharedInstanceLockNotice from '@/features/library/shared-instances/shared-instance-lock-notice.vue'
 import SharedInstanceModals from '@/features/library/shared-instances/shared-instance-modals.vue'
 import { provideMinecraftAccounts } from '@/features/minecraft-accounts/context'
+import ArticleViewerModal from '@/features/news/ArticleViewerModal.vue'
+import { usePlayMode } from '@/features/play-mode/state'
 import AppSettingsModal from '@/features/settings/app-settings-modal/index.vue'
 import { provideSettingsActions } from '@/features/settings/settings-actions'
+// Modrinth Studios: client installations (Lunar, LabyMod, NoRisk, Horizon)
+import ClientInstallModal from '@/features/studio-clients/ClientInstallModal.vue'
 import NewUpdateModal from '@/features/updates/new-update-modal/index.vue'
 import { getAccountAppearance, rememberAccountAppearance } from '@/helpers/account-appearance.ts'
 import {
@@ -152,6 +154,7 @@ import {
 	removeUser,
 	setActive,
 } from '@/helpers/mr_auth.ts'
+import { listenNativeDragDrop } from '@/helpers/native-drag-drop'
 import { mergeUrlQuery, parseModrinthLink } from '@/helpers/project-links.ts'
 import {
 	appSettingsKeys,
@@ -190,6 +193,7 @@ import {
 } from '@/pages/instance/query-options'
 import { createFileDownload } from '@/platform/adapters/file-download'
 import { createIconCache } from '@/platform/adapters/icon-cache'
+import { isCurseForgePack } from '@/platform/app-lib/studio-clients'
 import { createAppClient } from '@/platform/modrinth-client'
 import {
 	appUpdateState,
@@ -225,7 +229,7 @@ const quickInstances = useQuickInstanceLimit()
 // Modrinth Studios: when a custom app icon is set, reflect it in the app's
 // own title bar too (not just the OS window/taskbar icon), so the branding
 // is consistent everywhere at once.
-const studioAppearance = useStudioAppearance()
+useStudioAppearance()
 const router = useRouter()
 const route = useRoute()
 const { channel: appEventChannel, events: appEvents } = setupAppEventsProvider()
@@ -1525,6 +1529,27 @@ onMounted(() => {
 	setServerUpdateToPlayModal(updateToPlayModal.value)
 })
 
+// Modrinth Studios: drop a modpack (.mrpack, or a CurseForge .zip export)
+// anywhere on the app to install it. Pages and dialogs that take dropped
+// files themselves (an instance's Content/Files tabs, skins, server files,
+// any open dialog) keep handling their own drops.
+const OWN_DROP_ROUTES = [/^\/instance\//, /^\/skins/, /^\/hosting\//]
+let unlistenModpackDrop
+onMounted(async () => {
+	unlistenModpackDrop = await listenNativeDragDrop(async (event) => {
+		if (event.type !== 'drop' || event.paths.length !== 1) return
+		if (OWN_DROP_ROUTES.some((re) => re.test(route.path))) return
+		if (document.querySelector('.modal-container.shown')) return
+		const path = event.paths[0]
+		if (path.toLowerCase().endsWith('.mrpack')) {
+			await handleCommand({ event: 'RunMRPack', path })
+		} else if (isZip(path) && (await isCurseForgePack(path).catch(() => false))) {
+			await importCurseForgePack(path, handleError)
+		}
+	}).catch(() => undefined)
+})
+onUnmounted(() => unlistenModpackDrop?.())
+
 const sidebar = ref(null)
 // Modrinth Studios: the account switcher is in the title bar now.
 const titleBar = ref(null)
@@ -2147,6 +2172,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 			@saved="onCreationIconSaved"
 		/>
 		<UnknownPackWarningModal ref="unknownPackWarningModal" />
+		<CurseForgeImportModal />
 		<ClientInstallModal ref="clientInstallModal" />
 		<InstanceActionModals ref="instanceActionModals" />
 		<SharedInstanceModals ref="sharedInstanceModals" />
