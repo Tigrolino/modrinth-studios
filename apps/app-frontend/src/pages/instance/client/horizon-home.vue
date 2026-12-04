@@ -52,9 +52,8 @@ const { handleError } = injectNotificationManager()
 const { formatCompactNumber } = useCompactNumber()
 const queryClient = useQueryClient()
 
-// A screenshot from Horizon's own README, rendered by Horizon.
-const BANNER =
-	'https://raw.githubusercontent.com/horizon-rust/horizon/main/docs/media/readme/hero-lookout.webp'
+// A screenshot from Horizon's own site, rendered by Horizon.
+const BANNER = 'https://playhorizon.dev/media/village-800.webp'
 const bannerFailed = ref(false)
 const buildLabel = computed(
 	() => props.install.version_name?.trim() || props.install.version_id || 'Horizon',
@@ -112,7 +111,7 @@ const latest = computed(() => notesQuery.data.value?.[0] ?? null)
 const latestNotes = computed(() => (latest.value ? parseNotes(latest.value.body) : null))
 
 const busy = ref<string | null>(null)
-async function install(p: HorizonProject) {
+async function installProject(p: HorizonProject) {
 	if (busy.value) return
 	busy.value = p.id
 	try {
@@ -266,7 +265,7 @@ const links = [
 								type="outlined"
 								color="brand"
 								:disabled="!!busy || playing"
-								@click="install(p)"
+								@click="installProject(p)"
 							>
 								<SpinnerIcon v-if="busy === p.id" class="animate-spin" />
 								<PlusIcon v-else />

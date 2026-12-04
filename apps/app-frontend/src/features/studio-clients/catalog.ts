@@ -98,10 +98,10 @@ const GITHUB_ORG: Record<ClientKind, string> = {
 	horizon: 'horizon-rust',
 }
 
-/** The client's logo (its GitHub organisation avatar, crisp at any size). */
+/** The client's logo (its GitHub organisation avatar, or the client's own site's icon). */
 export function clientLogo(meta: ClientMeta | ClientKind) {
 	const kind = typeof meta === 'string' ? meta : meta.kind
-	return kind === 'norisk'
-		? 'https://norisk.gg/icon-192.png'
-		: `https://github.com/${GITHUB_ORG[kind]}.png?size=256`
+	if (kind === 'norisk') return 'https://norisk.gg/icon-192.png'
+	if (kind === 'horizon') return 'https://playhorizon.dev/icon-512.png'
+	return `https://github.com/${GITHUB_ORG[kind]}.png?size=256`
 }

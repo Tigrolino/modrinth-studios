@@ -10,7 +10,7 @@ use anyhow::Context;
 use chrono::{DateTime, NaiveDateTime, TimeZone, Utc};
 use dashmap::DashMap;
 use modrinth_sandbox::{
-    SandboxChild, SandboxCommand, SandboxEnv, SandboxExitStatus, SandboxStdio,
+    SandboxChild, SandboxCommand, SandboxEnv, SandboxExitStatus,
     minecraft::MinecraftCommand,
 };
 use quick_xml::Reader;
@@ -268,72 +268,11 @@ impl ProcessManager {
         .await
     }
 
-    /// Modrinth Studios addition: starts a client installation (Lunar,
-    /// LabyMod, NoRisk, Horizon) from the command its own launch code built.
-    /// These run outside Modrinth's sandbox, the way their own launchers run
-    /// them, and are then tracked like any other instance process.
+    /// Spawns `command` in `sandbox_env` and tracks it like any instance
+    /// process. Modrinth Studios: client installations (Lunar, LabyMod,
+    /// Horizon) build their own command and start it through this.
     #[allow(clippy::too_many_arguments)]
-    pub async fn insert_new_unsandboxed_process(
-        &self,
-        instance_id: &str,
-        instance_path: &str,
-        instance_name: &str,
-        command: Command,
-        post_exit_command: Option<String>,
-        post_exit_env_vars: Vec<(String, String)>,
-        rpc_server: RpcServer,
-        state: &Arc<State>,
-    ) -> crate::Result<ProcessMetadata> {
-        let command = command.as_std();
-        let executable = command.get_program().to_string_lossy().into_owned();
-        let mut sandbox_command = SandboxCommand::default();
-        sandbox_command.executable = PathBuf::from(command.get_program());
-        sandbox_command.args = command
-            .get_args()
-            .map(|arg| arg.to_owned().into())
-            .collect();
-        sandbox_command.working_directory =
-            command.get_current_dir().map(PathBuf::from);
-        let mut environment: std::collections::BTreeMap<_, _> =
-            std::env::vars_os().collect();
-        for (key, value) in command.get_envs() {
-            match value {
-                Some(value) => {
-                    environment.insert(key.to_owned(), value.to_owned());
-                }
-                None => {
-                    environment.remove(key);
-                }
-            }
-        }
-        sandbox_command.extra_environment = environment
-            .into_iter()
-            .map(|(key, value)| (key.into(), value.into()))
-            .collect();
-        sandbox_command.stdout = SandboxStdio::Pipe;
-        sandbox_command.stderr = SandboxStdio::Pipe;
-
-        self.spawn_and_register(
-            instance_id,
-            instance_path,
-            instance_name,
-            &state.sandbox_env_noop,
-            sandbox_command,
-            executable,
-            post_exit_command,
-            post_exit_env_vars,
-            false,
-            rpc_server,
-            state,
-            async |_: &ProcessMetadata, _: &RpcServer| -> crate::Result<()> {
-                Ok(())
-            },
-        )
-        .await
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    async fn spawn_and_register(
+    pub(crate) async fn spawn_and_register(
         &self,
         instance_id: &str,
         instance_path: &str,

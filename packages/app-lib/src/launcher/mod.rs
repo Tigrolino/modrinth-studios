@@ -39,7 +39,7 @@ mod args;
 pub(crate) mod hooks;
 mod library;
 
-mod sandbox;
+pub(crate) mod sandbox;
 
 pub mod download;
 pub(crate) mod profile;
@@ -1315,20 +1315,15 @@ pub async fn launch_minecraft(
         )));
     }
 
-    // Modrinth Studios: client installations (NoRisk) run unsandboxed.
-    let sandboxed = !crate::api::studio_clients::is_client_installation(
-        &state.directories.instances_dir().join(&instance.path),
+    let sandboxed = sandbox::should_sandbox(
+        sandbox_settings,
+        current
+            .applied_content_set_id
+            .as_deref()
+            .unwrap_or(&content_set.id),
+        &state.pool,
     )
-    .await
-        && sandbox::should_sandbox(
-            sandbox_settings,
-            current
-                .applied_content_set_id
-                .as_deref()
-                .unwrap_or(&content_set.id),
-            &state.pool,
-        )
-        .await?;
+    .await?;
     if sandboxed && wrapper.is_some() {
         bail!(ErrorKind::LauncherError(
 			"Custom wrapper hooks are not supported for sandboxed launches. Remove the wrapper or turn off sandboxing for this instance."
@@ -1377,7 +1372,16 @@ pub async fn launch_minecraft(
             jvm_args,
             game_args,
             granted_paths: if sandboxed {
-                sandbox::granted_paths(sandbox_settings)
+                let mut granted = sandbox::granted_paths(sandbox_settings);
+                // Modrinth Studios: a client installation (NoRisk) also
+                // reads its own files.
+                crate::api::studio_clients::grant_client_paths(
+                    &instance_path,
+                    &mut granted.read_only,
+                    &mut granted.read_write,
+                )
+                .await;
+                granted
             } else {
                 sandbox::GrantedPaths::default()
             },

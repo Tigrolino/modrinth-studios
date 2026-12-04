@@ -77,7 +77,7 @@ pub(super) fn prepare_session(
 ///
 /// In [`SandboxMode::Unrecognized`], an instance is sandboxed when any
 /// enabled content entry isn't resolved to a Modrinth project version.
-pub(super) async fn should_sandbox(
+pub(crate) async fn should_sandbox(
     settings: &SandboxSettings,
     content_set_id: &str,
     pool: &SqlitePool,
@@ -100,12 +100,12 @@ pub(super) async fn should_sandbox(
 
 /// Host folders to expose to a sandboxed instance.
 #[derive(Default)]
-pub(super) struct GrantedPaths {
+pub(crate) struct GrantedPaths {
     pub read_only: Vec<PathBuf>,
     pub read_write: Vec<PathBuf>,
 }
 
-pub(super) fn granted_paths(settings: &SandboxSettings) -> GrantedPaths {
+pub(crate) fn granted_paths(settings: &SandboxSettings) -> GrantedPaths {
     // Read-only to prevent mods from modifying files that the user later runs
     let mut read_only = Vec::new();
     if settings.allow_downloads
@@ -148,7 +148,7 @@ pub(super) fn granted_paths(settings: &SandboxSettings) -> GrantedPaths {
 
 /// Picks the sandbox environment for a launch, failing if sandboxing was
 /// requested but couldn't be set up on this system.
-pub(super) fn select_env(
+pub(crate) fn select_env(
     state: &State,
     sandboxed: bool,
 ) -> crate::Result<modrinth_sandbox::SandboxEnv> {

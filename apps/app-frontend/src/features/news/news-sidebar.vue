@@ -28,11 +28,12 @@ watch(error, (error) => {
 	if (error) console.error('Failed to fetch news articles', error)
 })
 
-/** Studios articles are shown newest first, followed by Modrinth news. */
-const news = computed<AppArticle[]>(() => [
-	...(studioNews.value ?? []).slice(0, 3),
-	...(modrinthNews.value ?? []).slice(0, 2).map(modrinthArticle),
-])
+/** Studios and Modrinth articles together, newest first. */
+const news = computed<AppArticle[]>(() =>
+	[...(studioNews.value ?? []), ...(modrinthNews.value ?? []).map(modrinthArticle)]
+		.sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0))
+		.slice(0, 5),
+)
 </script>
 
 <template>

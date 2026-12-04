@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { ChevronLeftIcon, ChevronRightIcon, RightArrowIcon } from '@modrinth/assets'
-import { defineMessages, IconButton, TextLogo, useVIntl } from '@modrinth/ui'
+import { defineMessages, IconButton, useVIntl } from '@modrinth/ui'
 import { convertFileSrc } from '@tauri-apps/api/core'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import StudioTextLogo from '@/components/ui/StudioTextLogo.vue'
 import { useStudioAppearance } from '@/composables/use-studio-appearance.ts'
-
-import { computed, ref } from 'vue'
-
 import AccountsCard from '@/features/minecraft-accounts/accounts-card.vue'
 import type { MinecraftAccountsActions } from '@/features/minecraft-accounts/context'
 
@@ -63,7 +62,7 @@ const messages = defineMessages({
 				alt=""
 				class="h-7 w-7 shrink-0 rounded-md pointer-events-none object-cover"
 			/>
-			<TextLogo v-else class="h-7 w-auto shrink-0 text-contrast pointer-events-none" />
+			<StudioTextLogo v-else class="h-7 w-auto shrink-0 text-contrast pointer-events-none" />
 			<div data-tauri-drag-region class="ml-2 flex shrink-0 items-center gap-2">
 				<IconButton
 					type="outlined"

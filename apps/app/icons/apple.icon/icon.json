@@ -31,8 +31,8 @@
 						}
 					],
 					"glass": true,
-					"image-name": "Modrinth logo.svg",
-					"name": "Modrinth logo",
+					"image-name": "Studio logo.svg",
+					"name": "Studio logo",
 					"opacity-specializations": [
 						{
 							"appearance": "tinted",

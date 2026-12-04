@@ -159,7 +159,7 @@ const SIGNALRGB_REGISTRY_KEY: &str =
     r"Software\WhirlwindFX\SignalRgb\effects\selected";
 
 #[cfg(windows)]
-const MINECRAFT_PASSTHROUGH_ENVIRONMENT: &[&str] = &[
+pub const MINECRAFT_PASSTHROUGH_ENVIRONMENT: &[&str] = &[
     "COMPUTERNAME",
     "HOME",
     "HOMEDRIVE",
@@ -198,7 +198,7 @@ const MINECRAFT_PASSTHROUGH_ENVIRONMENT: &[&str] = &[
 ];
 
 #[cfg(target_os = "macos")]
-const MINECRAFT_PASSTHROUGH_ENVIRONMENT: &[&str] = &[
+pub const MINECRAFT_PASSTHROUGH_ENVIRONMENT: &[&str] = &[
     "PATH",
     "LANG",
     "LANGUAGE",
@@ -218,7 +218,7 @@ const MINECRAFT_PASSTHROUGH_ENVIRONMENT: &[&str] = &[
 ];
 
 #[cfg(target_os = "linux")]
-const MINECRAFT_PASSTHROUGH_ENVIRONMENT: &[&str] = &[
+pub const MINECRAFT_PASSTHROUGH_ENVIRONMENT: &[&str] = &[
     "PATH",
     "LANG",
     "LANGUAGE",

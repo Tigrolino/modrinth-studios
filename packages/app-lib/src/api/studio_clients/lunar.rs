@@ -755,7 +755,7 @@ fn extract_nested_jars(bytes: Vec<u8>, deps: &Path, depth: u8) {
 }
 
 /// Lunar's own settings folder (`~/.lunarclient`).
-fn lunar_home() -> Option<PathBuf> {
+pub(super) fn lunar_home() -> Option<PathBuf> {
     dirs::home_dir().map(|h| h.join(".lunarclient"))
 }
 

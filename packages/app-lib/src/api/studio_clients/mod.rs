@@ -76,6 +76,16 @@ impl ClientKind {
         }
     }
 
+    /// The client's logo: its GitHub organisation avatar, or the client's own
+    /// site where GitHub doesn't serve one.
+    pub fn logo_url(self) -> String {
+        match self {
+            ClientKind::NoRisk => "https://norisk.gg/icon-192.png".into(),
+            ClientKind::Horizon => "https://playhorizon.dev/icon-512.png".into(),
+            _ => format!("https://github.com/{}.png?size=256", self.github_org()),
+        }
+    }
+
     fn dir_name(self) -> &'static str {
         match self {
             ClientKind::Horizon => "horizon",
@@ -138,12 +148,6 @@ pub(crate) async fn client_root(kind: ClientKind) -> crate::Result<PathBuf> {
 pub async fn get(instance_id: &str) -> crate::Result<Option<ClientInstall>> {
     let dir = crate::api::instance::get_full_path(instance_id).await?;
     read_sidecar(&dir).await
-}
-
-/// Whether the instance in `dir` is a client installation. These read files
-/// from Studio's own folders, so they're never launched in the sandbox.
-pub(crate) async fn is_client_installation(dir: &Path) -> bool {
-    tokio::fs::try_exists(sidecar_path(dir)).await.unwrap_or(false)
 }
 
 async fn read_sidecar(dir: &Path) -> crate::Result<Option<ClientInstall>> {
@@ -678,12 +682,7 @@ pub async fn icon(kind: ClientKind) -> crate::Result<PathBuf> {
         .join("icons")
         .join(format!("{}-v2.png", kind.dir_name()));
     if !path.exists() {
-        let url = if kind == ClientKind::NoRisk {
-            "https://norisk.gg/icon-192.png".to_string()
-        } else {
-            format!("https://github.com/{}.png?size=256", kind.github_org())
-        };
-        let bytes = get_bytes(&url).await?;
+        let bytes = get_bytes(&kind.logo_url()).await?;
         if let Some(parent) = path.parent() {
             tokio::fs::create_dir_all(parent).await?;
         }
@@ -852,6 +851,7 @@ pub(crate) struct LaunchSettings<'a> {
     pub memory: crate::state::MemorySettings,
     pub resolution: crate::state::WindowSize,
     pub post_exit_hook: Option<String>,
+    pub sandbox: &'a crate::state::SandboxSettings,
 }
 
 /// What `run_credentials` should do with an instance.
@@ -981,21 +981,150 @@ async fn start_process(
         )
         .await;
 
-    let rpc_server = crate::util::rpc::RpcServerBuilder::new().launch().await?;
+    let sandboxed = crate::launcher::sandbox::should_sandbox(
+        settings.sandbox,
+        &context.applied_content_set.id,
+        &state.pool,
+    )
+    .await?;
+    if sandboxed && settings.wrapper.is_some() {
+        bail!(crate::ErrorKind::LauncherError(
+            "Custom wrapper hooks are not supported for sandboxed launches. Remove the wrapper or turn off sandboxing for this instance."
+                .to_owned()
+        ));
+    }
+    let sandbox_env = crate::launcher::sandbox::select_env(state, sandboxed)?;
+    let executable = command.as_std().get_program().to_string_lossy().into_owned();
+    let mut sandbox_command = sandbox_command(&command, sandboxed);
+    if sandboxed {
+        let instance_dir = state.directories.instances_dir().join(&instance.path);
+        let granted = crate::launcher::sandbox::granted_paths(settings.sandbox);
+        let mut read_only = granted.read_only;
+        let mut read_write = granted.read_write;
+        read_write.push(instance_dir.clone());
+        grant_client_paths(&instance_dir, &mut read_only, &mut read_write).await;
+        if sandbox_command.is_jvm
+            && let Some(jre) = sandbox_command.executable.parent().and_then(Path::parent)
+        {
+            read_only.push(jre.to_path_buf());
+        }
+        sandbox_command.ensure_dirs_exist = read_write.clone();
+        sandbox_command.read_only_paths = read_only;
+        sandbox_command.read_write_paths = read_write;
+        sandbox_command.allow_network = settings.sandbox.allow_network;
+    }
+    tracing::info!(instance_id = %instance.id, sandboxed, "Starting {}", kind.display_name());
 
+    let rpc_server = crate::util::rpc::RpcServerBuilder::new().launch().await?;
     state
         .process_manager
-        .insert_new_unsandboxed_process(
+        .spawn_and_register(
             &instance.id,
             &instance.path,
             &instance.name,
-            command,
+            &sandbox_env,
+            sandbox_command,
+            executable,
             settings.post_exit_hook.clone(),
             settings.env_args.to_vec(),
+            false,
             rpc_server,
             state,
+            async |_: &ProcessMetadata,
+                   _: &crate::util::rpc::RpcServer|
+                   -> crate::Result<()> { Ok(()) },
         )
         .await
+}
+
+/// Turns a client's launch command into one for the sandbox. Unsandboxed, it
+/// keeps the app's whole environment, like a normal child process. Sandboxed,
+/// it only passes on the variables Modrinth passes to sandboxed Minecraft,
+/// plus the ones the command sets itself; the caller grants its folders.
+fn sandbox_command(
+    command: &Command,
+    sandboxed: bool,
+) -> modrinth_sandbox::SandboxCommand {
+    use modrinth_sandbox::{SandboxCommand, SandboxStdio};
+    use std::collections::BTreeMap;
+    use std::ffi::OsString;
+
+    let command = command.as_std();
+    let mut out = SandboxCommand::default();
+    out.executable = PathBuf::from(command.get_program());
+    out.args = command.get_args().map(|arg| arg.to_owned().into()).collect();
+    out.working_directory = command.get_current_dir().map(PathBuf::from);
+    let mut environment: BTreeMap<OsString, OsString> = if sandboxed {
+        BTreeMap::from([("INSIDE_MODRINTH_SANDBOX".into(), "1".into())])
+    } else {
+        std::env::vars_os().collect()
+    };
+    for (key, value) in command.get_envs() {
+        match value {
+            Some(value) => {
+                environment.insert(key.to_owned(), value.to_owned());
+            }
+            None => {
+                environment.remove(key);
+            }
+        }
+    }
+    out.extra_environment = environment
+        .into_iter()
+        .map(|(key, value)| (key.into(), value.into()))
+        .collect();
+    if sandboxed {
+        out.passthrough_environment =
+            modrinth_sandbox::minecraft::MINECRAFT_PASSTHROUGH_ENVIRONMENT
+                .iter()
+                .map(|name| (*name).into())
+                .collect();
+        out.is_jvm = out
+            .executable
+            .file_stem()
+            .is_some_and(|stem| stem.to_string_lossy().starts_with("java"));
+        out.die_with_parent = true;
+    } else {
+        out.allow_network = true;
+    }
+    out.stdout = SandboxStdio::Pipe;
+    out.stderr = SandboxStdio::Pipe;
+    out.app_container_name = "ModrinthMinecraftSandbox".into();
+    out.app_container_description =
+        "Sandbox for Minecraft instances created by `modrinth-sandbox`".into();
+    out
+}
+
+/// Folders a client installation uses besides its instance folder, granted
+/// when it runs in the sandbox: Modrinth's shared game files, the client's
+/// own Studio folder and, for Lunar, `~/.lunarclient`. Does nothing for
+/// other instances.
+pub(crate) async fn grant_client_paths(
+    instance_dir: &Path,
+    read_only: &mut Vec<PathBuf>,
+    read_write: &mut Vec<PathBuf>,
+) {
+    let Ok(Some(install)) = read_sidecar(instance_dir).await else {
+        return;
+    };
+    let Ok(state) = State::get().await else {
+        return;
+    };
+    let dirs = &state.directories;
+    read_only.extend([
+        dirs.assets_dir(),
+        dirs.libraries_dir(),
+        dirs.versions_dir(),
+    ]);
+    read_write.push(dirs.assets_dir().join("skins"));
+    if let Ok(root) = client_root(install.client).await {
+        read_write.push(root);
+    }
+    if install.client == ClientKind::Lunar
+        && let Some(home) = lunar::lunar_home()
+    {
+        read_write.push(home);
+    }
 }
 
 // ---------- shared helpers ----------
@@ -1620,11 +1749,38 @@ mod tests {
         assert!(mojang_version_json("0.0.0-nope", dir.path()).await.is_err());
     }
 
+    #[test]
+    fn sandboxed_client_commands_keep_only_safe_environment() {
+        let mut command = Command::new("/jre/bin/java");
+        command
+            .arg("-Xmx2G")
+            .current_dir("/instance")
+            .env("STUDIO_TEST_SET", "yes")
+            .env_remove("PATH");
+        let open = sandbox_command(&command, false);
+        assert!(!open.is_jvm);
+        assert!(open.allow_network);
+        assert!(open.extra_environment.contains_key(&"STUDIO_TEST_SET".into()));
+        assert!(!open.extra_environment.contains_key(&"PATH".into()));
+
+        let boxed = sandbox_command(&command, true);
+        assert!(boxed.is_jvm);
+        assert!(boxed.die_with_parent);
+        assert_eq!(boxed.working_directory.as_deref(), Some(Path::new("/instance")));
+        assert_eq!(boxed.args.len(), 1);
+        assert!(boxed.extra_environment.contains_key(&"STUDIO_TEST_SET".into()));
+        assert!(boxed.extra_environment.contains_key(&"INSIDE_MODRINTH_SANDBOX".into()));
+        assert!(
+            boxed.extra_environment.len() == 2,
+            "the app's own environment must not leak into the sandbox"
+        );
+    }
+
     #[tokio::test]
     #[ignore = "live: talks to GitHub"]
     async fn live_client_logos_are_reachable() {
-        for kind in ALL.into_iter().filter(|k| *k != ClientKind::NoRisk) {
-            let bytes = get_bytes(&format!("https://github.com/{}.png?size=64", kind.github_org()))
+        for kind in ALL {
+            let bytes = get_bytes(&kind.logo_url())
                 .await
                 .unwrap_or_else(|e| panic!("{kind:?}: {e:#}"));
             assert!(bytes.len() > 100, "{kind:?}");

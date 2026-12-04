@@ -11,16 +11,15 @@
 				<!--
 					Modrinth Studios addition: this used to be a one-off, hand-exported
 					"modrinth app" wordmark SVG (icon + "modrinth" text + separately
-					drawn "app" letterforms). Reusing the shared TextLogo component
-					(icon + "modrinth" text only, same artwork, already used elsewhere
-					in the app) instead of maintaining a second copy of that vector
-					art, and appending "Studios" as plain text next to it — much
+					drawn "app" letterforms). Now StudioTextLogo (the Studios mark plus
+					the same "modrinth" letters, also used in the title bar), with
+					"Studios" appended as plain text next to it — much
 					easier to keep in sync than hand-drawn vector letters, and it
 					already respects --color-brand (the accent color) automatically
-					since TextLogo's icon uses that variable for its fill.
+					since the mark uses that variable for its fill.
 				-->
 				<div class="app-logo-row">
-					<TextLogo class="app-logo" color="var(--color-contrast)" />
+					<StudioTextLogo class="app-logo" />
 					<span class="app-logo-suffix">Studios</span>
 				</div>
 				<ProgressBar class="loading-bar" :progress="progress" />
@@ -55,11 +54,12 @@
 </template>
 
 <script setup>
-import { defineMessages, injectLoadingState, TextLogo, useVIntl } from '@modrinth/ui'
+import { defineMessages, injectLoadingState, useVIntl } from '@modrinth/ui'
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { computed, onMounted, ref, watch } from 'vue'
 
 import ProgressBar from '@/components/ui/ProgressBar.vue'
+import StudioTextLogo from '@/components/ui/StudioTextLogo.vue'
 import { useAppEvent } from '@/composables/use-app-event'
 import { SPLASH_PREVIEW_DURATION_MS, splashPreviewActive } from '@/composables/use-splash-preview'
 import { useStudioAppearance } from '@/composables/use-studio-appearance'
@@ -203,7 +203,7 @@ useAppEvent('loading', (e) => {
 
 <style scoped lang="scss">
 // Modrinth Studios addition: "modrinth" isn't real text at all — it's a
-// hand-traced vector drawing of letters (see TextLogo.vue), not rendered
+// hand-traced vector drawing of letters (see StudioTextLogo.vue), not rendered
 // with any font. There's no font setting on it to copy for "Studios"; the
 // two are fundamentally different things (a picture of letters vs. actual
 // text). Inter (the app's normal UI font, used everywhere else) is a

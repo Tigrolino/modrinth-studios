@@ -301,6 +301,7 @@ async fn run_credentials(
             memory,
             resolution,
             post_exit_hook: post_exit_hook.clone(),
+            sandbox: &sandbox_settings,
         },
     )
     .await?;

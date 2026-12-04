@@ -2,7 +2,8 @@
 //! (github.com/horizon-rust/horizon, MIT).
 //!
 //! Horizon ships no game files. Its builds come from the project's GitHub
-//! releases, and `horizon-prepare` (shipped with every build) turns the
+//! releases (or, while GitHub hides the project, a few pinned builds from
+//! Horizon's own mirror, see [`MIRROR_BUILDS`]), and `horizon-prepare` (shipped with every build) turns the
 //! player's own 26.3 files into Horizon's resources. Modrinth already
 //! downloads those files for the 26.3 instance this is attached to, so they
 //! are handed to the preparer one by one (`--version-json`, `--client-jar`,
@@ -23,7 +24,7 @@ use crate::State;
 use crate::state::Credentials;
 use anyhow::{Context, bail};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use tokio::process::Command;
 
@@ -31,6 +32,61 @@ const REPO: &str = "horizon-rust/horizon";
 const GAME_VERSION: &str = "26.3";
 const INDEX_URL: &str =
     "https://horizon-rust.github.io/horizon-mods/index.json";
+/// Horizon's own download mirror, used while GitHub hides the project
+/// (since 2026-11-24).
+const MIRROR: &str = "https://dl.playhorizon.dev";
+const MIRROR_INDEX_URL: &str = "https://dl.playhorizon.dev/mods/index.json";
+/// SHA-256 of the mirror's mod list (generated 2026-11-29, 302 projects).
+/// Like Horizon's own mirror launcher, Studio only uses the copy it knows;
+/// each mod file is then checked against the checksum in that list.
+const MIRROR_INDEX_SHA256: &str =
+    "f9c7d4ac547c42293bb9c254685fc22829c3cf098a7e569733d6630accc8bcb9";
+/// The only builds installed from [`MIRROR`]: the game builds Horizon's own
+/// stopgap launcher allows (Nightly 2026-11-22 f1bb66f and 0.2.97), each
+/// only with the SHA-256 published for it, so a changed file on the mirror
+/// is refused. Everything else the mirror lists is ignored.
+const MIRROR_BUILDS: &[(&str, &str, &str)] = &[
+    (
+        "nightly",
+        "horizon-windows-x64.zip",
+        "479c3b70c2a7f2b83b86489d6686d6ce5a9dad7334ac3349eb383c6d637adfe5",
+    ),
+    (
+        "nightly",
+        "horizon-windows-arm64.zip",
+        "2083db3d1c0e7589521e949f0360f9d5a34bf82a5f66bfc69c6fa3f58d880a02",
+    ),
+    (
+        "nightly",
+        "horizon-macos-arm64.zip",
+        "654784fb2bf234d8c1889fc06fae6ce8792b6476d726ca5acc36e66023fb12c3",
+    ),
+    (
+        "nightly",
+        "horizon-macos-x64.zip",
+        "9d18bb5e42b4e563d6b3782217a10b06b05bbfa5e9d914adf26986bcd1ac6668",
+    ),
+    (
+        "nightly",
+        "horizon-linux-x86_64.tar.gz",
+        "55b17afb54469b2075951b6085d99e8410319af52eb7426c141decb8d168cf7b",
+    ),
+    (
+        "v0.2.97",
+        "horizon-windows-x64.zip",
+        "29d3cef224aecdafea314cf6a3acb5caf8228edef9a3c5d73a0b4fe3b2696fca",
+    ),
+    (
+        "v0.2.97",
+        "horizon-macos-arm64.zip",
+        "587fb8a653324e6f1b3bf59f1f2227ad99201ccaaf3f31024db25ccd4f37c63e",
+    ),
+    (
+        "v0.2.97",
+        "horizon-linux-x86_64.tar.gz",
+        "16e62f7a9ac95d6be788e92cd5fb50a569926d2378531a4e0ea3a07337b79c11",
+    ),
+];
 
 fn asset_name() -> Option<&'static str> {
     match (std::env::consts::OS, std::env::consts::ARCH) {
@@ -38,8 +94,152 @@ fn asset_name() -> Option<&'static str> {
         ("windows", "aarch64") => Some("horizon-windows-arm64.zip"),
         ("macos", "aarch64") => Some("horizon-macos-arm64.zip"),
         ("macos", "x86_64") => Some("horizon-macos-x64.zip"),
+        ("linux", "x86_64") => Some("horizon-linux-x86_64.tar.gz"),
         _ => None,
     }
+}
+
+/// Downloads Studio accepts for Horizon: GitHub, or Horizon's own mirror.
+fn trusted_download(url: &str) -> bool {
+    url.starts_with("https://github.com/")
+        || url.starts_with(&format!("{MIRROR}/"))
+}
+
+/// Horizon's releases, newest first: from GitHub, or while GitHub hides the
+/// project, the pinned builds from Horizon's mirror.
+async fn releases() -> crate::Result<Value> {
+    match get_json(&format!(
+        "https://api.github.com/repos/{REPO}/releases?per_page=40"
+    ))
+    .await
+    {
+        Ok(list) if list.as_array().is_some_and(|l| !l.is_empty()) => Ok(list),
+        _ => {
+            let mirror = get_json(&format!("{MIRROR}/releases.json"))
+                .await
+                .context("Horizon's releases couldn't be loaded from GitHub or Horizon's mirror")?;
+            Ok(pinned_mirror_releases(&mirror))
+        }
+    }
+}
+
+/// Keeps only the [`MIRROR_BUILDS`] in the mirror's (GitHub-shaped) release
+/// list, each asset carrying its pinned checksum as `digest`.
+fn pinned_mirror_releases(mirror: &Value) -> Value {
+    let mut out = Vec::new();
+    for rel in mirror.as_array().into_iter().flatten() {
+        let tag = rel["tag_name"].as_str().unwrap_or_default();
+        let assets: Vec<Value> = rel["assets"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|asset| {
+                let name = asset["name"].as_str()?;
+                let (_, _, sha) = MIRROR_BUILDS
+                    .iter()
+                    .find(|(t, n, _)| *t == tag && *n == name)?;
+                let url = format!("{MIRROR}/{tag}/{name}");
+                if asset["browser_download_url"].as_str() != Some(&url) {
+                    return None;
+                }
+                let mut asset = asset.clone();
+                asset["digest"] = json!(format!("sha256:{sha}"));
+                Some(asset)
+            })
+            .collect();
+        if assets.is_empty() {
+            continue;
+        }
+        let mut rel = rel.clone();
+        rel["assets"] = Value::Array(assets);
+        out.push(rel);
+    }
+    Value::Array(out)
+}
+
+/// Horizon's mod registry, from GitHub Pages or Horizon's mirror.
+async fn registry() -> crate::Result<Value> {
+    if let Ok(index) = get_json(INDEX_URL).await
+        && index["projects"].is_array()
+    {
+        return Ok(index);
+    }
+    let bytes = get_bytes(MIRROR_INDEX_URL)
+        .await
+        .context("Horizon's mod registry isn't reachable")?;
+    if !sha256_hex(&bytes).eq_ignore_ascii_case(MIRROR_INDEX_SHA256) {
+        bail!(
+            "Horizon's mod registry is unavailable until GitHub shows Horizon again or Studio is updated"
+        );
+    }
+    let mirror: Value = serde_json::from_slice(&bytes)?;
+    Ok(registry_from_mirror(&mirror))
+}
+
+/// The mirror lists one version per project in its own format; this turns it
+/// into the registry's. Content-only mods count as `registries` mods (the only
+/// kind Studio installs), WebAssembly mods keep their runtime as capability.
+fn registry_from_mirror(mirror: &Value) -> Value {
+    let base = mirror["mirror_base"]
+        .as_str()
+        .unwrap_or("https://dl.playhorizon.dev/mods")
+        .trim_end_matches('/');
+    let projects: Vec<Value> = mirror["mods"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|m| {
+            let runtime = m["runtime"].as_str().unwrap_or_default();
+            let (kind, capabilities) = match m["kind"].as_str()? {
+                "mod" if runtime == "content"
+                    && m["uses_mixins"].as_bool() != Some(true) =>
+                {
+                    ("mod", json!(["registries"]))
+                }
+                "mod" => ("mod", json!([runtime])),
+                "shader" | "shaderpack" => ("shader", json!([])),
+                other => (other, json!([])),
+            };
+            let file = m["file"].as_str()?;
+            Some(json!({
+                "id": m["id"],
+                "name": m["name"],
+                "summary": m["summary"],
+                "kind": kind,
+                "authors": m["authors"],
+                "categories": m["categories"],
+                "versions": [{
+                    "version": m["version"],
+                    "game": m["game"],
+                    "published": m["published"],
+                    "capabilities": capabilities,
+                    "file": {
+                        "name": file,
+                        "sha256": m["sha256"],
+                        "url": format!("{base}/files/{file}"),
+                    },
+                }],
+            }))
+        })
+        .collect();
+    json!({ "projects": projects, "revoked": [] })
+}
+
+/// Unpacks a `.tar.gz` build (Linux) into `dest`, keeping file permissions.
+async fn extract_tar_gz(bytes: Vec<u8>, dest: PathBuf) -> crate::Result<()> {
+    tokio::task::spawn_blocking(move || -> crate::Result<()> {
+        std::fs::create_dir_all(&dest)?;
+        let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(
+            std::io::Cursor::new(bytes),
+        ));
+        archive.set_preserve_permissions(true);
+        for entry in archive.entries()? {
+            // `unpack_in` skips entries that would land outside `dest`.
+            entry?.unpack_in(&dest)?;
+        }
+        Ok(())
+    })
+    .await?
 }
 
 fn exe(name: &str) -> String {
@@ -54,11 +254,7 @@ pub(super) async fn list_versions() -> crate::Result<Vec<ClientVersion>> {
     let Some(asset) = asset_name() else {
         bail!("Horizon isn't available for this system here yet");
     };
-    let releases = get_json(&format!(
-        "https://api.github.com/repos/{REPO}/releases?per_page=40"
-    ))
-    .await
-    .context("Horizon's releases couldn't be loaded")?;
+    let releases = releases().await?;
     let out = versions_from_releases(&releases, asset);
     if out.is_empty() {
         bail!("No Horizon builds were found");
@@ -144,22 +340,36 @@ pub(super) async fn prepare(
 
     // 1. The build.
     progress.step(5.0, "Checking for Horizon updates");
-    let release = get_json(&format!(
-        "https://api.github.com/repos/{REPO}/releases/tags/{tag}"
-    ))
-    .await?;
+    let releases = releases().await?;
+    let release = releases
+        .as_array()
+        .and_then(|list| {
+            list.iter().find(|r| r["tag_name"].as_str() == Some(&tag))
+        })
+        .context(
+            "this Horizon build can't be downloaded right now; pick another in the Client tab",
+        )?;
     let asset = release["assets"]
         .as_array()
         .and_then(|a| a.iter().find(|x| x["name"].as_str() == Some(asset_name)))
         .context("this Horizon build has no download for your system")?;
-    let asset_id = asset["id"].as_u64().unwrap_or_default();
     let url = asset["browser_download_url"]
         .as_str()
         .context("no download link")?;
+    if !trusted_download(url) {
+        bail!("unexpected download location for Horizon");
+    }
     let digest = asset["digest"]
         .as_str()
         .and_then(|d| d.strip_prefix("sha256:"))
         .map(String::from);
+    let asset_id = match asset["id"].as_u64() {
+        Some(id) => id.to_string(),
+        None => digest
+            .as_deref()
+            .map(|d| d.chars().take(16).collect())
+            .context("this Horizon build has no checksum")?,
+    };
 
     let build_dir = root.join("builds").join(format!("{tag}-{asset_id}"));
     if !build_dir.join(".done").exists() {
@@ -171,7 +381,11 @@ pub(super) async fn prepare(
             bail!("Horizon's download didn't match its checksum");
         }
         let _ = tokio::fs::remove_dir_all(&build_dir).await;
-        extract_zip(bytes.to_vec(), build_dir.clone()).await?;
+        if asset_name.ends_with(".tar.gz") {
+            extract_tar_gz(bytes.to_vec(), build_dir.clone()).await?;
+        } else {
+            extract_zip(bytes.to_vec(), build_dir.clone()).await?;
+        }
         tokio::fs::write(build_dir.join(".done"), b"").await?;
     }
     let preparer = {
@@ -437,9 +651,7 @@ fn install_target(
 pub async fn horizon_store_list(
     instance_id: Option<&str>,
 ) -> crate::Result<Vec<HorizonProject>> {
-    let index = get_json(INDEX_URL)
-        .await
-        .context("Horizon's mod registry isn't reachable")?;
+    let index = registry().await?;
     let instance_dir = match instance_id {
         Some(id) => Some(crate::api::instance::get_full_path(id).await?),
         None => None,
@@ -544,7 +756,7 @@ pub async fn horizon_store_install(
     instance_id: &str,
     project_id: &str,
 ) -> crate::Result<()> {
-    let index = get_json(INDEX_URL).await?;
+    let index = registry().await?;
     let project: &Value = index["projects"]
         .as_array()
         .and_then(|a| a.iter().find(|p| p["id"].as_str() == Some(project_id)))
@@ -582,7 +794,7 @@ pub async fn horizon_store_install(
     let url = file["url"]
         .as_str()
         .context("registry entry without download")?;
-    if !url.starts_with("https://github.com/") {
+    if !trusted_download(url) {
         bail!("unexpected download location for a registry file");
     }
     let instance_dir = horizon_instance_dir(instance_id).await?;
@@ -641,11 +853,7 @@ async fn set_mod_enabled(
 
 /// Patch notes of recent Horizon builds, newest first.
 pub(super) async fn news() -> crate::Result<Vec<super::NewsItem>> {
-    let releases = get_json(&format!(
-        "https://api.github.com/repos/{REPO}/releases?per_page=15"
-    ))
-    .await?;
-    Ok(release_notes(&releases))
+    Ok(release_notes(&releases().await?))
 }
 
 /// Up to 8 game releases as patch-note cards.
@@ -697,7 +905,7 @@ pub async fn horizon_store_remove(
     project_id: &str,
 ) -> crate::Result<()> {
     let instance_dir = horizon_instance_dir(instance_id).await?;
-    let index = get_json(INDEX_URL).await?;
+    let index = registry().await?;
     let project: &Value = index["projects"]
         .as_array()
         .and_then(|a| a.iter().find(|p| p["id"].as_str() == Some(project_id)))
@@ -767,6 +975,57 @@ mod tests {
             "body": "Get the launcher at horizon.example\n\n### New\n- Shaders",
             "assets": assets.iter().map(|a| json!({ "name": a })).collect::<Vec<_>>(),
         })
+    }
+
+    #[test]
+    fn the_mirror_only_offers_pinned_builds() {
+        let (tag, name, sha) = MIRROR_BUILDS[0];
+        let mirror = json!([
+            {
+                "tag_name": tag,
+                "assets": [
+                    { "name": name, "browser_download_url": format!("{MIRROR}/{tag}/{name}") },
+                    { "name": "horizon-source.tar.gz", "browser_download_url": format!("{MIRROR}/{tag}/horizon-source.tar.gz") },
+                ],
+            },
+            {
+                "tag_name": "v9.9.9",
+                "assets": [{ "name": name, "browser_download_url": format!("{MIRROR}/v9.9.9/{name}") }],
+            },
+            {
+                "tag_name": tag,
+                "assets": [{ "name": name, "browser_download_url": "https://elsewhere.example/x.zip" }],
+            },
+        ]);
+        let pinned = pinned_mirror_releases(&mirror);
+        let list = pinned.as_array().unwrap();
+        assert_eq!(list.len(), 1);
+        let assets = list[0]["assets"].as_array().unwrap();
+        assert_eq!(assets.len(), 1);
+        assert_eq!(assets[0]["digest"], format!("sha256:{sha}"));
+        assert!(trusted_download(assets[0]["browser_download_url"].as_str().unwrap()));
+        assert!(!trusted_download("https://dl.playhorizon.dev.evil.example/x"));
+    }
+
+    #[test]
+    fn mirror_registry_entries_become_registry_projects() {
+        let mirror = json!({
+            "mirror_base": "https://dl.playhorizon.dev/mods",
+            "mods": [
+                { "id": "lamps", "name": "Lamps", "kind": "mod", "runtime": "content", "uses_mixins": false, "version": "1.0", "game": "26.3", "file": "lamps.hmod", "sha256": "ab" },
+                { "id": "code", "name": "Code", "kind": "mod", "runtime": "wasm", "version": "1.0", "game": "26.3", "file": "code.hmod", "sha256": "cd" },
+                { "id": "shiny", "name": "Shiny", "kind": "shaderpack", "runtime": "shaderpack", "version": "1.0", "game": "26.3", "file": "shiny.zip", "sha256": "ef" },
+            ],
+        });
+        let index = registry_from_mirror(&mirror);
+        let projects = index["projects"].as_array().unwrap();
+        assert_eq!(projects[0]["versions"][0]["capabilities"], json!(["registries"]));
+        assert_eq!(
+            projects[0]["versions"][0]["file"]["url"],
+            "https://dl.playhorizon.dev/mods/files/lamps.hmod"
+        );
+        assert_eq!(projects[1]["versions"][0]["capabilities"], json!(["wasm"]));
+        assert_eq!(projects[2]["kind"], "shader");
     }
 
     #[test]
@@ -856,7 +1115,7 @@ mod tests {
     #[tokio::test]
     #[ignore = "live: talks to GitHub Pages"]
     async fn live_horizon_registry_has_installable_projects() {
-        let index = get_json(INDEX_URL).await.expect("Horizon's registry");
+        let index = registry().await.expect("Horizon's registry");
         let projects = index["projects"].as_array().expect("no project list");
         assert!(!projects.is_empty());
         for p in projects {

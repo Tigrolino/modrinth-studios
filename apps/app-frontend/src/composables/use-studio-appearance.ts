@@ -25,14 +25,7 @@ export type StudioBackgroundRotationMode = 'loop' | 'random'
  * `'session'` changes it once per app launch rather than on a timer — see
  * `maybeRotateOnSessionStart()`.
  */
-export type StudioBackgroundRotationInterval =
-	| 'session'
-	| '5m'
-	| '15m'
-	| '30m'
-	| '1h'
-	| '6h'
-	| '1d'
+export type StudioBackgroundRotationInterval = 'session' | '5m' | '15m' | '30m' | '1h' | '6h' | '1d'
 
 export interface StudioAppearanceState {
 	accentColor: string | null
@@ -614,24 +607,22 @@ export async function applyStudioWindowIcon() {
 	}
 }
 
-// Modrinth Studios addition: recolors the app's own ring mark — the same
-// path data as packages/assets/branding/logo.svg — to the current accent
-// color, for people who like a custom accent but haven't picked a fully
-// custom window icon of their own. Rendered at runtime with Canvas rather
-// than shipped as a second static asset, so it always tracks whatever
-// accent color is active, including one picked mid-session.
-const ACCENT_ICON_VIEWBOX = { width: 512, height: 514 }
-const ACCENT_ICON_RING_PATHS = [
-	'M503.16 323.56C514.55 281.47 515.32 235.91 503.2 190.76C466.57 54.2299 326.04 -26.8001 189.33 9.77991C83.8101 38.0199 11.3899 128.07 0.689941 230.47H43.99C54.29 147.33 113.74 74.7298 199.75 51.7098C306.05 23.2598 415.13 80.6699 453.17 181.38L411.03 192.65C391.64 145.8 352.57 111.45 306.3 96.8198L298.56 140.66C335.09 154.13 364.72 184.5 375.56 224.91C391.36 283.8 361.94 344.14 308.56 369.17L320.09 412.16C390.25 383.21 432.4 310.3 422.43 235.14L464.41 223.91C468.91 252.62 467.35 281.16 460.55 308.07L503.16 323.56Z',
-	'M321.99 504.22C185.27 540.8 44.7501 459.77 8.11011 323.24C3.84011 307.31 1.17 291.33 0 275.46H43.27C44.36 287.37 46.4699 299.35 49.6799 311.29C53.0399 323.8 57.45 335.75 62.79 347.07L101.38 323.92C98.1299 316.42 95.39 308.6 93.21 300.47C69.17 210.87 122.41 118.77 212.13 94.7601C229.13 90.2101 246.23 88.4401 262.93 89.1501L255.19 133C244.73 133.05 234.11 134.42 223.53 137.25C157.31 154.98 118.01 222.95 135.75 289.09C136.85 293.16 138.13 297.13 139.59 300.99L188.94 271.38L174.07 231.95L220.67 184.08L279.57 171.39L296.62 192.38L269.47 219.88L245.79 227.33L228.87 244.72L237.16 267.79C237.16 267.79 253.95 285.63 253.98 285.64L277.7 279.33L294.58 260.79L331.44 249.12L342.42 273.82L304.39 320.45L240.66 340.63L212.08 308.81L162.26 338.7C187.8 367.78 226.2 383.93 266.01 380.56L277.54 423.55C218.13 431.41 160.1 406.82 124.05 361.64L85.6399 384.68C136.25 451.17 223.84 484.11 309.61 461.16C371.35 444.64 419.4 402.56 445.42 349.38L488.06 364.88C457.17 431.16 398.22 483.82 321.99 504.22Z',
-]
+// Modrinth Studios addition: recolors the app's own mark — the same path
+// data as StudioMark.vue — to the current accent color, for people who like
+// a custom accent but haven't picked a fully custom window icon of their
+// own. Rendered at runtime with Canvas rather than shipped as a second
+// static asset, so it always tracks whatever accent color is active,
+// including one picked mid-session.
+const ACCENT_ICON_VIEWBOX = { x: 24, y: 24, width: 464, height: 464 }
+const ACCENT_ICON_MARK_PATH =
+	'M25.77,256.00L46.70,235.07L67.63,256.00L46.70,276.93L25.77,256.00ZM46.70,235.07L130.42,151.35L151.35,172.28L67.63,256.00L46.70,235.07ZM151.35,130.42L235.07,46.70L256.00,67.63L172.28,151.35L151.35,130.42ZM235.07,46.70L256.00,25.77L276.93,46.70L256.00,67.63L235.07,46.70ZM46.70,276.93L67.63,256.00L151.35,339.72L130.42,360.65L46.70,276.93ZM256.00,67.63L276.93,46.70L360.65,130.42L339.72,151.35L256.00,67.63ZM130.42,360.65L151.35,339.72L172.28,360.65L151.35,381.58L130.42,360.65ZM339.72,151.35L360.65,130.42L381.58,151.35L360.65,172.28L339.72,151.35ZM151.35,381.58L172.28,360.65L256.00,444.37L235.07,465.30L151.35,381.58ZM360.65,172.28L381.58,151.35L465.30,235.07L444.37,256.00L360.65,172.28ZM235.07,465.30L256.00,444.37L276.93,465.30L256.00,486.23L235.07,465.30ZM256.00,444.37L339.72,360.65L360.65,381.58L276.93,465.30L256.00,444.37ZM360.65,339.72L444.37,256.00L465.30,276.93L381.58,360.65L360.65,339.72ZM444.37,256.00L465.30,235.07L486.23,256.00L465.30,276.93L444.37,256.00ZM109.49,256.00L130.42,235.07L151.35,256.00L130.42,276.93L109.49,256.00ZM130.42,235.07L172.28,193.21L193.21,214.14L151.35,256.00L130.42,235.07ZM193.21,172.28L235.07,130.42L256.00,151.35L214.14,193.21L193.21,172.28ZM235.07,130.42L256.00,109.49L276.93,130.42L256.00,151.35L235.07,130.42ZM130.42,276.93L151.35,256.00L193.21,297.86L172.28,318.79L130.42,276.93ZM256.00,151.35L276.93,130.42L318.79,172.28L297.86,193.21L256.00,151.35ZM172.28,318.79L193.21,297.86L214.14,318.79L193.21,339.72L172.28,318.79ZM297.86,193.21L318.79,172.28L339.72,193.21L318.79,214.14L297.86,193.21ZM193.21,339.72L214.14,318.79L256.00,360.65L235.07,381.58L193.21,339.72ZM318.79,214.14L339.72,193.21L381.58,235.07L360.65,256.00L318.79,214.14ZM235.07,381.58L256.00,360.65L276.93,381.58L256.00,402.51L235.07,381.58ZM256.00,360.65L297.86,318.79L318.79,339.72L276.93,381.58L256.00,360.65ZM318.79,297.86L360.65,256.00L381.58,276.93L339.72,318.79L318.79,297.86ZM360.65,256.00L381.58,235.07L402.51,256.00L381.58,276.93L360.65,256.00ZM151.35,339.72L172.28,318.79L193.21,339.72L172.28,360.65L151.35,339.72ZM193.21,297.86L214.14,276.93L235.07,297.86L214.14,318.79L193.21,297.86ZM318.79,172.28L339.72,151.35L360.65,172.28L339.72,193.21L318.79,172.28ZM208.91,240.30L208.90,240.30L229.83,261.23L219.38,271.70L208.91,261.24L208.91,240.30ZM214.14,276.93L235.07,256.00L256.00,276.93L235.07,297.86L214.14,276.93ZM240.30,292.62L250.76,282.16L271.69,303.09L261.23,313.56L271.69,303.09L250.76,303.09L240.30,292.62ZM208.90,240.30L229.83,219.37L250.76,240.30L229.83,261.23L208.90,240.30ZM235.07,256.00L245.53,245.53L266.46,266.46L256.00,276.93L235.07,256.00ZM250.76,282.16L271.69,261.23L292.62,282.16L271.69,303.09L250.76,282.16ZM229.83,219.37L240.29,208.90L261.23,208.90L271.69,219.37L250.76,240.30L229.83,219.37ZM271.69,261.23L292.62,240.30L303.09,250.76L303.09,271.70L292.62,282.16L271.69,261.23Z'
 // Close to the dark theme's --surface-1, not read from CSS: this needs a
 // fixed, resolved color at generation time, not a variable the OS-level
 // taskbar icon can't see.
 const ACCENT_ICON_BG_COLOR = '#16181c'
 const ACCENT_ICON_SIZE = 256
 
-/** Renders the ring mark at `size`×`size`, straight from the vector path
+/** Renders the mark at `size`×`size`, straight from the vector path
  * data — every call draws fresh at its own resolution rather than scaling a
  * bitmap, so a 16px render is exactly as sharp as a 256px one. This matters
  * for `renderAccentIconSet()` below: packing several *natively*-rendered
@@ -649,23 +640,25 @@ async function renderAccentIconPng(accentColor: string, size: number): Promise<U
 	const ctx = canvas.getContext('2d')
 	if (!ctx) return null
 
-	const radius = size / 2
+	const half = size / 2
 	ctx.fillStyle = ACCENT_ICON_BG_COLOR
 	ctx.beginPath()
-	ctx.arc(radius, radius, radius, 0, Math.PI * 2)
+	ctx.moveTo(half, 0)
+	ctx.lineTo(size, half)
+	ctx.lineTo(half, size)
+	ctx.lineTo(0, half)
+	ctx.closePath()
 	ctx.fill()
 
-	const scale = Math.min(size / ACCENT_ICON_VIEWBOX.width, size / ACCENT_ICON_VIEWBOX.height)
+	// The mark's tips sit just inside the diamond, matching the app icon.
+	const markSize = size * (ACCENT_ICON_VIEWBOX.width / 512)
+	const scale = markSize / ACCENT_ICON_VIEWBOX.width
 	ctx.save()
-	ctx.translate(
-		(size - ACCENT_ICON_VIEWBOX.width * scale) / 2,
-		(size - ACCENT_ICON_VIEWBOX.height * scale) / 2,
-	)
+	ctx.translate((size - markSize) / 2, (size - markSize) / 2)
 	ctx.scale(scale, scale)
+	ctx.translate(-ACCENT_ICON_VIEWBOX.x, -ACCENT_ICON_VIEWBOX.y)
 	ctx.fillStyle = accentColor
-	for (const d of ACCENT_ICON_RING_PATHS) {
-		ctx.fill(new Path2D(d))
-	}
+	ctx.fill(new Path2D(ACCENT_ICON_MARK_PATH))
 	ctx.restore()
 
 	const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
@@ -740,7 +733,9 @@ async function resizePngToSize(sourceBytes: Uint8Array, size: number): Promise<U
  * `resizePngToSize()`. Sizes that fail to resize are just omitted; an empty
  * result means the caller should fall back to a single native-size entry
  * rather than an empty (and therefore useless) `.ico`. */
-async function buildResizedIconSet(sourceBytes: Uint8Array): Promise<{ size: number; bytes: Uint8Array }[]> {
+async function buildResizedIconSet(
+	sourceBytes: Uint8Array,
+): Promise<{ size: number; bytes: Uint8Array }[]> {
 	const rendered = await Promise.all(
 		PINNED_ICON_SIZES.map(async (size) => {
 			const bytes = await resizePngToSize(sourceBytes, size)
@@ -764,7 +759,7 @@ const DEFAULT_ICON_COLOR = '#1bd96a'
 // the icon at all, leaving the real default completely alone.
 let hasAppliedGeneratedIcon = false
 
-/** Recolors the app's own ring mark and applies it as the running
+/** Recolors the app's own mark and applies it as the running
  * window/taskbar icon: to the current accent color while one is active, the
  * person hasn't picked a fully custom icon of their own (that always wins,
  * see applyStudioWindowIcon() above), and `tintDefaultIconWithAccent` is on
