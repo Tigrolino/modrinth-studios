@@ -13,6 +13,7 @@ import {
 	PaintbrushIcon,
 	RefreshCwIcon,
 	Settings2Icon,
+	ShieldIcon,
 	ToggleRightIcon,
 	UserIcon,
 	WindowIcon,
@@ -26,7 +27,6 @@ import {
 	injectNotificationManager,
 	ProgressBar,
 	TabbedModal,
-	UnsavedChangesPopup,
 	useVIntl,
 } from '@modrinth/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
@@ -46,6 +46,7 @@ import FeaturesSettings from '@/features/settings/display/features-settings.vue'
 import LanguageSettings from '@/features/settings/display/language-settings.vue'
 import JavaAndMemorySettings from '@/features/settings/instance-defaults/java-and-memory-settings/index.vue'
 import LaunchHooksSettings from '@/features/settings/instance-defaults/launch-hooks-settings.vue'
+import SandboxSettings from '@/features/settings/instance-defaults/sandbox-settings.vue'
 import WindowSettings from '@/features/settings/instance-defaults/window-settings.vue'
 import type { InstanceDefaultsTab } from '@/features/settings/settings-actions'
 // Modrinth Studios addition, see StorageSettings.vue
@@ -55,7 +56,6 @@ import ResourceManagementSettings from '@/features/settings/system/resource-mana
 import TroubleshootingSettings from '@/features/settings/system/troubleshooting-settings.vue'
 import { appSettingsKeys, appSettingsQueryOptions, set } from '@/helpers/settings.ts'
 import { injectAppUpdateDownloadProgress } from '@/providers/download-progress.ts'
-import { useUnsavedChangesHost } from '@/shared/unsaved-changes/use-unsaved-changes-host'
 
 import { provideAppSettingsModal } from './context'
 
@@ -128,7 +128,6 @@ const tabs = [
 		category: tabCategories.display,
 		icon: LanguagesIcon,
 		content: LanguageSettings,
-		badge: commonMessages.beta,
 	},
 	{
 		name: commonSettingsMessages.featureFlags,
@@ -157,6 +156,16 @@ const tabs = [
 		category: tabCategories.account,
 		icon: EyeOffIcon,
 		content: PrivacySettings,
+	},
+	{
+		name: defineMessage({
+			id: 'app.settings.tabs.sandbox',
+			defaultMessage: 'Sandboxing',
+		}),
+		category: tabCategories.instanceDefaults,
+		icon: ShieldIcon,
+		content: SandboxSettings,
+		badge: commonMessages.beta,
 	},
 	{
 		name: defineMessage({
@@ -229,17 +238,6 @@ const availableTabs = computed(() =>
 )
 
 const modal = ref<InstanceType<typeof TabbedModal> | null>(null)
-const {
-	popup: unsavedChangesPopup,
-	original: originalUnsavedChangesState,
-	modified: modifiedUnsavedChangesState,
-	saving: savingUnsavedChanges,
-	hasUnsavedChanges,
-	canLeave: canLeaveCurrentTab,
-	register: registerUnsavedChangesController,
-	reset: resetUnsavedChanges,
-	save: saveUnsavedChanges,
-} = useUnsavedChangesHost()
 
 function close(): boolean {
 	return modal.value?.hide() ?? false
@@ -247,7 +245,6 @@ function close(): boolean {
 
 provideAppSettingsModal({
 	close,
-	registerUnsavedChangesController,
 })
 
 function show() {
@@ -275,6 +272,7 @@ function showSyncedOptions(): void {
 
 function showInstanceDefaults(tab: InstanceDefaultsTab): void {
 	const content = {
+		sandbox: SandboxSettings,
 		java: JavaAndMemorySettings,
 		window: WindowSettings,
 		hooks: LaunchHooksSettings,
@@ -376,21 +374,7 @@ const messages = defineMessages({
 		ref="modal"
 		:tabs="availableTabs"
 		:header="formatMessage(commonMessages.settingsLabel)"
-		:before-hide="canLeaveCurrentTab"
-		:before-tab-change="canLeaveCurrentTab"
-		:floating-action-bar-shown="hasUnsavedChanges"
 	>
-		<template #floating-action-bar>
-			<UnsavedChangesPopup
-				ref="unsavedChangesPopup"
-				:original="originalUnsavedChangesState"
-				:modified="modifiedUnsavedChangesState"
-				:saving="savingUnsavedChanges"
-				inline
-				@reset="resetUnsavedChanges"
-				@save="saveUnsavedChanges"
-			/>
-		</template>
 		<template #footer>
 			<div class="mt-auto text-secondary text-sm">
 				<div v-if="progress > 0 && progress < 1" class="mb-3">

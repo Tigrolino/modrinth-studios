@@ -117,9 +117,9 @@
 					:can-hide-from-library="canHideInstance"
 					:hidden-from-library="hiddenFromLibrary"
 					@repair="() => repairInstance()"
-					@stop="() => stopInstance('InstancePage')"
-					@play="() => startInstance('InstancePage')"
-					@play-another="() => startAnotherInstance('InstancePage')"
+					@stop="() => stopInstance()"
+					@play="() => startInstance()"
+					@play-another="() => startAnotherInstance()"
 					@stop-one="(uuid) => stopOneProcess(uuid)"
 					@play-server="() => handlePlayServer()"
 					@settings="() => settingsModal?.show()"
@@ -208,23 +208,22 @@ import {
 	GlobeIcon,
 	HomeIcon,
 	ImageIcon,
-	PlayIcon,
-	SparklesIcon,
 	NewspaperIcon,
+	PlayIcon,
 	PlusIcon,
+	SparklesIcon,
 	StopCircleIcon,
 	TerminalSquareIcon,
 	UserPlusIcon,
 	VideoIcon,
 } from '@modrinth/assets'
 import {
+	Button,
 	commonMessages,
 	ConfirmModal,
 	ContextMenu,
 	defineMessages,
 	injectNotificationManager,
-	Avatar,
-	Button,
 	NavTabs,
 	useLoadingBarToken,
 	useVIntl,
@@ -244,7 +243,6 @@ import SharedInstanceUpdateModal from '@/components/ui/shared-instances/SharedIn
 import { useAppEvent } from '@/composables/use-app-event'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { handleSevereError } from '@/composables/use-error.js'
-import { useInstanceConsole } from '@/composables/useInstanceConsole'
 // Modrinth Studios addition, see StorageSettings.vue
 import { useStudioAppearance } from '@/composables/use-studio-appearance.ts'
 import {
@@ -252,16 +250,16 @@ import {
 	formatStorageSize,
 	getCachedInstanceStorageUsage,
 } from '@/composables/use-studio-instance-storage.ts'
+import { useInstanceConsole } from '@/composables/useInstanceConsole'
 import { injectInstanceLaunchState } from '@/features/instances/launch-state'
 import { useLinkedServer } from '@/features/instances/linked-server/use-linked-server'
+import { linkedModpackContentCountsQueryOptions } from '@/features/instances/queries'
 import InstanceSettingsModal from '@/features/instances/settings-modal/index.vue'
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
-import { usePlayMode } from '@/features/play-mode/state'
 import PlayInstancePicker from '@/features/play-mode/instance-picker.vue'
+import { usePlayMode } from '@/features/play-mode/state'
 import { serverStatusQueryOptions } from '@/features/servers/queries'
-import { trackEvent } from '@/helpers/analytics'
 import { syncClientLoader } from '@/features/studio-clients/loader-sync'
-import { clientMeta, getClientInstall } from '@/helpers/studio-clients'
 import { toError } from '@/helpers/errors'
 import {
 	getSharedInstanceUnavailableReason,
@@ -284,6 +282,7 @@ import {
 // (kill(instanceId) above stops every process; this stops just one window).
 import { kill as killProcess } from '@/helpers/process'
 import { useSharedInstanceErrors } from '@/helpers/shared-instance-errors'
+import { clientMeta, getClientInstall } from '@/helpers/studio-clients'
 import type { GameInstance } from '@/helpers/types'
 import { createInstanceShortcut, showInstanceInFolder } from '@/helpers/utils.js'
 import { start_join_server } from '@/helpers/worlds'
@@ -292,9 +291,9 @@ import { injectServerInstall } from '@/providers/server-install'
 import { useRootBreadcrumb } from '@/shared/breadcrumbs'
 
 import InstanceAdmonitions from './components/admonitions/index.vue'
-import PlayBackdrop from './play/play-backdrop.vue'
 import InstancePageHeader from './components/page-header/index.vue'
 import { provideInstancePage } from './instance-context'
+import PlayBackdrop from './play/play-backdrop.vue'
 import {
 	instanceContentQueryOptions,
 	instanceDetailQueryOptions,
@@ -573,10 +572,17 @@ async function ensureCriticalContent(targetInstanceId: string) {
 	)
 }
 
+async function prefetchLinkedContentCounts(targetInstanceId: string) {
+	const instance = await queryClient.ensureQueryData(instanceDetailQueryOptions(targetInstanceId))
+	if (!instance.link || instance.install_stage !== 'installed') return
+	await queryClient.prefetchQuery(linkedModpackContentCountsQueryOptions(targetInstanceId))
+}
+
 async function ensureCriticalInstanceData(targetInstanceId: string) {
 	await Promise.all([
 		queryClient.ensureQueryData(instanceDetailQueryOptions(targetInstanceId)),
 		ensureCriticalContent(targetInstanceId),
+		prefetchLinkedContentCounts(targetInstanceId),
 	])
 }
 
@@ -625,9 +631,7 @@ const checkingSharedInstanceLaunch = ref(false)
 const subpagePending = ref(false)
 const stopping = ref(false)
 const serverOfflineModal = ref<InstanceType<typeof ConfirmModal>>()
-const pendingOfflineLaunch = ref<{ instanceId: string; context: string; address?: string } | null>(
-	null,
-)
+const pendingOfflineLaunch = ref<{ instanceId: string; address?: string } | null>(null)
 const exportModal = ref<InstanceType<typeof ExportModal>>()
 const updateToPlayModal = ref<InstanceType<typeof UpdateToPlayModal>>()
 const sharedInstanceUpdateModal = ref<InstanceType<typeof SharedInstanceUpdateModal>>()
@@ -922,7 +926,7 @@ watch(
 
 const options = ref<InstanceType<typeof ContextMenu> | null>(null)
 
-const launchInstance = async (context: string, address?: string) => {
+const launchInstance = async (address?: string) => {
 	if (!instance.value || instance.value.launch_blocked) return
 	const currentInstance = instance.value
 	loading.value = true
@@ -942,13 +946,6 @@ const launchInstance = async (context: string, address?: string) => {
 		handleSevereError(err, { instanceId: currentInstance.id })
 	}
 	loading.value = false
-
-	if (!instance.value) return
-	trackEvent('InstanceStart', {
-		loader: instance.value.loader,
-		game_version: instance.value.game_version,
-		source: context,
-	})
 }
 
 // Modrinth Studios addition: launch a second, independent copy of this
@@ -956,8 +953,8 @@ const launchInstance = async (context: string, address?: string) => {
 // overflow menu option. Deliberately skips launchInstance()'s shared-instance
 // update-check/loading-button flow: those exist for the main Play button's
 // first launch, not this secondary action.
-const startAnotherInstance = async (context: string) => {
-	if (!instance.value || instance.value.quarantined) return
+const startAnotherInstance = async () => {
+	if (!instance.value || instance.value.launch_blocked) return
 	const currentInstance = instance.value
 	try {
 		await run(currentInstance.id, null, true)
@@ -967,14 +964,7 @@ const startAnotherInstance = async (context: string) => {
 		])
 	} catch (err) {
 		handleSevereError(err, { instanceId: currentInstance.id })
-		return
 	}
-
-	trackEvent('InstanceStart', {
-		loader: currentInstance.loader,
-		game_version: currentInstance.game_version,
-		source: context,
-	})
 }
 
 // Modrinth Studios addition: stop just one running window, from the Stop All
@@ -1040,10 +1030,10 @@ async function launchDespiteOfflineServer() {
 	const pending = pendingOfflineLaunch.value
 	pendingOfflineLaunch.value = null
 	if (!pending || instance.value?.id !== pending.instanceId) return
-	await startInstance(pending.context, pending.address, true)
+	await startInstance(pending.address, true)
 }
 
-const startInstance = async (context: string, address?: string, skipOfflineWarning = false) => {
+const startInstance = async (address?: string, skipOfflineWarning = false) => {
 	if (!instance.value || instance.value.launch_blocked) return
 	if (
 		checkingSharedInstanceLaunch.value ||
@@ -1064,7 +1054,7 @@ const startInstance = async (context: string, address?: string, skipOfflineWarni
 		}
 		if (instance.value?.id !== instanceId) return
 		if (status === 'stopped') {
-			pendingOfflineLaunch.value = { instanceId, context, address }
+			pendingOfflineLaunch.value = { instanceId, address }
 			serverOfflineModal.value?.show()
 			return
 		}
@@ -1096,7 +1086,7 @@ const startInstance = async (context: string, address?: string, skipOfflineWarni
 		if (isSharedInstanceMember && preview?.updateAvailable && sharedInstanceUpdateModal.value) {
 			sharedInstanceUpdateModal.value.show(instance.value, preview, async () => {
 				await refreshInstance()
-				await launchInstance(context, address)
+				await launchInstance(address)
 			})
 			return
 		}
@@ -1106,7 +1096,7 @@ const startInstance = async (context: string, address?: string, skipOfflineWarni
 		if (isSharedInstanceMember) {
 			updateToPlayModal.value.show(instance.value, null, async () => {
 				await refreshInstance()
-				await launchInstance(context, address)
+				await launchInstance(address)
 			})
 		} else {
 			updateToPlayModal.value.show(instance.value)
@@ -1114,27 +1104,21 @@ const startInstance = async (context: string, address?: string, skipOfflineWarni
 		return
 	}
 
-	await launchInstance(context, address)
+	await launchInstance(address)
 }
 
-const stopInstance = async (context: string) => {
+const stopInstance = async () => {
 	const currentInstance = instance.value
 	if (!currentInstance) return
 	stopping.value = true
 	await kill(currentInstance.id).catch((error) => handleError(toError(error)))
 	stopping.value = false
 	queryClient.setQueryData(instanceKeys.processes(currentInstance.id), [])
-
-	trackEvent('InstanceStop', {
-		loader: currentInstance.loader,
-		game_version: currentInstance.game_version,
-		source: context,
-	})
 }
 
 const handlePlayServer = async () => {
 	if (hosting.isHostingInstance.value) {
-		if (serverAddress.value) await startInstance('InstancePage', serverAddress.value)
+		if (serverAddress.value) await startInstance(serverAddress.value)
 		return
 	}
 	if (!instance.value?.link?.project_id || instance.value.launch_blocked) return
@@ -1242,10 +1226,6 @@ async function deleteSelectedInstance() {
 	selectedInstanceToDelete.value = null
 	if (!selectedInstance) return
 
-	trackEvent('InstanceRemove', {
-		loader: selectedInstance.loader,
-		game_version: selectedInstance.game_version,
-	})
 	await router.push({ path: '/' })
 	await remove(selectedInstance.id).catch((error) => handleError(toError(error)))
 }
@@ -1260,7 +1240,7 @@ const handleRightClick = (event: MouseEvent) => {
 			icon: StopCircleIcon,
 			shown: playing.value,
 			tone: 'red',
-			action: () => void stopInstance('InstancePageContextMenu'),
+			action: () => void stopInstance(),
 		},
 		{
 			id: 'play',
@@ -1268,7 +1248,7 @@ const handleRightClick = (event: MouseEvent) => {
 			icon: PlayIcon,
 			shown: !playing.value && !instance.value?.quarantined,
 			tone: 'brand',
-			action: () => void startInstance('InstancePageContextMenu'),
+			action: () => void startInstance(),
 		},
 		{
 			id: 'add_content',

@@ -22,17 +22,16 @@ import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { runClientPrepare } from '@/components/ui/download-manager/studio-client-tasks'
-import { trackEvent } from '@/helpers/analytics'
 import { install_create_instance, installJobInstanceId } from '@/helpers/install'
 import { edit, get as getInstance } from '@/helpers/instance'
 import {
-	CLIENTS,
-	type ClientMeta,
-	type ClientVersion,
 	clientIcon,
 	clientImport,
 	clientImportSources,
 	clientLogo,
+	type ClientMeta,
+	CLIENTS,
+	type ClientVersion,
 	clientVersions,
 	type ImportSource,
 	setupClient,
@@ -57,8 +56,6 @@ const name = ref('')
 const creating = ref(false)
 const showAll = ref(false)
 let versionRequest = 0
-
-
 
 function show() {
 	versionRequest++
@@ -208,9 +205,7 @@ watch(copyEnabled, (on) => {
 	if (match) sourcePath.value = match.path
 	const module = source.value?.module
 	if (!module) return
-	const v = versions.value.find(
-		(x) => x.name === gameVersion.value && x.id.endsWith(`|${module}`),
-	)
+	const v = versions.value.find((x) => x.name === gameVersion.value && x.id.endsWith(`|${module}`))
 	if (v) variant.value = v.detail ?? v.id
 })
 
@@ -218,9 +213,7 @@ watch(copyEnabled, (on) => {
 watch(sourcePath, () => {
 	copyItems.value = (source.value?.items ?? [])
 		.map((i) => i.id)
-		.filter((id) =>
-			['servers', 'options', 'resourcepacks', 'shaderpacks', 'mods'].includes(id),
-		)
+		.filter((id) => ['servers', 'options', 'resourcepacks', 'shaderpacks', 'mods'].includes(id))
 })
 const sourceOptions = computed<ComboboxOption<string>[]>(() =>
 	sources.value.map((s) => ({
@@ -276,7 +269,6 @@ async function create() {
 		void runClientPrepare(appEvents, instanceId, meta.name, clientLogo(meta), job.job_id)
 			.catch((e) => handleError(e as Error))
 			.finally(() => queryClient.invalidateQueries({ queryKey: ['studio-client', instanceId] }))
-		trackEvent('InstanceCreate', { source: 'ClientInstallation' })
 		modal.value?.hide()
 		await router.push(`/instance/${encodeURIComponent(instanceId)}/client`)
 	} catch (e) {
@@ -339,9 +331,7 @@ defineExpose({ show })
 						</span>
 						<span class="truncate text-sm text-secondary">{{ selected.tagline }}</span>
 					</div>
-					<Button type="quiet" @click="selected = null">
-						<ChevronLeftIcon /> Change
-					</Button>
+					<Button type="quiet" @click="selected = null"> <ChevronLeftIcon /> Change </Button>
 				</div>
 
 				<div v-if="loading" class="flex items-center gap-2 py-6 text-secondary">
@@ -404,10 +394,7 @@ defineExpose({ show })
 					</div>
 
 					<!-- Copy from the client's own launcher -->
-					<div
-						v-if="sources.length"
-						class="flex flex-col gap-3 rounded-[20px] bg-surface-2 p-4"
-					>
+					<div v-if="sources.length" class="flex flex-col gap-3 rounded-[20px] bg-surface-2 p-4">
 						<div class="flex items-center gap-3">
 							<div class="flex min-w-0 flex-1 flex-col gap-0.5">
 								<span class="font-semibold text-contrast">Copy from {{ selected.name }}</span>
@@ -438,9 +425,7 @@ defineExpose({ show })
 				</template>
 
 				<div class="flex justify-between gap-2">
-					<Button type="outlined" @click="selected = null">
-						<ChevronLeftIcon /> Back
-					</Button>
+					<Button type="outlined" @click="selected = null"> <ChevronLeftIcon /> Back </Button>
 					<Button
 						type="colored"
 						color="brand"

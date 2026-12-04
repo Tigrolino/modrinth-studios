@@ -1,4 +1,5 @@
 //! API for interacting with Theseus
+pub mod analytics;
 pub mod cache;
 pub mod debug_info;
 // Modrinth Studios addition, see packages/app-lib/src/api/discord_rpc.rs
@@ -41,9 +42,10 @@ pub mod data {
         InstanceTabVisibility, JavaVersion, LinkedModpackInfo, MemorySettings,
         ModLoader, ModrinthCredentials, OnboardingChecklist, Organization,
         OwnerType, ProcessMetadata, Project, ProjectType, ProjectV3,
-        SearchResult, SearchResults, SearchResultsV3, Settings,
-        SharedInstanceAttachment, SharedInstanceRole, TeamMember, Theme, User,
-        UserFriend, Version, WindowSize,
+        SandboxMode, SandboxOverrides, SandboxSettings, SearchResult,
+        SearchResults, SearchResultsV3, Settings, SharedInstanceAttachment,
+        SharedInstanceRole, TeamMember, Theme, User, UserFriend, Version,
+        WindowSize,
     };
     pub use ariadne::users::UserStatus;
     pub use modrinth_content_management::{

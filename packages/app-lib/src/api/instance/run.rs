@@ -1,5 +1,6 @@
 use super::content::get_projects;
 use crate::ErrorKind;
+use crate::analytics::{self, AppEventType};
 use crate::server_address::ServerAddress;
 use crate::state::{
     Credentials, InstanceLink, ProcessMetadata, Settings, State,
@@ -137,6 +138,8 @@ async fn run_credentials(
         .or(settings.hooks.post_exit)
         .filter(|hook_command| !hook_command.is_empty());
 
+    let sandbox_settings =
+        context.launch_overrides.sandbox.apply(settings.sandbox);
     let memory = context.launch_overrides.memory.unwrap_or(settings.memory);
     let resolution = context
         .launch_overrides
@@ -311,12 +314,19 @@ async fn run_credentials(
         }
     }
 
+    let analytics_source = match quick_play_type {
+        QuickPlayType::None => "Instance",
+        QuickPlayType::Singleplayer(_) => "QuickPlaySingleplayer",
+        QuickPlayType::Server(_) => "QuickPlayServer",
+    };
+
     crate::minecraft_skins::flush_pending_skin_change().await?;
-    crate::launcher::launch_minecraft(
+    let process = crate::launcher::launch_minecraft(
         &java_args,
         &launch_env_args,
         &mc_set_options,
         &wrapper,
+        &sandbox_settings,
         &memory,
         &resolution,
         credentials,
@@ -326,7 +336,16 @@ async fn run_credentials(
         allow_multiple,
         &state,
     )
-    .await
+    .await?;
+
+    analytics::add_event(
+        analytics_source,
+        AppEventType::InstanceStart {
+            info: context.applied_content_set.to_analytics_instance_info(),
+        },
+    );
+
+    Ok(process)
 }
 
 fn server_play_project_id(link: &InstanceLink) -> Option<&String> {

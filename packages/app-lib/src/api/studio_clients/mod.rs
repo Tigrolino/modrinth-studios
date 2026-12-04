@@ -140,6 +140,12 @@ pub async fn get(instance_id: &str) -> crate::Result<Option<ClientInstall>> {
     read_sidecar(&dir).await
 }
 
+/// Whether the instance in `dir` is a client installation. These read files
+/// from Studio's own folders, so they're never launched in the sandbox.
+pub(crate) async fn is_client_installation(dir: &Path) -> bool {
+    tokio::fs::try_exists(sidecar_path(dir)).await.unwrap_or(false)
+}
+
 async fn read_sidecar(dir: &Path) -> crate::Result<Option<ClientInstall>> {
     match tokio::fs::read(sidecar_path(dir)).await {
         Ok(bytes) => serde_json::from_slice(&bytes)
@@ -975,26 +981,19 @@ async fn start_process(
         )
         .await;
 
-    let keep_alive = tempfile::tempdir()?;
     let rpc_server = crate::util::rpc::RpcServerBuilder::new().launch().await?;
 
     state
         .process_manager
-        .insert_new_process(
+        .insert_new_unsandboxed_process(
             &instance.id,
             &instance.path,
             &instance.name,
             command,
             settings.post_exit_hook.clone(),
             settings.env_args.to_vec(),
-            state.directories.instance_logs_dir(&instance.path),
-            false,
-            keep_alive,
             rpc_server,
             state,
-            async |_: &ProcessMetadata,
-                   _: &crate::util::rpc::RpcServer|
-                   -> crate::Result<()> { Ok(()) },
         )
         .await
 }
