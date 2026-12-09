@@ -27,7 +27,7 @@ ICONS.update({
 })
 
 
-def window(x, y, w, h, title='Modrinth Studios'):
+def window(x, y, w, h, title='Sylvite'):
     b = f'<g filter="url(#shadow)">{rect(x, y, w, h, 26, C["win"], C["border"], 2)}</g>'
     for i, c in enumerate(['#ff5f57', '#febc2e', '#28c840']):
         b += f'<circle cx="{x + 34 + i * 26}" cy="{y + 32}" r="9" fill="{c}"/>'
@@ -226,7 +226,7 @@ def play_mode_frame(defs, body, x0, y0, w0, h0, gid):
 
 
 def play_home():
-    defs, bg = gradient_bg(W, H, [(0, '#16337a'), (0.6, '#0e6f73'), (1, '#29c7a0')])
+    defs, bg = gradient_bg(W, H, [(0, '#1d1b5e'), (0.6, '#4a3aa8'), (1, '#a98bff')])
     defs += SHADOW
     x0, y0, w0, h0 = 110, 90, W - 220, H - 180
     body = bg + window(x0, y0, w0, h0)
@@ -256,8 +256,8 @@ def play_home():
         body += t(rx + 148, ry + 122, sub, 19, 400, C['sec'])
         bw_ = 120
         body += rect(rx + rw - bw_ - 22, ry + 47, bw_, 48, 14, C['brand'])
-        body += icon('play', rx + rw - bw_ - 2, ry + 59, 24, '#0b1a10', 2.6)
-        body += t(rx + rw - bw_ + 30, ry + 79, 'Play', 22, 700, '#0b1a10')
+        body += icon('play', rx + rw - bw_ - 2, ry + 59, 24, '#1a1230', 2.6)
+        body += t(rx + rw - bw_ + 30, ry + 79, 'Play', 22, 700, '#1a1230')
 
     # hero (bottom left, above the panel)
     base = jy - 32
@@ -273,8 +273,8 @@ def play_home():
         mx += 34 + text_w(label, 22, 600) + 30
     by_ = base - 76
     body += rect(left, by_, 230, 76, 22, C['brand'])
-    body += icon('play', left + 52, by_ + 22, 32, '#0b1a10', 2.8)
-    body += t(left + 100, by_ + 50, 'Play', 30, 700, '#0b1a10')
+    body += icon('play', left + 52, by_ + 22, 32, '#1a1230', 2.8)
+    body += t(left + 100, by_ + 50, 'Play', 30, 700, '#1a1230')
     for j, ic in enumerate(['gear', 'more']):
         gx = left + 246 + j * 92
         body += rect(gx, by_, 76, 76, 22, 'rgba(46,48,54,0.85)', C['surf5'], 1.5)
@@ -307,7 +307,7 @@ def play_home():
 
 
 def instance_picker():
-    defs, bg = gradient_bg(W, H, [(0, '#16337a'), (0.6, '#0e6f73'), (1, '#29c7a0')])
+    defs, bg = gradient_bg(W, H, [(0, '#1d1b5e'), (0.6, '#4a3aa8'), (1, '#a98bff')])
     defs += SHADOW
     x0, y0, w0, h0 = 110, 90, W - 220, H - 180
     body = bg + window(x0, y0, w0, h0)
@@ -402,7 +402,7 @@ def news_feed():
     body += f'<line x1="{sx}" y1="{y0 + 64}" x2="{sx}" y2="{y0 + h0}" stroke="{C["border"]}" stroke-width="2"/>'
     body += t(sx + 36, y0 + 122, 'News', 28, 600, C['prim'])
     cards = [
-        ('studios', 'Client installations', 'Play Lunar Client, LabyMod, NoRisk Client and Horizon straight from Modrinth Studios.', 'November 23, 2026', '#3b2a8a', '#1a1240', 'rocket'),
+        ('studios', 'Client installations', 'Play Lunar Client, LabyMod, NoRisk Client and Horizon straight from Sylvite.', 'November 23, 2026', '#3b2a8a', '#1a1240', 'rocket'),
         ('modrinth', 'Joining your server just got easier', 'Share your server with friends directly in the app.', 'November 2, 2026', '#2b1d3a', '#5a2a52', 'server'),
     ]
     cy = y0 + 156
@@ -412,7 +412,7 @@ def news_feed():
         body += b
         if src == 'studios':
             body += rect(sx + 52, cy + 16, 110, 38, 19, C['brand'])
-            body += t(sx + 107, cy + 42, 'Studios', 20, 800, '#0b1a10', 'middle')
+            body += t(sx + 107, cy + 42, 'Sylvite', 20, 800, '#1a1230', 'middle')
         body += t(sx + 36, cy + 296, title, 26, 700)
         for j, line in enumerate(wrap(summ, 21, 446)):
             body += t(sx + 36, cy + 332 + j * 28, line, 21, 400, C['prim'])
@@ -432,20 +432,20 @@ def article_reader():
         body += rect(x0 + 22, y0 + 92 + i * 64, 40, 40, 12, C['surf3'])
     body += rect(x0, y0, w0, h0, 26, '#000', extra='opacity="0.5"')
     mx, my, mw, mh = 430, 130, 1060, 1030
-    body += modal(mx, my, mw, mh, 'Modrinth Studios news')
+    body += modal(mx, my, mw, mh, 'Sylvite news')
     iy = my + 140
     d, b = mini_banner(mx + 40, iy, mw - 80, 330, 'ab', '#3b2a8a', '#1a1240', 'rocket')
     defs += d
     body += b
     body += t(mx + 40, iy + 400, 'Client installations', 48, 800)
-    body += t(mx + 40, iy + 448, 'Play Lunar Client, LabyMod, NoRisk Client and Horizon straight from Studios.', 25, 400, C['sec'])
+    body += t(mx + 40, iy + 448, 'Play Lunar Client, LabyMod, NoRisk Client and Horizon straight from Sylvite.', 25, 400, C['sec'])
     bx = mx + 40
-    body += rect(bx, iy + 474, text_w('Modrinth Studios', 18) + 28, 34, 17, C['brandhl'])
-    body += t(bx + 14, iy + 497, 'Modrinth Studios', 18, 700, C['brand'])
-    body += t(bx + text_w('Modrinth Studios', 18) + 44, iy + 497, 'November 23, 2026  ·  Version 1.4.0', 20, 400, C['sec'])
+    body += rect(bx, iy + 474, text_w('Sylvite', 18) + 28, 34, 17, C['brandhl'])
+    body += t(bx + 14, iy + 497, 'Sylvite', 18, 700, C['brand'])
+    body += t(bx + text_w('Sylvite', 18) + 44, iy + 497, 'November 23, 2026  ·  Version 1.4.0', 20, 400, C['sec'])
     body += f'<line x1="{mx + 40}" y1="{iy + 536}" x2="{mx + mw - 40}" y2="{iy + 536}" stroke="{C["border"]}" stroke-width="2"/>'
     body += t(mx + 40, iy + 584, 'Hey everyone,', 24, 400, C['prim'])
-    para = ('This update lets you play other Minecraft clients straight from Modrinth Studios. '
+    para = ('This update lets you play other Minecraft clients straight from Sylvite. '
             'They install like any other instance, show up in your library, and each one gets its own pages.')
     for j, line in enumerate(wrap(para, 24, mw - 80)):
         body += t(mx + 40, iy + 630 + j * 36, line, 24, 400, C['prim'])

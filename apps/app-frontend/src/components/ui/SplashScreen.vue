@@ -6,22 +6,14 @@
 		     purpose — see the `.splash-screen.dark` rule below — so this
 		     screen looks the same regardless of the person's theme setting;
 		     `useTheme()` was intentionally not pulled in for that reason. -->
-		<div v-if="!doneLoading || splashPreviewActive" class="splash-screen dark">
+		<div
+			v-if="!doneLoading || splashPreviewActive"
+			class="splash-screen dark"
+			:class="{ 'default-art': !appearance.splashBackgroundPath }"
+		>
 			<div class="app-logo-wrapper" data-tauri-drag-region>
-				<!--
-					Modrinth Studios addition: this used to be a one-off, hand-exported
-					"modrinth app" wordmark SVG (icon + "modrinth" text + separately
-					drawn "app" letterforms). Now StudioTextLogo (the Studios mark plus
-					the same "modrinth" letters, also used in the title bar), with
-					"Studios" appended as plain text next to it — much
-					easier to keep in sync than hand-drawn vector letters, and it
-					already respects --color-brand (the accent color) automatically
-					since the mark uses that variable for its fill.
-				-->
-				<div class="app-logo-row">
-					<StudioTextLogo class="app-logo" />
-					<span class="app-logo-suffix">Studios</span>
-				</div>
+				<!-- Modrinth Studios addition: the crystal mark plus "sylvite" in Poppins, also used in the title bar. -->
+				<StudioTextLogo class="app-logo" />
 				<ProgressBar class="loading-bar" :progress="progress" />
 				<span v-if="message" class="text-secondary">{{ message }}</span>
 			</div>
@@ -87,8 +79,8 @@ const message = computed(() =>
 	directoryMoveFraction.value === null ? null : formatMessage(messages.movingAppDirectory),
 )
 
-// Modrinth Studios addition: a user-picked replacement for the default cube
-// artwork below (see .cube-bg's `background` in the style block, which stays
+// Modrinth Studios addition: a user-picked replacement for the default crystal
+// tunnel artwork below (see .cube-bg's `background` in the style block, which stays
 // as the fallback whenever no custom image is set). Set inline rather than
 // through another CSS custom property because it needs `cover`/`center`
 // sizing tuned differently than the default's `contain`/tiled-looking cube
@@ -202,30 +194,12 @@ useAppEvent('loading', (e) => {
 </script>
 
 <style scoped lang="scss">
-// Modrinth Studios addition: "modrinth" isn't real text at all — it's a
-// hand-traced vector drawing of letters (see StudioTextLogo.vue), not rendered
-// with any font. There's no font setting on it to copy for "Studios"; the
-// two are fundamentally different things (a picture of letters vs. actual
-// text). Inter (the app's normal UI font, used everywhere else) is a
-// grotesque sans with fairly narrow, rectangular letter bowls, which is
-// most of why plain Inter text next to the wordmark looked off — the
-// wordmark's 'o'/'d' bowls are drawn much rounder/more circular. Poppins is
-// a genuinely geometric sans (near-circular bowls) that reads much closer
-// to that style. It's still not a pixel match — there's no way to get one
-// without hand-tracing new vector letters in the same style as the logo —
-// but it's a real improvement over generic system sans-serif.
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&display=swap');
-
 .splash-screen {
 	position: fixed;
 	inset: 0;
 	z-index: 10000;
 
-	--splash-cube-image: url('@/assets/loading/cube.png');
-
-	&.light-mode {
-		--splash-cube-image: url('@/assets/loading/cube-light.webp');
-	}
+	--splash-cube-image: url('@/assets/loading/tunnel.svg');
 }
 
 // Modrinth Studios addition: this component hardcodes the `dark` class
@@ -245,6 +219,40 @@ useAppEvent('loading', (e) => {
 	// See the comment on .gradient-bg's `background` above: keeps the top
 	// tint following the accent color instead of upstream's plain green.
 	--splash-tint-top: color-mix(in srgb, var(--color-brand) 45%, transparent);
+}
+
+// Modrinth Studios addition: the default crystal tunnel artwork fills the
+// window edge to edge and has its own depth fade, so it skips upstream's
+// oversized `contain` sizing and heavy overlay (both tuned for the old cube
+// image) and only gets a soft accent glow at the top plus a dark center so
+// the logo stays readable. A user-picked background keeps the stock styling.
+.splash-screen.default-art {
+	.cube-bg::after {
+		inset: auto;
+		left: 50%;
+		top: 50%;
+		width: 100vw;
+		height: 100vh;
+		transform: translate(-50%, -50%);
+		background-size: cover;
+		opacity: 0.4;
+		mix-blend-mode: normal;
+	}
+
+	.gradient-bg {
+		background:
+			linear-gradient(
+				180deg,
+				color-mix(in srgb, var(--color-brand) 10%, transparent) 0%,
+				transparent 55%
+			),
+			radial-gradient(
+				ellipse at 50% 50%,
+				rgba(22, 24, 28, 0.85) 0%,
+				rgba(22, 24, 28, 0.5) 25%,
+				rgba(22, 24, 28, 0) 70%
+			);
+	}
 }
 
 .splash-fade-leave-active {
@@ -273,38 +281,9 @@ useAppEvent('loading', (e) => {
 	z-index: 9998;
 }
 
-.app-logo-row {
-	display: flex;
-	justify-content: center;
-	// Bottom-align the two boxes rather than center them: a lowercase
-	// wordmark's actual letters sit near the bottom of its SVG's bounding
-	// box (the icon mark above it is taller), so centering the boxes was
-	// pushing "Studios" noticeably lower than "modrinth"'s letters. This
-	// gets both baselines close without needing a hand-tuned offset.
-	align-items: flex-end;
-	gap: 0.5rem;
-}
-
 .app-logo {
 	height: 2.25rem;
 	width: fit-content;
-}
-
-// Modrinth Studios addition: the "Studios" suffix that replaces the old
-// hand-drawn "app" wordmark letters spelling out "modrinth app". Sized to
-// actually match "modrinth" — measured the wordmark's rendered artwork
-// directly (its lowercase letters only fill about 70% of the logo's total
-// height; the rest is the icon mark, which is taller) rather than eyeballing
-// a font-size next to it, which is what made the first pass look tiny.
-// Colored with the accent color like the original "app" text was (now that
-// --studio-brand-override actually gets it right, see below).
-.app-logo-suffix {
-	font-family: 'Poppins', var(--font-standard);
-	font-size: 2rem;
-	font-weight: 500;
-	color: var(--color-brand);
-	line-height: 1;
-	white-space: nowrap;
 }
 
 .loading-bar {
@@ -352,7 +331,7 @@ useAppEvent('loading', (e) => {
 		mix-blend-mode: var(--splash-cube-blend);
 	}
 
-	// Modrinth Studios addition: upstream's default cube artwork above is an
+	// Modrinth Studios addition: upstream's default tunnel artwork above is an
 	// unconditional ::after overlay — it has no concept of a user-picked
 	// background, so it was painting itself on top of any custom splash
 	// image/video/GIF regardless. Suppress it whenever a custom background is
@@ -366,7 +345,7 @@ useAppEvent('loading', (e) => {
 // Modrinth Studios addition: overrides .cube-bg's sizing (above) for the
 // video-background case. That base rule oversizes to 180vw/180vh and
 // transform-centers itself — tuned for `background-size: contain` on the
-// default cube artwork / a picked still image, not for a <video> element,
+// default tunnel artwork / a picked still image, not for a <video> element,
 // which should just plainly cover the full screen edge-to-edge instead.
 .splash-video-bg {
 	position: absolute;

@@ -9,13 +9,13 @@
 		<ServerGameLabel
 			v-if="showGameLabel"
 			:game="serverData.game"
-			:mc-version="serverData.mc_version ?? ''"
+			:mc-version="serverData.mc_version"
 			:no-separator="column || !showPlayerCount"
 			:is-link="linked"
 		/>
 		<ServerLoaderLabel
 			v-if="showLoaderLabel"
-			:loader="serverData.loader"
+			:loader="serverData.studio_loader_label ?? serverData.loader"
 			:loader-version="serverData.loader_version ?? ''"
 			:no-separator="column || !showGameLabel"
 			:is-link="linked"

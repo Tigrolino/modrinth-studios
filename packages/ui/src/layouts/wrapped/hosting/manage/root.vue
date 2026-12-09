@@ -173,7 +173,8 @@
 									:icon="TagIcon"
 									:icon-props="{ tag: headerPlatform.loader, enforceType: 'loader' }"
 								>
-									{{ formatLoaderLabel(headerPlatform.loader) }} {{ headerPlatform.gameVersion }}
+									{{ headerLoaderLabel }}
+									{{ headerPlatform.gameVersion }}
 								</PageHeaderMetadataItem>
 								<PageHeaderMetadataItem
 									v-if="serverData.net?.domain && !serverPreferences.hideSubdomainLabel"
@@ -183,7 +184,21 @@
 								>
 									{{ formatHostingDomain(serverData.net.domain) }}
 								</PageHeaderMetadataItem>
-								<PageHeaderMetadataItem v-if="showServerUptime" :icon="TimerIcon">
+								<PageHeaderMetadataItem
+									v-for="address in extraAddresses"
+									:key="address.key"
+									:icon="address.icon"
+									:tooltip="address.tooltip"
+									:action="() => copyExtraAddress(address)"
+								>
+									<span v-if="address.prefix" class="font-normal">{{ address.prefix }}</span>
+									<span class="font-semibold text-contrast">{{ address.label }}</span>
+								</PageHeaderMetadataItem>
+								<PageHeaderMetadataItem
+									v-if="showServerUptime"
+									:icon="TimerIcon"
+									tooltip="Time since the server started"
+								>
 									{{ formattedUptime }}
 								</PageHeaderMetadataItem>
 								<PageHeaderMetadataItem
@@ -212,7 +227,7 @@
 								<SettingsIcon />
 							</IconButton>
 							<TeleportOverflowMenu
-								v-if="isNuxt"
+								v-if="isNuxt || extraMenuOptions.length"
 								type="quiet"
 								size="xl"
 								label="More server options"
@@ -365,12 +380,26 @@ import {
 } from '@modrinth/assets'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import DOMPurify from 'dompurify'
-import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
+import {
+	type Component,
+	computed,
+	nextTick,
+	onBeforeUnmount,
+	onMounted,
+	onUnmounted,
+	ref,
+	watch,
+} from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 
 import Admonition from '#ui/components/base/Admonition.vue'
 import Avatar from '#ui/components/base/Avatar.vue'
-import { Button, IconButton, TeleportOverflowMenu } from '#ui/components/base/buttons'
+import {
+	Button,
+	type ButtonMenuOption,
+	IconButton,
+	TeleportOverflowMenu,
+} from '#ui/components/base/buttons'
 import ErrorInformationCard from '#ui/components/base/ErrorInformationCard.vue'
 import IntlFormatted from '#ui/components/base/IntlFormatted.vue'
 import NavTabs from '#ui/components/base/NavTabs.vue'
@@ -422,7 +451,7 @@ import {
 import type { ServerStats } from '#ui/providers/server-context'
 import { commonMessages } from '#ui/utils/common-messages'
 import { formatLoaderLabel, resolveServerPlatform } from '#ui/utils/loaders'
-import { formatHostingDomain, isPterodactylServerId } from '#ui/utils/servers'
+import { formatHostingDomain, isLocalServerId, isSelfHostedServerId } from '#ui/utils/servers'
 
 import ServerOnboardingPanelPage from './[id]/onboarding.vue'
 import { useServerPlayMigrationFlow } from './composables/use-server-play-migration-flow'
@@ -434,6 +463,15 @@ interface Tab {
 	subpages?: string[]
 }
 
+type HeaderAddress = {
+	key: string
+	prefix?: string
+	label: string
+	copy: string
+	tooltip: string
+	icon: Component
+}
+
 const props = withDefaults(
 	defineProps<{
 		serverId: string
@@ -443,6 +481,9 @@ const props = withDefaults(
 		showAdvancedDebugInfo?: boolean
 		showUptime?: boolean
 		additionalTabs?: Tab[]
+		/** Modrinth Studios: more join addresses next to the server name. */
+		extraAddresses?: HeaderAddress[]
+		extraMenuOptions?: ButtonMenuOption[]
 		stripePublishableKey?: string
 		siteUrl?: string
 		products?: Labrinth.Billing.Internal.Product[]
@@ -468,6 +509,8 @@ const props = withDefaults(
 		showAdvancedDebugInfo: false,
 		showUptime: true,
 		additionalTabs: () => [],
+		extraAddresses: () => [],
+		extraMenuOptions: () => [],
 		stripePublishableKey: undefined,
 		siteUrl: undefined,
 		products: () => [],
@@ -608,6 +651,11 @@ const { data: serverContent } = useQuery({
 })
 
 const headerPlatform = computed(() => resolveServerPlatform(serverData.value, serverContent.value))
+const headerLoaderLabel = computed(
+	() =>
+		(serverData.value as { studio_loader_label?: string } | undefined)?.studio_loader_label ??
+		formatLoaderLabel(headerPlatform.value.loader ?? ''),
+)
 
 const backupsQueue = useServerBackupsQueue(
 	computed(() => props.serverId),
@@ -706,7 +754,9 @@ const serverProjectLink = computed(() => {
 	return `/project/${serverProject.value.slug ?? serverProject.value.id}`
 })
 
-const serverMenuOptions = computed(() => [
+const serverMenuOptions = computed<ButtonMenuOption[]>(() => [
+	...props.extraMenuOptions,
+	...(props.extraMenuOptions.length ? [{ type: 'divider' as const }] : []),
 	{
 		id: 'all-servers',
 		label: 'All servers',
@@ -731,7 +781,8 @@ function formatUptime(uptime: number) {
 	let formatted = ''
 	if (days > 0) formatted += `${days}d `
 	if (hours > 0 || days > 0) formatted += `${hours}h `
-	formatted += `${minutes}m ${seconds}s`
+	if (minutes > 0 || hours > 0 || days > 0) formatted += `${minutes}m `
+	formatted += `${seconds}s`
 	return formatted.trim()
 }
 
@@ -745,6 +796,11 @@ function copyServerAddress() {
 		text: "Your server's address has been copied to your clipboard.",
 		type: 'success',
 	})
+}
+
+function copyExtraAddress(address: HeaderAddress) {
+	void navigator.clipboard.writeText(address.copy)
+	addNotification({ title: 'Address copied', text: address.copy, type: 'success' })
 }
 
 function copyServerId() {
@@ -886,7 +942,7 @@ const navLinks = computed<Tab[]>(() => [
 		subpages: [],
 	},
 	// Modrinth Studios: "Play" shares the server's modpack as an instance — Modrinth Hosting only.
-	...(isPterodactylServerId(props.serverId)
+	...(isSelfHostedServerId(props.serverId)
 		? []
 		: [
 				{
@@ -914,12 +970,17 @@ const navLinks = computed<Tab[]>(() => [
 		icon: DatabaseBackupIcon,
 		subpages: [],
 	},
-	{
-		label: 'Access',
-		href: `/hosting/manage/${props.serverId}/access`,
-		icon: UsersIcon,
-		subpages: [],
-	},
+	// Modrinth Studios: servers on this PC have no other users to give access to.
+	...(isLocalServerId(props.serverId)
+		? []
+		: [
+				{
+					label: 'Access',
+					href: `/hosting/manage/${props.serverId}/access`,
+					icon: UsersIcon,
+					subpages: [],
+				},
+			]),
 	...props.additionalTabs,
 ])
 
@@ -1493,15 +1554,20 @@ onMounted(() => {
 		showSurvey()
 	}
 
-	if (route.query.openSettings) {
-		const tabId = route.query.openSettings as ServerSettingsTabId
-		router.replace({ query: { ...route.query, openSettings: undefined } })
-		queryClient.invalidateQueries({ queryKey: serverKeys.detail(props.serverId) })
-		queryClient.invalidateQueries({ queryKey: serverKeys.content(props.serverId) })
-		queryClient.invalidateQueries({ queryKey: serverKeys.startup(props.serverId) })
-		nextTick(() => openServerSettingsModal(tabId))
-	}
+	openSettingsFromQuery()
 })
+
+function openSettingsFromQuery() {
+	if (!route.query.openSettings) return
+	const tabId = route.query.openSettings as ServerSettingsTabId
+	router.replace({ query: { ...route.query, openSettings: undefined } })
+	queryClient.invalidateQueries({ queryKey: serverKeys.detail(props.serverId) })
+	queryClient.invalidateQueries({ queryKey: serverKeys.content(props.serverId) })
+	queryClient.invalidateQueries({ queryKey: serverKeys.startup(props.serverId) })
+	nextTick(() => openServerSettingsModal(tabId))
+}
+
+watch(() => route.query.openSettings, openSettingsFromQuery)
 
 onUnmounted(() => {
 	cleanup()

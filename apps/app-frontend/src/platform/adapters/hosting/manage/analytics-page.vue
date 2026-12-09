@@ -74,7 +74,12 @@ function formatAgo(t: number) {
 	return `${Math.floor(diff / 86_400_000)}d ago`
 }
 const fmtDateTime = (t: number) =>
-	new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+	new Date(t).toLocaleString([], {
+		month: 'short',
+		day: 'numeric',
+		hour: '2-digit',
+		minute: '2-digit',
+	})
 const fmtDay = (t: number) => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' })
 const fmtTime = (t: number) =>
 	new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -264,8 +269,16 @@ const RECORDS: RecordDef[] = [
 	{ title: 'Furthest travelled', value: (p) => p.distanceCm, format: formatKm },
 	{ title: 'Most elytra flight', value: (p) => p.distance.elytra, format: formatKm },
 	{ title: 'Most items crafted', value: (p) => p.itemsCrafted, format: formatCount },
-	{ title: 'Most damage dealt', value: (p) => p.damageDealt, format: (v) => formatCount(Math.round(v)) },
-	{ title: 'Most damage taken', value: (p) => p.damageTaken, format: (v) => formatCount(Math.round(v)) },
+	{
+		title: 'Most damage dealt',
+		value: (p) => p.damageDealt,
+		format: (v) => formatCount(Math.round(v)),
+	},
+	{
+		title: 'Most damage taken',
+		value: (p) => p.damageTaken,
+		format: (v) => formatCount(Math.round(v)),
+	},
 	{ title: 'Most jumps', value: (p) => p.jumps, format: formatCount },
 	{
 		title: 'Fastest miner',
@@ -307,7 +320,9 @@ const records = computed(() => {
 				bestValue = v
 			}
 		}
-		return best && bestValue > 0 ? { title: r.title, player: best, value: r.format(bestValue) } : null
+		return best && bestValue > 0
+			? { title: r.title, player: best, value: r.format(bestValue) }
+			: null
 	}).filter((r): r is NonNullable<typeof r> => r !== null)
 })
 
@@ -324,8 +339,18 @@ const funFacts = computed<FunFact[]>(() => {
 		const years = t.playTimeMs / (365.25 * 24 * HOUR)
 		facts.push(
 			years >= 1
-				? { value: years.toFixed(1), label: 'years played', detail: 'all players combined', color: 'var(--color-brand)' }
-				: { value: (hours / 24).toFixed(0), label: 'days played', detail: 'all players combined', color: 'var(--color-brand)' },
+				? {
+						value: years.toFixed(1),
+						label: 'years played',
+						detail: 'all players combined',
+						color: 'var(--color-brand)',
+					}
+				: {
+						value: (hours / 24).toFixed(0),
+						label: 'days played',
+						detail: 'all players combined',
+						color: 'var(--color-brand)',
+					},
 		)
 	}
 	if (km > 0) {
@@ -482,12 +507,10 @@ const storagePct = computed(() =>
 			<div class="stat-card">
 				<span class="stat-label"><UsersIcon /> Players online</span>
 				<span class="stat-value">
-					{{ live.players ?? '—' }}<span v-if="live.maxPlayers" class="stat-sub"> / {{ live.maxPlayers }}</span>
+					{{ live.players ?? '—'
+					}}<span v-if="live.maxPlayers" class="stat-sub"> / {{ live.maxPlayers }}</span>
 				</span>
-				<span
-					class="stat-foot truncate"
-					:title="live.pingError ?? live.playerNames.join(', ')"
-				>
+				<span class="stat-foot truncate" :title="live.pingError ?? live.playerNames.join(', ')">
 					{{
 						live.playerNames.length
 							? live.playerNames.join(', ')
@@ -502,7 +525,9 @@ const storagePct = computed(() =>
 			<div class="stat-card">
 				<span class="stat-label"><SignalIcon /> Latency</span>
 				<span class="stat-value">{{ live.ping !== null ? `${live.ping} ms` : '—' }}</span>
-				<span class="stat-foot truncate" :title="live.address ?? ''">{{ live.address ?? 'No address' }}</span>
+				<span class="stat-foot truncate" :title="live.address ?? ''">{{
+					live.address ?? 'No address'
+				}}</span>
 			</div>
 			<div class="stat-card">
 				<span class="stat-label"><CpuIcon /> CPU</span>
@@ -515,7 +540,11 @@ const storagePct = computed(() =>
 				<span class="stat-label"><MemoryStickIcon /> Memory</span>
 				<span class="stat-value">{{ formatBytes(live.ram) }}</span>
 				<span class="stat-foot">
-					{{ memoryPct !== null ? `${memoryPct.toFixed(0)}% of ${formatBytes(live.ramTotal, 0)}` : '—' }}
+					{{
+						memoryPct !== null
+							? `${memoryPct.toFixed(0)}% of ${formatBytes(live.ramTotal, 0)}`
+							: '—'
+					}}
 				</span>
 			</div>
 			<div class="stat-card">
@@ -529,21 +558,37 @@ const storagePct = computed(() =>
 					{{ isServerRunning ? formatDuration(uptimeSeconds * 1000) : 'Offline' }}
 				</span>
 				<span class="stat-foot">
-					{{ recordedTotals.uptimePct !== null ? `${recordedTotals.uptimePct.toFixed(0)}% up (recorded)` : '—' }}
+					{{
+						recordedTotals.uptimePct !== null
+							? `${recordedTotals.uptimePct.toFixed(0)}% up (recorded)`
+							: '—'
+					}}
 				</span>
 			</div>
 		</div>
 
-		<div v-if="live.version || live.motd || storagePct !== null" class="flex flex-wrap gap-x-6 gap-y-1 text-sm text-secondary">
-			<span v-if="live.version">Version: <span class="text-contrast">{{ live.version }}</span></span>
-			<span v-if="live.motd" class="truncate">MOTD: <span class="text-contrast">{{ live.motd }}</span></span>
+		<div
+			v-if="live.version || live.motd || storagePct !== null"
+			class="flex flex-wrap gap-x-6 gap-y-1 text-sm text-secondary"
+		>
+			<span v-if="live.version"
+				>Version: <span class="text-contrast">{{ live.version }}</span></span
+			>
+			<span v-if="live.motd" class="truncate"
+				>MOTD: <span class="text-contrast">{{ live.motd }}</span></span
+			>
 			<span v-if="storagePct !== null">
-				Disk: <span class="text-contrast">{{ formatBytes(live.storage) }} / {{ formatBytes(live.storageTotal, 0) }}</span>
+				Disk:
+				<span class="text-contrast"
+					>{{ formatBytes(live.storage) }} / {{ formatBytes(live.storageTotal, 0) }}</span
+				>
 				({{ storagePct.toFixed(0) }}%)
 			</span>
 			<span>
 				Transferred ({{ rangeInfo.id === '30d' ? '7 days' : rangeInfo.label.toLowerCase() }}):
-				<span class="text-contrast">↓ {{ formatBytes(recordedTotals.rx) }} · ↑ {{ formatBytes(recordedTotals.tx) }}</span>
+				<span class="text-contrast"
+					>↓ {{ formatBytes(recordedTotals.rx) }} · ↑ {{ formatBytes(recordedTotals.tx) }}</span
+				>
 			</span>
 		</div>
 
@@ -553,8 +598,9 @@ const storagePct = computed(() =>
 				<h3 class="m-0 text-xl font-semibold text-contrast">Performance & players</h3>
 				<div class="flex items-center gap-3 text-sm text-secondary">
 					<span>
-						Recorded every minute while Studio has this server open<template v-if="recordingSince">
-							· since {{ recordingSince }} ({{ formatDuration(recordedTotals.minutes * 60_000) }} of data)</template
+						Recorded every minute while Sylvite has this server open<template v-if="recordingSince">
+							· since {{ recordingSince }} ({{ formatDuration(recordedTotals.minutes * 60_000) }} of
+							data)</template
 						><template v-if="rangeInfo.id === '30d'"> · keeps 7 days</template>
 					</span>
 					<button
@@ -568,7 +614,9 @@ const storagePct = computed(() =>
 			<div class="grid gap-3 lg:grid-cols-2">
 				<div class="chart-card">
 					<div class="chart-title">
-						<span>Players online <span class="chart-now">{{ live.players ?? '—' }}</span></span>
+						<span
+							>Players online <span class="chart-now">{{ live.players ?? '—' }}</span></span
+						>
 						<span v-if="summaries.players" class="chart-meta">
 							avg {{ summaries.players.avg }} · peak {{ summaries.players.max }}
 						</span>
@@ -586,7 +634,9 @@ const storagePct = computed(() =>
 					<div class="chart-title">
 						<span>
 							CPU usage
-							<span class="chart-now">{{ live.cpu !== null ? `${live.cpu.toFixed(1)}%` : '—' }}</span>
+							<span class="chart-now">{{
+								live.cpu !== null ? `${live.cpu.toFixed(1)}%` : '—'
+							}}</span>
 						</span>
 						<span v-if="summaries.cpu" class="chart-meta">
 							avg {{ summaries.cpu.avg }} · max {{ summaries.cpu.max }}
@@ -602,7 +652,9 @@ const storagePct = computed(() =>
 				</div>
 				<div class="chart-card">
 					<div class="chart-title">
-						<span>Memory <span class="chart-now">{{ formatBytes(live.ram) }}</span></span>
+						<span
+							>Memory <span class="chart-now">{{ formatBytes(live.ram) }}</span></span
+						>
 						<span v-if="summaries.ram" class="chart-meta">
 							avg {{ summaries.ram.avg }} · max {{ summaries.ram.max }}
 						</span>
@@ -666,8 +718,12 @@ const storagePct = computed(() =>
 				<h3 class="m-0 text-xl font-semibold text-contrast">Player activity</h3>
 				<span class="text-sm text-secondary">
 					From the server's log files
-					<template v-if="logs">· {{ logs.filesRead }} file{{ logs.filesRead === 1 ? '' : 's' }}</template>
-					<template v-if="logsProgress"> · reading {{ logsProgress.done }}/{{ logsProgress.total }}</template>
+					<template v-if="logs"
+						>· {{ logs.filesRead }} file{{ logs.filesRead === 1 ? '' : 's' }}</template
+					>
+					<template v-if="logsProgress">
+						· reading {{ logsProgress.done }}/{{ logsProgress.total }}</template
+					>
 				</span>
 			</div>
 
@@ -700,7 +756,9 @@ const storagePct = computed(() =>
 					<div class="stat-card">
 						<span class="stat-label">Peak online</span>
 						<span class="stat-value">{{ logs.totals.peak }}</span>
-						<span v-if="logs.totals.peakAt" class="stat-foot">{{ fmtDateTime(logs.totals.peakAt) }}</span>
+						<span v-if="logs.totals.peakAt" class="stat-foot">{{
+							fmtDateTime(logs.totals.peakAt)
+						}}</span>
 					</div>
 					<div class="stat-card">
 						<span class="stat-label">Busiest time</span>
@@ -728,7 +786,9 @@ const storagePct = computed(() =>
 					<div class="stat-card">
 						<span class="stat-label">Restarts</span>
 						<span class="stat-value">{{ logs.totals.restarts }}</span>
-						<span v-if="avgStartup !== null" class="stat-foot">avg start {{ avgStartup.toFixed(1) }}s</span>
+						<span v-if="avgStartup !== null" class="stat-foot"
+							>avg start {{ avgStartup.toFixed(1) }}s</span
+						>
 					</div>
 					<div class="stat-card">
 						<span class="stat-label">Lag spikes</span>
@@ -746,8 +806,16 @@ const storagePct = computed(() =>
 							type="bar"
 							:labels="dailyLabels"
 							:series="[
-								{ name: 'Unique players', color: 'var(--color-brand)', values: logs.days.map((d) => d.unique) },
-								{ name: 'Joins', color: 'var(--color-blue)', values: logs.days.map((d) => d.joins) },
+								{
+									name: 'Unique players',
+									color: 'var(--color-brand)',
+									values: logs.days.map((d) => d.unique),
+								},
+								{
+									name: 'Joins',
+									color: 'var(--color-blue)',
+									values: logs.days.map((d) => d.joins),
+								},
 							]"
 							:format-value="(v) => String(Math.round(v))"
 							:format-label="fmtDay"
@@ -760,7 +828,11 @@ const storagePct = computed(() =>
 							type="bar"
 							:labels="dailyLabels"
 							:series="[
-								{ name: 'Playtime', color: 'var(--color-purple)', values: logs.days.map((d) => d.playtimeMs / 3_600_000) },
+								{
+									name: 'Playtime',
+									color: 'var(--color-purple)',
+									values: logs.days.map((d) => d.playtimeMs / 3_600_000),
+								},
 							]"
 							:format-value="(v) => `${v.toFixed(1)}h`"
 							:format-label="fmtDay"
@@ -774,7 +846,11 @@ const storagePct = computed(() =>
 							:labels="dailyLabels"
 							:series="[
 								{ name: 'Chat', color: 'var(--color-green)', values: logs.days.map((d) => d.chat) },
-								{ name: 'Deaths', color: 'var(--color-red)', values: logs.days.map((d) => d.deaths) },
+								{
+									name: 'Deaths',
+									color: 'var(--color-red)',
+									values: logs.days.map((d) => d.deaths),
+								},
 							]"
 							:format-value="(v) => String(Math.round(v))"
 							:format-label="fmtDay"
@@ -787,9 +863,21 @@ const storagePct = computed(() =>
 							type="bar"
 							:labels="dailyLabels"
 							:series="[
-								{ name: 'Lag spikes', color: 'var(--color-orange)', values: logs.days.map((d) => d.lagSpikes) },
-								{ name: 'Restarts', color: 'var(--color-blue)', values: logs.days.map((d) => d.restarts) },
-								{ name: 'Errors', color: 'var(--color-red)', values: logs.days.map((d) => d.errors) },
+								{
+									name: 'Lag spikes',
+									color: 'var(--color-orange)',
+									values: logs.days.map((d) => d.lagSpikes),
+								},
+								{
+									name: 'Restarts',
+									color: 'var(--color-blue)',
+									values: logs.days.map((d) => d.restarts),
+								},
+								{
+									name: 'Errors',
+									color: 'var(--color-red)',
+									values: logs.days.map((d) => d.errors),
+								},
 							]"
 							:format-value="(v) => String(Math.round(v))"
 							:format-label="fmtDay"
@@ -805,7 +893,10 @@ const storagePct = computed(() =>
 						<span class="text-secondary">player-minutes by weekday and hour</span>
 					</div>
 					<div class="overflow-x-auto">
-						<div class="grid min-w-[640px] gap-[3px]" style="grid-template-columns: 2.5rem repeat(24, 1fr)">
+						<div
+							class="grid min-w-[640px] gap-[3px]"
+							style="grid-template-columns: 2.5rem repeat(24, 1fr)"
+						>
 							<span />
 							<span v-for="h in 24" :key="`h${h}`" class="text-center text-[11px] text-secondary">
 								{{ (h - 1) % 3 === 0 ? String(h - 1).padStart(2, '0') : '' }}
@@ -815,7 +906,9 @@ const storagePct = computed(() =>
 								<div
 									v-for="(v, h) in row"
 									:key="`c${d}-${h}`"
-									v-tooltip="`${DOW[d]} ${String(h).padStart(2, '0')}:00 · ${Math.round(v)} player-min`"
+									v-tooltip="
+										`${DOW[d]} ${String(h).padStart(2, '0')}:00 · ${Math.round(v)} player-min`
+									"
 									class="h-5 rounded-[4px]"
 									:style="{
 										background: v
@@ -942,7 +1035,13 @@ const storagePct = computed(() =>
 						type="bar"
 						:height="140"
 						:labels="logs.starts.map((s) => s.t)"
-						:series="[{ name: 'Startup', color: 'var(--color-blue)', values: logs.starts.map((s) => s.seconds) }]"
+						:series="[
+							{
+								name: 'Startup',
+								color: 'var(--color-blue)',
+								values: logs.starts.map((s) => s.seconds),
+							},
+						]"
 						:format-value="(v) => `${v.toFixed(1)}s`"
 						:format-label="fmtDateTime"
 						:format-axis-label="fmtDay"
@@ -956,15 +1055,21 @@ const storagePct = computed(() =>
 			<div class="flex flex-wrap items-baseline justify-between gap-2">
 				<h3 class="m-0 text-xl font-semibold text-contrast">All-time player statistics</h3>
 				<span class="text-sm text-secondary">
-					From the world's statistics files<template v-if="worldStats"> · {{ worldStats.level }}</template>
+					From the world's statistics files<template v-if="worldStats">
+						· {{ worldStats.level }}</template
+					>
 				</span>
 			</div>
-			<div v-if="worldStatsLoading && !worldStats" class="h-32 animate-pulse rounded-2xl bg-bg-raised" />
+			<div
+				v-if="worldStatsLoading && !worldStats"
+				class="h-32 animate-pulse rounded-2xl bg-bg-raised"
+			/>
 			<div v-else-if="worldStatsError" class="text-secondary">
 				Couldn't read the world's statistics: <code>{{ worldStatsError }}</code>
 			</div>
 			<div v-else-if="!worldStats || !worldStats.players.length" class="text-secondary">
-				No player statistics yet. Minecraft writes them to <code>{{ worldStats?.level ?? 'world/stats' }}</code>
+				No player statistics yet. Minecraft writes them to
+				<code>{{ worldStats?.level ?? 'world/stats' }}</code>
 				when players log out or the world autosaves.
 			</div>
 			<template v-else-if="worldStats">
@@ -1012,12 +1117,16 @@ const storagePct = computed(() =>
 					</div>
 					<div class="stat-card">
 						<span class="stat-label">Damage dealt</span>
-						<span class="stat-value">{{ formatCount(Math.round(worldStats.totals.damageDealt)) }}</span>
+						<span class="stat-value">{{
+							formatCount(Math.round(worldStats.totals.damageDealt))
+						}}</span>
 						<span class="stat-foot">health points</span>
 					</div>
 					<div class="stat-card">
 						<span class="stat-label">Damage taken</span>
-						<span class="stat-value">{{ formatCount(Math.round(worldStats.totals.damageTaken)) }}</span>
+						<span class="stat-value">{{
+							formatCount(Math.round(worldStats.totals.damageTaken))
+						}}</span>
 					</div>
 					<div class="stat-card">
 						<span class="stat-label">Jumps</span>

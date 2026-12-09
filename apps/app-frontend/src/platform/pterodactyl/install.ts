@@ -16,21 +16,21 @@ import { listen } from '@tauri-apps/api/event'
 import { fetch as tauriFetch } from '@tauri-apps/plugin-http'
 
 import { type MrpackSummary, pteroInstallMrpack, pteroRequest } from './bridge'
-import { deleteFiles, listDir, pullRemoteFile, readText, writeText } from './files'
-import { PTERO_WORLD_ID } from './ids'
 import {
 	compatibleLoaders,
 	getAddons,
 	labrinth,
 	type LabrinthProject,
 	type LabrinthVersion,
-	setAddonEnabled,
-	updateAddons,
 	type ManifestEntry,
 	type ManifestModpack,
 	readManifest,
+	setAddonEnabled,
+	updateAddons,
 	updateManifest,
 } from './content'
+import { deleteFiles, listDir, pullRemoteFile, readText, writeText } from './files'
+import { PTERO_WORLD_ID } from './ids'
 import {
 	fetchServerInfo,
 	invalidatePteroServerInfo,
@@ -266,7 +266,7 @@ async function planLoader(
 		const jarVar = variables.find((v) => v.env_variable === 'SERVER_JARFILE')
 		if (!jarVar && !/-jar\s/.test(rawStartup)) {
 			throw new Error(
-				`This egg doesn't start a server jar, so Studio can't put ${prettyFlavor(flavor)} on it. Ask a panel admin to switch the egg.`,
+				`This egg doesn't start a server jar, so Sylvite can't put ${prettyFlavor(flavor)} on it. Ask a panel admin to switch the egg.`,
 			)
 		}
 		const jarName = (jarVar?.server_value || jarVar?.default_value || 'server.jar').replace(/^\/+/, '')
@@ -368,7 +368,7 @@ async function recordModpackFiles(
 	const now = new Date().toISOString()
 	await updateManifest(info.ref, (manifest) => {
 		for (const [key, entry] of Object.entries(manifest.files)) {
-			if (entry.from_modpack) delete manifest.files[key]
+			if (entry.from_modpack) Reflect.deleteProperty(manifest.files, key)
 		}
 		for (const file of summary.files) {
 			const kind = kindFromPath(file.path)
@@ -528,7 +528,7 @@ export async function installContent(
 
 	throw new Error(
 		spec.platform === 'curseforge'
-			? "CurseForge modpacks can't be installed on Pterodactyl servers from Studio."
+			? "CurseForge modpacks can't be installed on Pterodactyl servers from Sylvite."
 			: 'Upload the .mrpack file to install a local modpack.',
 	)
 }

@@ -2,7 +2,7 @@
 	"articles": [
 		{
 			"slug": "news",
-			"title": "News, now in Studios",
+			"title": "News, now in Sylvite",
 			"summary": "Update articles, feature guides and Modrinth news, all readable inside the launcher.",
 			"date": "2026-11-18T10:00:00+01:00",
 			"banner": "banner.webp",
@@ -19,9 +19,18 @@
 		{
 			"slug": "client-installations",
 			"title": "Client installations",
-			"summary": "Play Lunar Client, LabyMod, NoRisk Client and Horizon straight from Modrinth Studios.",
+			"summary": "Play Lunar Client, LabyMod, NoRisk Client and Horizon straight from Sylvite.",
 			"date": "2026-11-23T12:00:00+01:00",
 			"version": "1.4.0",
+			"banner": "banner.webp",
+			"popup": true
+		},
+		{
+			"slug": "local-servers",
+			"title": "Servers on this PC",
+			"summary": "Host Minecraft servers on your own computer, from Paper to modpacks, with Bedrock players welcome.",
+			"date": "2026-12-09T12:00:00+01:00",
+			"version": "1.5.0",
 			"banner": "banner.webp",
 			"popup": true
 		}

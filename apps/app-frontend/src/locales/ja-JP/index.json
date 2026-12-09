@@ -542,9 +542,6 @@
   "app.hosting.update-required.download": {
     "message": "ダウンロードして更新"
   },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "ワクワクしているModrinth Bot"
-  },
   "app.hosting.update-required.title": {
     "message": "Modrinth Appの更新が必要です"
   },

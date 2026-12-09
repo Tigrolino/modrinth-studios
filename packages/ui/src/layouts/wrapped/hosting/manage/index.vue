@@ -115,9 +115,59 @@
 						:placeholder="formatMessage(messages.searchPlaceholder, { count: filteredData.length })"
 						wrapper-class="w-full md:w-72"
 					/>
-					<!-- Modrinth Studios: extra actions (e.g. connect a Pterodactyl panel) -->
-					<slot name="header-actions" />
-					<Button type="colored" color="brand" @click="openPurchaseModal">
+					<!-- Modrinth Studios: one "Add server" menu with your own Pterodactyl server or Modrinth Hosting. -->
+					<template v-if="$slots['header-actions']">
+						<slot name="header-actions" />
+						<div ref="addMenuRoot" class="relative shrink-0">
+							<Button type="colored" color="brand" @click="addMenuOpen = !addMenuOpen">
+								<PlusIcon />
+								Add server
+								<ChevronDownIcon class="size-4" />
+							</Button>
+							<div
+								v-if="addMenuOpen"
+								class="absolute right-0 top-full z-20 mt-2 flex w-[21rem] flex-col gap-0.5 rounded-2xl border border-solid border-surface-5 bg-surface-3 p-1.5 shadow-xl"
+							>
+								<button
+									class="flex cursor-pointer items-start gap-3 rounded-xl border-0 bg-transparent p-2.5 text-left hover:bg-surface-4"
+									@click="pickAddOption('local')"
+								>
+									<MonitorIcon class="mt-0.5 size-[1.125rem] shrink-0 text-blue" />
+									<span class="flex flex-col gap-0.5">
+										<span class="font-semibold text-contrast">Host on this PC</span>
+										<span class="text-sm text-secondary"
+											>Free. Runs on your computer while it's on.</span
+										>
+									</span>
+								</button>
+								<button
+									class="flex cursor-pointer items-start gap-3 rounded-xl border-0 bg-transparent p-2.5 text-left hover:bg-surface-4"
+									@click="pickAddOption('self-hosted')"
+								>
+									<LinkIcon class="mt-0.5 size-[1.125rem] shrink-0 text-brand" />
+									<span class="flex flex-col gap-0.5">
+										<span class="font-semibold text-contrast">Connect Pterodactyl server</span>
+										<span class="text-sm text-secondary"
+											>Your own panel or another host. Free.</span
+										>
+									</span>
+								</button>
+								<button
+									class="flex cursor-pointer items-start gap-3 rounded-xl border-0 bg-transparent p-2.5 text-left hover:bg-surface-4"
+									@click="pickAddOption('modrinth')"
+								>
+									<ModrinthLogoIcon class="mt-0.5 size-[1.125rem] shrink-0 text-[#1bd96a]" />
+									<span class="flex flex-col gap-0.5">
+										<span class="font-semibold text-contrast">Modrinth Hosting</span>
+										<span class="text-sm text-secondary"
+											>Paid service by Modrinth. Needs an account.</span
+										>
+									</span>
+								</button>
+							</div>
+						</div>
+					</template>
+					<Button v-else type="colored" color="brand" @click="openPurchaseModal">
 						<PlusIcon />
 						{{ formatMessage(messages.newServerButton) }}
 					</Button>
@@ -146,8 +196,11 @@
 				>
 					<ServerListEmpty
 						:logged-in="loggedIn"
+						:starting-price="startingPriceLabel"
 						@click-new-server="openPurchaseModal"
 						@click-sign-in="handleSignIn"
+						@click-self-hosted="requestSelfHostedConnect"
+						@click-local="requestLocalServer"
 					>
 						<template v-if="$slots['header-actions']" #self-hosted>
 							<slot name="header-actions" />
@@ -174,7 +227,22 @@
 					</Transition>
 
 					<section v-if="ownedServerList.length > 0" class="flex flex-col gap-3">
-						<h2 class="m-0 text-xl font-semibold text-primary">
+						<!-- Modrinth Studios: say clearly that these are Modrinth's servers. -->
+						<div v-if="$slots['sections']" class="flex flex-wrap items-center gap-2.5">
+							<h2 class="m-0 flex items-center gap-2 text-xl font-semibold text-primary">
+								<ModrinthLogoIcon class="size-5 shrink-0 text-[#1bd96a]" aria-hidden="true" />
+								Modrinth Hosting
+							</h2>
+							<AutoLink
+								to="https://support.modrinth.com"
+								target="_blank"
+								class="ml-auto flex items-center gap-1 text-sm text-secondary hover:text-contrast"
+							>
+								Billing and support by Modrinth
+								<ExternalIcon class="size-3.5" />
+							</AutoLink>
+						</div>
+						<h2 v-else class="m-0 text-xl font-semibold text-primary">
 							{{ formatMessage(messages.yourServersTitle) }}
 						</h2>
 						<TransitionGroup
@@ -206,9 +274,12 @@
 					</section>
 
 					<section v-if="sharedServerList.length > 0" class="flex flex-col gap-3">
-						<h2 class="m-0 text-xl font-semibold text-primary">
-							{{ formatMessage(messages.sharedServersTitle) }}
-						</h2>
+						<div class="flex flex-wrap items-center gap-2.5">
+							<h2 class="m-0 text-xl font-semibold text-primary">
+								{{ formatMessage(messages.sharedServersTitle) }}
+							</h2>
+							<HostingSourceTag v-if="$slots['sections']" source="modrinth" />
+						</div>
 						<TransitionGroup
 							v-if="sharedFilteredData.length > 0"
 							name="list"
@@ -248,7 +319,17 @@
 
 <script setup lang="ts">
 import { type Archon, getApiErrorMessage, type Labrinth } from '@modrinth/api-client'
-import { HammerIcon, LoaderCircleIcon, PlusIcon, SearchIcon } from '@modrinth/assets'
+import {
+	ChevronDownIcon,
+	ExternalIcon,
+	HammerIcon,
+	LinkIcon,
+	LoaderCircleIcon,
+	ModrinthLogoIcon,
+	MonitorIcon,
+	PlusIcon,
+	SearchIcon,
+} from '@modrinth/assets'
 import {
 	CopyCode,
 	defineMessages,
@@ -267,20 +348,24 @@ import {
 	useVIntl,
 } from '@modrinth/ui'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
-import { useIntervalFn } from '@vueuse/core'
+import { onClickOutside, useIntervalFn } from '@vueuse/core'
 import dayjs from 'dayjs'
 import Fuse from 'fuse.js'
 import type Stripe from 'stripe'
 import { type ComponentPublicInstance, computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import AutoLink from '#ui/components/base/AutoLink.vue'
 import { Button, ButtonLink } from '#ui/components/base/buttons'
 import ServersUpgradeModalWrapper from '#ui/components/billing/ServersUpgradeModalWrapper.vue'
 import type { ServerListingOwner } from '#ui/components/servers/access'
+import HostingSourceTag from '#ui/components/servers/HostingSourceTag.vue'
 import MedalServerListing from '#ui/components/servers/marketing/MedalServerListing.vue'
 import ServerListing from '#ui/components/servers/ServerListing.vue'
+import { useFormatPrice } from '#ui/composables/format-money'
 import { serverKeys, serverListQueryOptions } from '#ui/composables/server-queries'
 import { createHostingPurchaseIntentContext, provideHostingPurchaseIntent } from '#ui/providers'
+import { getPriceForInterval, monthsInInterval } from '#ui/utils/product-utils'
 
 const props = defineProps<{
 	stripePublishableKey: string
@@ -694,6 +779,40 @@ function formatFetchError(error: unknown) {
 function requestSelfHostedConnect() {
 	window.dispatchEvent(new CustomEvent('studio:connect-pterodactyl'))
 }
+
+// Modrinth Studios: the "Add server" menu in the header.
+const addMenuOpen = ref(false)
+const addMenuRoot = ref<HTMLElement | null>(null)
+onClickOutside(addMenuRoot, () => {
+	addMenuOpen.value = false
+})
+
+function pickAddOption(option: 'local' | 'self-hosted' | 'modrinth') {
+	addMenuOpen.value = false
+	if (option === 'local') requestLocalServer()
+	else if (option === 'self-hosted') requestSelfHostedConnect()
+	else openPurchaseModal()
+}
+
+// Modrinth Studios: ask the app to open its "New server on this PC" setup.
+function requestLocalServer() {
+	window.dispatchEvent(new CustomEvent('studio:create-local-server'))
+}
+
+// Modrinth Studios: cheapest Modrinth Hosting price per month, for the empty page.
+const formatPrice = useFormatPrice()
+const startingPriceLabel = computed(() => {
+	let min: number | undefined
+	for (const product of pyroProducts.value) {
+		for (const interval of ['monthly', 'quarterly'] as const) {
+			const total = getPriceForInterval(product, selectedCurrency.value, interval)
+			if (!total) continue
+			const perMonth = total / monthsInInterval[interval]
+			if (min === undefined || perMonth < min) min = perMonth
+		}
+	}
+	return min === undefined ? undefined : formatPrice(min, selectedCurrency.value, true)
+})
 
 function handleSignIn() {
 	void auth.requestSignIn('/hosting/manage')

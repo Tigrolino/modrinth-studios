@@ -533,9 +533,6 @@
   "app.hosting.update-required.download": {
     "message": "다운로드하여 업데이트"
   },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "들뜬 Modrinth Bot"
-  },
   "app.hosting.update-required.title": {
     "message": "Modrinth App 업데이트 필요"
   },

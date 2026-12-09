@@ -58,6 +58,10 @@ async fn spawn(mut command: SandboxCommand) -> Result<crate::SandboxChild> {
     if let Some(directory) = command.working_directory {
         builder.current_dir(directory);
     }
+    // Modrinth Studios: don't open a console window for console programs
+    // (like local servers) started from the app.
+    #[cfg(windows)]
+    builder.creation_flags(0x0800_0000);
 
     let (stdin, stdin_writer) = input_stdio(command.stdin)?;
     let (stdout, stdout_reader) = output_stdio(command.stdout)?;

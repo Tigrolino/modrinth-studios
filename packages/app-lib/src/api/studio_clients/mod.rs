@@ -31,11 +31,11 @@ pub use curseforge_pack::{
     CurseForgeConversion, MatchedMod, MissingMod, convert_curseforge_pack,
     is_curseforge_pack,
 };
-pub use import::{ImportItem, ImportSource, import_from, import_sources};
 pub use horizon::{
     HorizonProject, horizon_store_install, horizon_store_list,
     horizon_store_remove,
 };
+pub use import::{ImportItem, ImportSource, import_from, import_sources};
 
 use crate::State;
 use crate::state::{Credentials, InstanceLaunchContext, ProcessMetadata};
@@ -81,8 +81,12 @@ impl ClientKind {
     pub fn logo_url(self) -> String {
         match self {
             ClientKind::NoRisk => "https://norisk.gg/icon-192.png".into(),
-            ClientKind::Horizon => "https://playhorizon.dev/icon-512.png".into(),
-            _ => format!("https://github.com/{}.png?size=256", self.github_org()),
+            ClientKind::Horizon => {
+                "https://playhorizon.dev/icon-512.png".into()
+            }
+            _ => {
+                format!("https://github.com/{}.png?size=256", self.github_org())
+            }
         }
     }
 
@@ -244,7 +248,11 @@ async fn site_news(
         let url = response.url();
         format!("{}://{}", url.scheme(), url.host_str().unwrap_or_default())
     };
-    let origin = if final_origin.ends_with("://") { origin } else { final_origin.as_str() };
+    let origin = if final_origin.ends_with("://") {
+        origin
+    } else {
+        final_origin.as_str()
+    };
     let raw = response.text().await?;
     let mut out = scrape_posts(&raw, origin, path);
     out.truncate(12);
@@ -254,7 +262,9 @@ async fn site_news(
     let missing: Vec<usize> = out
         .iter()
         .enumerate()
-        .filter(|(_, n)| n.image.is_none() || n.summary.is_none() || n.date.is_none())
+        .filter(|(_, n)| {
+            n.image.is_none() || n.summary.is_none() || n.date.is_none()
+        })
         .map(|(i, _)| i)
         .take(12)
         .collect();
@@ -371,14 +381,20 @@ fn scrape_posts(raw: &str, origin: &str, path: &str) -> Vec<NewsItem> {
                 .trim_end_matches(['\u{2014}', '-', ' '])
                 .to_string();
             let image = body.find("<img").and_then(|start| {
-                let img = &body[start..body[start..].find('>').map_or(body.len(), |e| start + e)];
+                let img = &body[start
+                    ..body[start..]
+                        .find('>')
+                        .map_or(body.len(), |e| start + e)];
                 // Lazy-loaded images keep the real URL in data-src or srcset.
-                ["data-src=\"", "srcset=\"", "src=\""].iter().find_map(|attr| {
-                    let at = img.find(attr)? + attr.len();
-                    let end = img[at..].find('"')?;
-                    let value = img[at..at + end].split([' ', ',']).next()?.trim();
-                    absolute_url(value, origin)
-                })
+                ["data-src=\"", "srcset=\"", "src=\""]
+                    .iter()
+                    .find_map(|attr| {
+                        let at = img.find(attr)? + attr.len();
+                        let end = img[at..].find('"')?;
+                        let value =
+                            img[at..at + end].split([' ', ',']).next()?.trim();
+                        absolute_url(value, origin)
+                    })
             });
             let image = image.filter(|u| !looks_like_logo(u));
             if text.len() < 4
@@ -410,7 +426,9 @@ fn tidy_news(mut out: Vec<NewsItem>) -> Vec<NewsItem> {
     let shared: Vec<String> = out
         .iter()
         .filter_map(|n| n.image.clone())
-        .filter(|img| out.iter().filter(|n| n.image.as_ref() == Some(img)).count() > 2)
+        .filter(|img| {
+            out.iter().filter(|n| n.image.as_ref() == Some(img)).count() > 2
+        })
         .collect();
     for item in &mut out {
         if item.image.as_ref().is_some_and(|i| shared.contains(i)) {
@@ -420,7 +438,9 @@ fn tidy_news(mut out: Vec<NewsItem>) -> Vec<NewsItem> {
     out.retain(|n| !looks_like_code(&n.title));
     // A bare short link like "LABY" (a logo or nav link) isn't a post.
     out.retain(|n| {
-        n.title.chars().count() >= 16 || n.image.is_some() || n.summary.is_some()
+        n.title.chars().count() >= 16
+            || n.image.is_some()
+            || n.summary.is_some()
     });
     // Scraped site news: a real post has a picture or a summary. Banners and
     // promos (e.g. a sale with a countdown) come through as one run of glued
@@ -463,9 +483,17 @@ fn strip_blocks(html: &str, tags: &[&str]) -> String {
 }
 
 fn looks_like_code(text: &str) -> bool {
-    ["self.__next", "function(","=>", "{\"", "});", "window.", "document."]
-        .iter()
-        .any(|m| text.contains(m))
+    [
+        "self.__next",
+        "function(",
+        "=>",
+        "{\"",
+        "});",
+        "window.",
+        "document.",
+    ]
+    .iter()
+    .any(|m| text.contains(m))
 }
 
 fn looks_like_logo(url: &str) -> bool {
@@ -500,7 +528,8 @@ struct PageMeta {
 
 /// og:image, og:description and the publish date from a page's <head>.
 async fn page_meta(url: &str) -> PageMeta {
-    let Ok(res) = HTTP.get(url).timeout(Duration::from_secs(15)).send().await else {
+    let Ok(res) = HTTP.get(url).timeout(Duration::from_secs(15)).send().await
+    else {
         return PageMeta::default();
     };
     let Ok(html) = res.text().await else {
@@ -522,7 +551,9 @@ async fn page_meta(url: &str) -> PageMeta {
                 let end = tag[at..].find('"')?;
                 Some(&tag[at..at + end])
             };
-            let key = attr("property").or_else(|| attr("name")).unwrap_or_default();
+            let key = attr("property")
+                .or_else(|| attr("name"))
+                .unwrap_or_default();
             if names.contains(&key)
                 && let Some(content) = attr("content")
                 && !content.is_empty()
@@ -534,8 +565,12 @@ async fn page_meta(url: &str) -> PageMeta {
     };
     PageMeta {
         image: meta(&["og:image", "twitter:image"]),
-        description: meta(&["og:description", "description", "twitter:description"])
-            .map(|d| strip_tags(&d)),
+        description: meta(&[
+            "og:description",
+            "description",
+            "twitter:description",
+        ])
+        .map(|d| strip_tags(&d)),
         published: meta(&["article:published_time", "og:published_time"]),
     }
 }
@@ -994,17 +1029,24 @@ async fn start_process(
         ));
     }
     let sandbox_env = crate::launcher::sandbox::select_env(state, sandboxed)?;
-    let executable = command.as_std().get_program().to_string_lossy().into_owned();
+    let executable = command
+        .as_std()
+        .get_program()
+        .to_string_lossy()
+        .into_owned();
     let mut sandbox_command = sandbox_command(&command, sandboxed);
     if sandboxed {
-        let instance_dir = state.directories.instances_dir().join(&instance.path);
+        let instance_dir =
+            state.directories.instances_dir().join(&instance.path);
         let granted = crate::launcher::sandbox::granted_paths(settings.sandbox);
         let mut read_only = granted.read_only;
         let mut read_write = granted.read_write;
         read_write.push(instance_dir.clone());
-        grant_client_paths(&instance_dir, &mut read_only, &mut read_write).await;
+        grant_client_paths(&instance_dir, &mut read_only, &mut read_write)
+            .await;
         if sandbox_command.is_jvm
-            && let Some(jre) = sandbox_command.executable.parent().and_then(Path::parent)
+            && let Some(jre) =
+                sandbox_command.executable.parent().and_then(Path::parent)
         {
             read_only.push(jre.to_path_buf());
         }
@@ -1052,7 +1094,10 @@ fn sandbox_command(
     let command = command.as_std();
     let mut out = SandboxCommand::default();
     out.executable = PathBuf::from(command.get_program());
-    out.args = command.get_args().map(|arg| arg.to_owned().into()).collect();
+    out.args = command
+        .get_args()
+        .map(|arg| arg.to_owned().into())
+        .collect();
     out.working_directory = command.get_current_dir().map(PathBuf::from);
     let mut environment: BTreeMap<OsString, OsString> = if sandboxed {
         BTreeMap::from([("INSIDE_MODRINTH_SANDBOX".into(), "1".into())])
@@ -1169,7 +1214,10 @@ pub(crate) async fn get_json(url: &str) -> crate::Result<serde_json::Value> {
         if !status.is_success() {
             bail!("{url} returned HTTP {status}");
         }
-        return Ok(res.json().await.with_context(|| format!("reading {url}"))?);
+        return Ok(res
+            .json()
+            .await
+            .with_context(|| format!("reading {url}"))?);
     }
 }
 
@@ -1473,8 +1521,8 @@ mod tests {
         assert!(read_sidecar(dir.path()).await.is_err());
     }
 
-    use serde_json::json;
     use super::test_util::zip_bytes;
+    use serde_json::json;
 
     const ALL: [ClientKind; 4] = [
         ClientKind::Horizon,
@@ -1493,7 +1541,10 @@ mod tests {
             assert_eq!(serde_json::from_value::<ClientKind>(id).unwrap(), kind);
         }
         // These ids are saved in instances and used by the frontend.
-        assert_eq!(serde_json::to_value(ClientKind::LabyMod).unwrap(), "labymod");
+        assert_eq!(
+            serde_json::to_value(ClientKind::LabyMod).unwrap(),
+            "labymod"
+        );
         assert_eq!(serde_json::to_value(ClientKind::NoRisk).unwrap(), "norisk");
     }
 
@@ -1519,7 +1570,12 @@ mod tests {
 
     #[tokio::test]
     async fn setup_rejects_versions_that_could_escape_folders() {
-        for (id, gv) in [("../x", "1.8.9"), ("1.8.9|../x", "1.8.9"), ("ok", "a/b"), ("", "1.8.9")] {
+        for (id, gv) in [
+            ("../x", "1.8.9"),
+            ("1.8.9|../x", "1.8.9"),
+            ("ok", "a/b"),
+            ("", "1.8.9"),
+        ] {
             let version = ClientVersion {
                 id: id.into(),
                 name: "x".into(),
@@ -1528,17 +1584,28 @@ mod tests {
                 detail: None,
                 recommended: false,
             };
-            assert!(setup("instance", ClientKind::Lunar, version).await.is_err(), "{id} {gv}");
+            assert!(
+                setup("instance", ClientKind::Lunar, version).await.is_err(),
+                "{id} {gv}"
+            );
         }
     }
 
     #[test]
     fn html_is_turned_into_plain_text() {
         assert_eq!(strip_tags("<p>Hello <b>world</b></p>"), "Hello world");
-        assert_eq!(strip_tags("Fish &amp; chips&nbsp;&#8211; it&#8217;s &quot;good&quot;"), "Fish & chips - it's \"good\"");
+        assert_eq!(
+            strip_tags(
+                "Fish &amp; chips&nbsp;&#8211; it&#8217;s &quot;good&quot;"
+            ),
+            "Fish & chips - it's \"good\""
+        );
         assert_eq!(strip_tags("  lots \n of\t space "), "lots of space");
         assert_eq!(
-            strip_blocks("a<script>x</script>b<style a>y</style>c<svg>z", &["script", "style", "svg"]),
+            strip_blocks(
+                "a<script>x</script>b<style a>y</style>c<svg>z",
+                &["script", "style", "svg"]
+            ),
             "abc"
         );
     }
@@ -1548,13 +1615,28 @@ mod tests {
         assert!(looks_like_code("self.__next_f.push([1])"));
         assert!(looks_like_code("() => x"));
         assert!(!looks_like_code("Season 4 is here!"));
-        for logo in ["https://x/logo.png", "https://x/favicon.ico", "https://x/icon-192.png", "https://x/og-default.jpg", "https://x/a.svg"] {
+        for logo in [
+            "https://x/logo.png",
+            "https://x/favicon.ico",
+            "https://x/icon-192.png",
+            "https://x/og-default.jpg",
+            "https://x/a.svg",
+        ] {
             assert!(looks_like_logo(logo), "{logo}");
         }
         assert!(!looks_like_logo("https://x/covers/season-4.webp"));
-        assert_eq!(absolute_url("/img/a.png", "https://site.test").as_deref(), Some("https://site.test/img/a.png"));
-        assert_eq!(absolute_url("//cdn.test/a.png", "https://site.test").as_deref(), Some("https://cdn.test/a.png"));
-        assert_eq!(absolute_url(" https://a.test/x ", "o").as_deref(), Some("https://a.test/x"));
+        assert_eq!(
+            absolute_url("/img/a.png", "https://site.test").as_deref(),
+            Some("https://site.test/img/a.png")
+        );
+        assert_eq!(
+            absolute_url("//cdn.test/a.png", "https://site.test").as_deref(),
+            Some("https://cdn.test/a.png")
+        );
+        assert_eq!(
+            absolute_url(" https://a.test/x ", "o").as_deref(),
+            Some("https://a.test/x")
+        );
         assert_eq!(absolute_url("http://insecure.test/x", "o"), None);
         assert_eq!(absolute_url("relative.png", "o"), None);
     }
@@ -1568,8 +1650,14 @@ mod tests {
         let posts = scrape_posts(page, "https://www.lunarclient.com", "/news/");
         assert_eq!(posts.len(), 1);
         assert_eq!(posts[0].title, "Big update");
-        assert_eq!(posts[0].url.as_deref(), Some("https://www.lunarclient.com/news/big-update"));
-        assert_eq!(posts[0].image.as_deref(), Some("https://a.storyblok.com/x.png"));
+        assert_eq!(
+            posts[0].url.as_deref(),
+            Some("https://www.lunarclient.com/news/big-update")
+        );
+        assert_eq!(
+            posts[0].image.as_deref(),
+            Some("https://a.storyblok.com/x.png")
+        );
         assert_eq!(posts[0].date.as_deref(), Some("2026-11-01"));
     }
 
@@ -1583,7 +1671,10 @@ mod tests {
         assert_eq!(posts[0].title, "WP & post");
         assert_eq!(posts[0].summary.as_deref(), Some("Hi"));
         assert_eq!(posts[0].image.as_deref(), Some("https://x/i.png"));
-        assert_eq!(posts[0].url.as_deref(), Some("https://laby.net/blog/wp-post"));
+        assert_eq!(
+            posts[0].url.as_deref(),
+            Some("https://laby.net/blog/wp-post")
+        );
     }
 
     #[test]
@@ -1599,19 +1690,30 @@ mod tests {
         let posts = scrape_posts(page, "https://site.test", "/news/");
         assert_eq!(posts.len(), 1, "{posts:?}");
         assert_eq!(posts[0].title, "Update 1 is here today");
-        assert_eq!(posts[0].url.as_deref(), Some("https://site.test/news/update-1"));
-        assert_eq!(posts[0].image.as_deref(), Some("https://site.test/img/cover1.png"));
-        assert!(scrape_posts("<html>nothing</html>", "https://site.test", "/news/").is_empty());
+        assert_eq!(
+            posts[0].url.as_deref(),
+            Some("https://site.test/news/update-1")
+        );
+        assert_eq!(
+            posts[0].image.as_deref(),
+            Some("https://site.test/img/cover1.png")
+        );
+        assert!(
+            scrape_posts("<html>nothing</html>", "https://site.test", "/news/")
+                .is_empty()
+        );
     }
 
     #[test]
     fn news_cards_that_are_not_posts_are_dropped() {
-        let card = |title: &str, image: Option<&str>, summary: Option<&str>| NewsItem {
-            title: title.into(),
-            image: image.map(String::from),
-            summary: summary.map(String::from),
-            url: Some(format!("https://site.test/{}", title.len())),
-            ..Default::default()
+        let card = |title: &str, image: Option<&str>, summary: Option<&str>| {
+            NewsItem {
+                title: title.into(),
+                image: image.map(String::from),
+                summary: summary.map(String::from),
+                url: Some(format!("https://site.test/{}", title.len())),
+                ..Default::default()
+            }
         };
         let shared = Some("https://site.test/share.png");
         let out = tidy_news(vec![
@@ -1620,7 +1722,11 @@ mod tests {
             card("A long enough post title three", shared, None),
             card("Short", Some("https://site.test/own.png"), None),
             card("self.__next_f.push(1)", None, Some("x")),
-            card("SALE 50% --:--:--", Some("https://site.test/sale.png"), None),
+            card(
+                "SALE 50% --:--:--",
+                Some("https://site.test/sale.png"),
+                None,
+            ),
             card(
                 "BuyNowAndSaveBigOnEverythingInTheStoreTodayOnlyWhileStocksLastForever",
                 None,
@@ -1634,7 +1740,10 @@ mod tests {
 
     #[test]
     fn checksums_match_known_values() {
-        assert_eq!(sha1_hex(b"abc"), "a9993e364706816aba3e25717850c26c9cd0d89d");
+        assert_eq!(
+            sha1_hex(b"abc"),
+            "a9993e364706816aba3e25717850c26c9cd0d89d"
+        );
         assert_eq!(
             sha256_hex(b"abc"),
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
@@ -1648,7 +1757,15 @@ mod tests {
         tokio::fs::write(&path, b"abc").await.unwrap();
         // The URL can't be reached, so these only pass without a download.
         let url = "https://unreachable.invalid/a.jar";
-        assert!(!download_checked(url, &path, Some("A9993E364706816ABA3E25717850C26C9CD0D89D")).await.unwrap());
+        assert!(
+            !download_checked(
+                url,
+                &path,
+                Some("A9993E364706816ABA3E25717850C26C9CD0D89D")
+            )
+            .await
+            .unwrap()
+        );
         assert!(!download_checked(url, &path, None).await.unwrap());
         assert!(!download_checked(url, &path, Some("")).await.unwrap());
     }
@@ -1679,12 +1796,15 @@ mod tests {
     fn java_commands_respect_the_wrapper_hook() {
         let plain = java_command("/java/bin/java", &None).unwrap();
         assert_eq!(plain.as_std().get_program(), "/java/bin/java");
-        let wrapped = java_command("/java/bin/java", &Some("prime-run --flag".into())).unwrap();
+        let wrapped =
+            java_command("/java/bin/java", &Some("prime-run --flag".into()))
+                .unwrap();
         let cmd = wrapped.as_std();
         assert_eq!(cmd.get_program(), "prime-run");
         let args: Vec<&std::ffi::OsStr> = cmd.get_args().collect();
         assert_eq!(args, ["--flag", "/java/bin/java"]);
-        let empty = java_command("/java/bin/java", &Some("   ".into())).unwrap();
+        let empty =
+            java_command("/java/bin/java", &Some("   ".into())).unwrap();
         assert_eq!(empty.as_std().get_program(), "/java/bin/java");
     }
 
@@ -1692,7 +1812,10 @@ mod tests {
     fn platform_names_match_what_the_apis_expect() {
         assert!(["win32", "darwin", "linux"].contains(&node_os()));
         assert!(["x64", "arm64", "ia32"].contains(&node_arch()));
-        assert_eq!(classpath_separator(), if cfg!(windows) { ";" } else { ":" });
+        assert_eq!(
+            classpath_separator(),
+            if cfg!(windows) { ";" } else { ":" }
+        );
     }
 
     #[tokio::test]
@@ -1704,7 +1827,10 @@ mod tests {
         ] {
             assert!(news_text(url).await.is_err(), "{url}");
         }
-        for url in ["https://evil.test/news/x.mp4", "https://modrinth.com/news/../admin"] {
+        for url in [
+            "https://evil.test/news/x.mp4",
+            "https://modrinth.com/news/../admin",
+        ] {
             assert!(news_media(url).await.is_err(), "{url}");
         }
     }
@@ -1715,11 +1841,26 @@ mod tests {
     #[ignore = "live: talks to lunarclient.com and labymod.net"]
     async fn live_client_websites_still_have_news() {
         for kind in [ClientKind::Lunar, ClientKind::LabyMod] {
-            let items = news(kind).await.unwrap_or_else(|e| panic!("{kind:?}: {e:#}"));
-            assert!(!items.is_empty(), "{kind:?}: no news found (the page layout may have changed)");
+            let items = news(kind)
+                .await
+                .unwrap_or_else(|e| panic!("{kind:?}: {e:#}"));
+            assert!(
+                !items.is_empty(),
+                "{kind:?}: no news found (the page layout may have changed)"
+            );
             for item in &items {
-                assert!(item.url.as_deref().is_some_and(|u| u.starts_with("https://")), "{kind:?}: {}", item.title);
-                assert!(!looks_like_code(&item.title), "{kind:?}: {}", item.title);
+                assert!(
+                    item.url
+                        .as_deref()
+                        .is_some_and(|u| u.starts_with("https://")),
+                    "{kind:?}: {}",
+                    item.title
+                );
+                assert!(
+                    !looks_like_code(&item.title),
+                    "{kind:?}: {}",
+                    item.title
+                );
             }
         }
     }
@@ -1732,7 +1873,8 @@ mod tests {
         )
         .await
         .expect("Studios news index");
-        let index: serde_json::Value = serde_json::from_str(&text).expect("index.json isn't JSON");
+        let index: serde_json::Value =
+            serde_json::from_str(&text).expect("index.json isn't JSON");
         assert!(index.is_array() || index.is_object());
     }
 
@@ -1740,7 +1882,9 @@ mod tests {
     #[ignore = "live: talks to Mojang"]
     async fn live_mojang_version_files_are_cached() {
         let dir = tempfile::tempdir().unwrap();
-        let v = mojang_version_json("1.8.9", dir.path()).await.expect("Mojang's 1.8.9 file");
+        let v = mojang_version_json("1.8.9", dir.path())
+            .await
+            .expect("Mojang's 1.8.9 file");
         assert_eq!(v["id"], "1.8.9");
         assert!(dir.path().join("mojang/1.8.9.json").exists());
         // Second time it comes from the cache.
@@ -1760,16 +1904,30 @@ mod tests {
         let open = sandbox_command(&command, false);
         assert!(!open.is_jvm);
         assert!(open.allow_network);
-        assert!(open.extra_environment.contains_key(&"STUDIO_TEST_SET".into()));
+        assert!(
+            open.extra_environment
+                .contains_key(&"STUDIO_TEST_SET".into())
+        );
         assert!(!open.extra_environment.contains_key(&"PATH".into()));
 
         let boxed = sandbox_command(&command, true);
         assert!(boxed.is_jvm);
         assert!(boxed.die_with_parent);
-        assert_eq!(boxed.working_directory.as_deref(), Some(Path::new("/instance")));
+        assert_eq!(
+            boxed.working_directory.as_deref(),
+            Some(Path::new("/instance"))
+        );
         assert_eq!(boxed.args.len(), 1);
-        assert!(boxed.extra_environment.contains_key(&"STUDIO_TEST_SET".into()));
-        assert!(boxed.extra_environment.contains_key(&"INSIDE_MODRINTH_SANDBOX".into()));
+        assert!(
+            boxed
+                .extra_environment
+                .contains_key(&"STUDIO_TEST_SET".into())
+        );
+        assert!(
+            boxed
+                .extra_environment
+                .contains_key(&"INSIDE_MODRINTH_SANDBOX".into())
+        );
         assert!(
             boxed.extra_environment.len() == 2,
             "the app's own environment must not leak into the sandbox"
@@ -1793,7 +1951,12 @@ mod tests {
             .map(|i| json!({ "title": format!("Post number {i}"), "slug": format!("p{i}") }))
             .collect();
         let mut out = Vec::new();
-        collect_posts(&json!({ "a": posts }), "https://o.test", "/n/", &mut out);
+        collect_posts(
+            &json!({ "a": posts }),
+            "https://o.test",
+            "/n/",
+            &mut out,
+        );
         assert_eq!(out.len(), 12);
     }
 }

@@ -9,8 +9,8 @@ import {
 	makePteroServerId,
 	PTERO_FAKE_JWT,
 	PTERO_WORLD_ID,
-	type PteroServerRef,
 	pteroNodeHost,
+	type PteroServerRef,
 } from './ids'
 
 export type PteroAllocation = {
@@ -127,7 +127,8 @@ function pickVariable(vars: Record<string, string>, names: string[]): string | n
 export function detectFlavor(attributes: PteroServerAttributes): PteroFlavor {
 	const egg = attributes.relationships?.egg?.attributes.name ?? ''
 	const vars = Object.keys(variableMap(attributes)).join(' ')
-	const haystack = `${egg} ${attributes.invocation} ${attributes.docker_image} ${vars}`.toLowerCase()
+	const haystack =
+		`${egg} ${attributes.invocation} ${attributes.docker_image} ${vars}`.toLowerCase()
 	const has = (...needles: string[]) => needles.some((n) => haystack.includes(n))
 	if (has('pumpkin')) return 'pumpkin'
 	if (has('velocity', 'bungee', 'waterfall', 'travertine')) return 'proxy'
@@ -173,22 +174,26 @@ export async function fetchServerInfo(ref: PteroServerRef): Promise<PteroServerI
 			eggFlavor,
 			settings: settings ?? {},
 			variables,
-			mcVersion: override?.mc_version ?? pickVariable(variables, [
-				'MINECRAFT_VERSION',
-				'MC_VERSION',
-				'VANILLA_VERSION',
-				'VERSION',
-				'MINECRAFT_VER',
-			]),
-			loaderVersion: override ? override.loader_version : pickVariable(variables, [
-				'FABRIC_VERSION',
-				'LOADER_VERSION',
-				'QUILT_VERSION',
-				'NEOFORGE_VERSION',
-				'FORGE_VERSION',
-				'BUILD_NUMBER',
-				'BUILD',
-			]),
+			mcVersion:
+				override?.mc_version ??
+				pickVariable(variables, [
+					'MINECRAFT_VERSION',
+					'MC_VERSION',
+					'VANILLA_VERSION',
+					'VERSION',
+					'MINECRAFT_VER',
+				]),
+			loaderVersion: override
+				? override.loader_version
+				: pickVariable(variables, [
+						'FABRIC_VERSION',
+						'LOADER_VERSION',
+						'QUILT_VERSION',
+						'NEOFORGE_VERSION',
+						'FORGE_VERSION',
+						'BUILD_NUMBER',
+						'BUILD',
+					]),
 		}
 	})()
 	infoCache.set(ref.serverId, { at: Date.now(), promise })
@@ -331,6 +336,7 @@ export function primaryAllocation(info: PteroServerInfo): PteroAllocation | null
 }
 
 export function toArchonServerV0(info: PteroServerInfo): Archon.Servers.v0.Server & {
+	studio_loader_label?: string
 	studio_ptero: {
 		flavor: PteroFlavor
 		egg_flavor: PteroFlavor
@@ -360,6 +366,7 @@ export function toArchonServerV0(info: PteroServerInfo): Archon.Servers.v0.Serve
 		loader: archonLoader(info.flavor),
 		loader_version: info.loaderVersion,
 		mc_version: info.mcVersion,
+		studio_loader_label: info.flavor === 'pumpkin' ? 'Pumpkin' : undefined,
 		upstream: null,
 		sftp_username: info.username ? `${info.username}.${a.identifier}` : a.identifier,
 		sftp_password: '',

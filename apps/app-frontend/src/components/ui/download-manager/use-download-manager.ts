@@ -27,6 +27,8 @@ import {
 	setInstallJobSupportPasteUrl,
 } from '@/platform/app-lib/install/commands'
 import { openExternalUrl } from '@/platform/external-links'
+import { localServers } from '@/platform/local/bridge'
+import { localInstalls, trackLocalInstalls } from '@/platform/local/install-progress'
 import { injectAppEvents } from '@/providers/app-events'
 import { useCopyAsPaste } from '@/shared/composables/use-copy-as-paste'
 
@@ -48,8 +50,14 @@ import { useInstallJobDisplay } from './use-install-job-display'
 
 export interface DownloadManagerJob {
 	id: string
-	kind?: 'external-file' | 'debug-export' | 'shared-instance-publish' | 'studio-client'
+	kind?:
+		| 'external-file'
+		| 'debug-export'
+		| 'shared-instance-publish'
+		| 'studio-client'
+		| 'local-server'
 	serverId?: string
+	link?: string
 	createdAt?: string
 	instanceId: string | null
 	status: InstallJobSnapshot['status']
@@ -198,8 +206,42 @@ export function useDownloadManager() {
 		[...sharedInstancePublishes.value.values()].map(buildPublishRow),
 	)
 	// Modrinth Studios: client installation downloads
-	const clientRows = computed(() =>
-		[...studioClientTasks.value.values()].map(buildClientRow),
+	const clientRows = computed(() => [...studioClientTasks.value.values()].map(buildClientRow))
+	trackLocalInstalls()
+	const localServerRows = computed(() =>
+		[...localInstalls.entries()].map(([id, install]): DownloadManagerJob => {
+			const progress = install.fraction ?? 0
+			return {
+				id: `local-server-${id}`,
+				kind: 'local-server',
+				serverId: id,
+				link: `/hosting/manage/${encodeURIComponent(id)}`,
+				createdAt: install.createdAt,
+				instanceId: null,
+				status: install.status,
+				paused: false,
+				canceling: false,
+				canPause: false,
+				canCancel: false,
+				title: install.name,
+				iconUrl: null,
+				text: install.message,
+				taskType: 'Server setup',
+				finishedAt: install.finishedAt,
+				progress,
+				overallProgress: install.status === 'succeeded' ? 1 : progress,
+				progressLabel:
+					install.status === 'running' && install.fraction !== null
+						? `${Math.round(progress * 100)}%`
+						: '',
+				waiting: install.status === 'running' && install.fraction === null,
+				eta: '',
+				canRetry: install.status === 'failed',
+				canCopyDetails: false,
+				copied: false,
+				busy: busyJobs.value.has(`local-server-${id}`),
+			}
+		}),
 	)
 	const allRows = computed(() => [
 		...rows.value,
@@ -207,6 +249,7 @@ export function useDownloadManager() {
 		...debugExportRows.value,
 		...publishRows.value,
 		...clientRows.value,
+		...localServerRows.value,
 	])
 
 	const activeJobs = computed(() =>
@@ -515,6 +558,10 @@ export function useDownloadManager() {
 	}
 
 	async function retry(id: string) {
+		if (id.startsWith('local-server-')) {
+			await runAction(id, () => localServers.start(id.slice('local-server-'.length)))
+			return
+		}
 		await runJobAction(id, () => install_job_retry(id))
 	}
 
@@ -553,6 +600,11 @@ export function useDownloadManager() {
 		const publish = sharedInstancePublishes.value.get(id)
 		if (publish) {
 			if (publish.status !== 'running') sharedInstancePublishes.value.delete(id)
+			return
+		}
+		if (id.startsWith('local-server-')) {
+			const serverId = id.slice('local-server-'.length)
+			if (localInstalls.get(serverId)?.status !== 'running') localInstalls.delete(serverId)
 			return
 		}
 		const clientTask = studioClientTasks.value.get(id)

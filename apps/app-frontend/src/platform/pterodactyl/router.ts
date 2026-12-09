@@ -45,19 +45,9 @@ import {
 	parsePteroServerId,
 	PTERO_FAKE_JWT,
 	PTERO_WORLD_ID,
-	type PteroServerRef,
 	pteroNodeHost,
+	type PteroServerRef,
 } from './ids'
-import {
-	contentDirectory,
-	fetchServerInfo,
-	invalidatePteroServerInfo,
-	javaVersionFromImage,
-	type PteroAllocation,
-	type PteroServerInfo,
-	toArchonServerV0,
-	toArchonServerV1,
-} from './server'
 import {
 	changeGameVersion,
 	gameVersionPreview,
@@ -68,12 +58,22 @@ import {
 	updateModpack,
 	wipeServer,
 } from './install'
+import {
+	contentDirectory,
+	fetchServerInfo,
+	invalidatePteroServerInfo,
+	javaVersionFromImage,
+	type PteroAllocation,
+	type PteroServerInfo,
+	toArchonServerV0,
+	toArchonServerV1,
+} from './server'
 import { updateStudioSettings } from './settings'
 import { createPteroSyncStream, emitPteroSyncEvent } from './socket'
 
 export class PteroUnsupportedError extends ModrinthApiError {
 	constructor(feature: string) {
-		super(`${feature} isn't available for Pterodactyl servers in Modrinth Studio yet.`, {
+		super(`${feature} isn't available for Pterodactyl servers in Sylvite yet.`, {
 			statusCode: 501,
 		})
 	}

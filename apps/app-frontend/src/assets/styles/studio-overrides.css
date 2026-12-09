@@ -89,6 +89,48 @@ svg.avatar,
 	backdrop-filter: var(--studio-glass-blur, none) !important;
 }
 
+/* Modrinth Studios: Chromium turns `backdrop-filter` off on any element that
+ * has a `filter` of its own, and on everything inside an element that has
+ * one. Most hover and press states in the app are `filter: brightness()`
+ * (`.btn:hover`, `hover:brightness-110`, …), so the glass above lost its blur
+ * the moment the pointer touched it. While a custom background is active,
+ * those states drop the filter on glass surfaces (and on anything holding
+ * one) and brighten with a translucent overlay instead, which keeps the blur. */
+html.studio-theme-locked
+	:is(.bg-bg-raised, .bg-surface-3, .bg-surface-4, .bg-surface-5, .bg-button-bg, .app-sidebar):is(
+		:hover,
+		:active,
+		:focus-visible
+	),
+html.studio-theme-locked
+	:is(:hover, :active, :focus-visible):has(
+		.bg-bg-raised,
+		.bg-surface-3,
+		.bg-surface-4,
+		.bg-surface-5,
+		.bg-button-bg
+	) {
+	filter: none !important;
+}
+
+html.studio-theme-locked
+	:is(.bg-bg-raised, .bg-surface-3, .bg-surface-4, .bg-surface-5, .bg-button-bg):is(
+		.btn,
+		[class*='hover:brightness'],
+		[class*='hover:bg-']
+	):hover:not(:disabled, .disabled) {
+	background-image: linear-gradient(rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.07));
+}
+
+html.studio-theme-locked
+	:is(.bg-bg-raised, .bg-surface-3, .bg-surface-4, .bg-surface-5, .bg-button-bg):is(
+		.btn,
+		[class*='active:brightness'],
+		[class*='active:scale']
+	):active:not(:disabled, .disabled) {
+	background-image: linear-gradient(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.1));
+}
+
 /* TabbedModal.vue's tab "badge" (e.g. Settings' Language tab shows a "Beta"
  * pill) is styled with `bg-brand-highlight text-brand-green` — an
  * accent-tied background (--color-brand-highlight) mixed with a literal

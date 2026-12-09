@@ -1216,7 +1216,12 @@ mod tests {
         let world = tempfile::tempdir().unwrap();
         let path = world.path().join("session.lock");
         fs::write(&path, "\u{2603}").unwrap();
-        assert!(try_get_world_session_lock(world.path()).await.unwrap().is_some());
+        assert!(
+            try_get_world_session_lock(world.path())
+                .await
+                .unwrap()
+                .is_some()
+        );
 
         // Modern Minecraft holds an exclusive lock while the world is open.
         let game = tokio::fs::File::options()
@@ -1226,9 +1231,19 @@ mod tests {
             .await
             .unwrap();
         game.try_lock().unwrap();
-        assert!(try_get_world_session_lock(world.path()).await.unwrap().is_none());
+        assert!(
+            try_get_world_session_lock(world.path())
+                .await
+                .unwrap()
+                .is_none()
+        );
         assert!(get_world_session_lock(world.path()).await.is_err());
         drop(game);
-        assert!(try_get_world_session_lock(world.path()).await.unwrap().is_some());
+        assert!(
+            try_get_world_session_lock(world.path())
+                .await
+                .unwrap()
+                .is_some()
+        );
     }
 }

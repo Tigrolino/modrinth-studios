@@ -7,12 +7,16 @@
  * - Player count + latency from a Minecraft status ping every minute.
  *
  * Samples are kept per minute for 7 days in localStorage (per server).
+ * Servers on this PC are the exception: Sylvite's engine records those the
+ * whole time they run, so their history is read from there instead.
  */
 import type { Archon } from '@modrinth/api-client'
 import { getHostingServerAddress, type injectModrinthClient } from '@modrinth/ui'
-import { onScopeDispose, reactive, ref, type Ref, watch } from 'vue'
+import { onScopeDispose, reactive, type Ref, ref, watch } from 'vue'
 
 import { get_server_status } from '@/helpers/worlds'
+import { localServers } from '@/platform/local/bridge'
+import { engineId, isLocalServerId } from '@/platform/local/ids'
 
 export type AnalyticsSample = {
 	/** Minute start (ms). */
@@ -86,7 +90,18 @@ function save(serverId: string, samples: AnalyticsSample[]) {
 	}
 }
 
+async function refreshLocal(serverId: string, entry: ServerAnalytics) {
+	try {
+		entry.samples.value = await localServers.analytics(engineId(serverId))
+	} catch {
+		// Keep what is shown.
+	}
+}
+
 export function clearServerAnalytics(serverId: string) {
+	if (isLocalServerId(serverId)) {
+		void localServers.clearAnalytics(engineId(serverId)).catch(() => {})
+	}
 	try {
 		localStorage.removeItem(STORAGE_PREFIX + serverId)
 	} catch {
@@ -122,8 +137,10 @@ function emptyLive(): LiveAnalytics {
 function entryFor(serverId: string): ServerAnalytics {
 	let entry = registry.get(serverId)
 	if (!entry) {
-		entry = { samples: ref(load(serverId)), live: reactive(emptyLive()), users: 0 }
+		const local = isLocalServerId(serverId)
+		entry = { samples: ref(local ? [] : load(serverId)), live: reactive(emptyLive()), users: 0 }
 		registry.set(serverId, entry)
+		if (local) void refreshLocal(serverId, entry)
 	}
 	return entry
 }
@@ -210,7 +227,16 @@ export function useServerAnalyticsCollector(
 		let running = false
 		let dirty = 0
 
+		const local = isLocalServerId(id)
+		if (local) void refreshLocal(id, entry)
+
 		const flush = (now: number) => {
+			if (local) {
+				minuteStart = Math.floor(now / MINUTE) * MINUTE
+				cpuSum = ramSum = statCount = rxBytes = txBytes = 0
+				void refreshLocal(id, entry)
+				return
+			}
 			const sample: AnalyticsSample = {
 				t: minuteStart,
 				cpu: statCount ? +(cpuSum / statCount).toFixed(1) : null,
@@ -280,6 +306,7 @@ export function useServerAnalyticsCollector(
 
 		const offPower = client.archon.sockets.on(id, 'power-state', (data) => {
 			running = data.state === 'running' || data.state === 'starting'
+			if (local && data.state === 'running') window.setTimeout(() => void ping(), 2000)
 			if (!running) {
 				live.rxRate = live.txRate = 0
 				lastNet = null
@@ -291,7 +318,7 @@ export function useServerAnalyticsCollector(
 		let failures = 0
 		let working: string | null = null
 		const ping = async () => {
-			if (pinging) return
+			if (pinging || (local && !running)) return
 			const candidates = pingCandidates(server.value)
 			// Prefer whichever address answered last time.
 			if (working && candidates.includes(working)) {
@@ -315,8 +342,7 @@ export function useServerAnalyticsCollector(
 							live.address = address
 							live.players = status.players?.online ?? null
 							live.maxPlayers = status.players?.max ?? null
-							live.playerNames =
-								status.players?.sample?.map((p) => p.name).filter(Boolean) ?? []
+							live.playerNames = status.players?.sample?.map((p) => p.name).filter(Boolean) ?? []
 							live.ping = status.ping ?? null
 							live.version = status.version?.name ?? null
 							live.motd = motdText(status.description)
@@ -370,7 +396,7 @@ export function useServerAnalyticsCollector(
 			window.clearInterval(pingTimer)
 			window.clearInterval(flushTimer)
 			flush(Date.now())
-			save(id, entry.samples.value)
+			if (!local) save(id, entry.samples.value)
 			entry.users--
 		}
 	}

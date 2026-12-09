@@ -193,7 +193,10 @@ import {
 import { createFileDownload } from '@/platform/adapters/file-download'
 import { createIconCache } from '@/platform/adapters/icon-cache'
 import { isCurseForgePack } from '@/platform/app-lib/studio-clients'
+import CloseWhileRunningModal from '@/platform/local/CloseWhileRunningModal.vue'
+import { isLocalServerId } from '@/platform/local/ids'
 import { createAppClient } from '@/platform/modrinth-client'
+import { isPteroServerId } from '@/platform/pterodactyl/ids'
 import {
 	appUpdateState,
 	downloadAvailableAppUpdate,
@@ -327,9 +330,20 @@ const hostingIntercomIdentityKey = computed(() => {
 	const userId = credentials.value?.user_id ?? credentials.value?.user?.id ?? 'anonymous'
 	return `${userId}:${serverId ?? 'hosting'}`
 })
+// Modrinth Studios: Modrinth's support chat only shows inside a Modrinth server's panel,
+// not on the server list or on a Pterodactyl server.
+const modrinthServerPanelActive = computed(() => {
+	if (!route.path.startsWith('/hosting/manage/')) return false
+	const rawServerId = route.params.id
+	const serverId = Array.isArray(rawServerId) ? rawServerId[0] : rawServerId
+	return !!serverId && !isPteroServerId(serverId) && !isLocalServerId(serverId)
+})
 const hostingIntercom = useHostingIntercom({
 	enabled: computed(
-		() => hostingRouteActive.value && !hostingUpdateRequired.value && !!credentials.value?.session,
+		() =>
+			modrinthServerPanelActive.value &&
+			!hostingUpdateRequired.value &&
+			!!credentials.value?.session,
 	),
 	appId: 'ykeritl9',
 	fetchToken: fetchIntercomToken,
@@ -2480,6 +2494,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 	<SharedInstanceLockNotice ref="sharedInstanceLockNotice" />
 	<InstallToPlayModal ref="installToPlayModal" :show-external-warnings="false" />
 	<UpdateToPlayModal ref="updateToPlayModal" :show-external-warnings="false" />
+	<CloseWhileRunningModal />
 </template>
 
 <style lang="scss" scoped>

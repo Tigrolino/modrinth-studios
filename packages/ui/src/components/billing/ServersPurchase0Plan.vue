@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Labrinth } from '@modrinth/api-client'
-import { RightArrowIcon } from '@modrinth/assets'
+import { InfoIcon, RightArrowIcon } from '@modrinth/assets'
 import { computed } from 'vue'
 
 import { Button } from '#ui/components/base/buttons'
@@ -165,6 +165,18 @@ function selectCustom() {
 </script>
 
 <template>
+	<!-- Modrinth Studios: make clear this is Modrinth's paid service, not part of Sylvite. -->
+	<div
+		class="mb-5 flex items-start gap-3 rounded-2xl border border-solid border-surface-4 bg-surface-2 px-4 py-3 text-sm leading-relaxed text-primary"
+	>
+		<InfoIcon class="mt-0.5 size-[1.125rem] shrink-0 text-secondary" aria-hidden="true" />
+		<div>
+			<span class="font-semibold text-contrast"
+				>This is Modrinth's paid hosting, not part of Sylvite.</span
+			>
+			Modrinth runs the server, takes the payment and gives support. You'll need a Modrinth account.
+		</div>
+	</div>
 	<div class="flex flex-col items-center gap-2 mb-5 pb-1.5 !mt-0">
 		<OptionGroup
 			v-slot="{ option }"
@@ -220,8 +232,6 @@ function selectCustom() {
 			</div>
 			<div class="w-full">
 				<Button
-					type="colored"
-					color="blue"
 					class="w-full"
 					:disabled="existingPlan?.id === plansByRam.small.id"
 					@click="selectPlan(plansByRam.small!)"
@@ -243,21 +253,14 @@ function selectCustom() {
 
 		<!-- Medium (Most Popular) -->
 		<div v-if="plansByRam.medium && mediumPrice" class="flex flex-col items-center relative h-full">
+			<!-- Modrinth Studios: readable dark card with an accent outline instead of upstream's light green one. -->
 			<div
-				class="z-10 -mb-3.5 rounded-full text-sm font-medium text-brand whitespace-nowrap absolute -top-3 right-4 bg-surface-3"
+				class="popular-chip z-10 absolute -top-3 right-4 rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap"
 			>
-				<div class="bg-brand-highlight border border-solid border-brand px-2.5 py-0.5 rounded-full">
-					{{ formatMessage(messages.mostPopular) }}
-				</div>
+				{{ formatMessage(messages.mostPopular) }}
 			</div>
 
-			<div
-				class="w-full flex flex-col gap-4 rounded-2xl bg-brand-inverted border-brand-highlight border border-solid p-5 h-full"
-				:style="{
-					backgroundImage:
-						'radial-gradient(86.12% 101.64% at 95.97% 94.07%, rgba(27, 217, 106, 0.23) 0%, rgba(14, 115, 56, 0.2) 100%)',
-				}"
-			>
+			<div class="popular-card w-full flex flex-col gap-4 rounded-2xl border-solid p-5 h-full">
 				<div>
 					<div class="text-3xl font-semibold text-contrast leading-none">
 						{{ formatMessage(messages.mediumTitle) }}
@@ -329,8 +332,6 @@ function selectCustom() {
 			</div>
 			<div class="w-full">
 				<Button
-					type="colored"
-					color="purple"
 					class="w-full"
 					:disabled="existingPlan?.id === plansByRam.large.id"
 					@click="selectPlan(plansByRam.large!)"
@@ -354,23 +355,39 @@ function selectCustom() {
 	<!-- Custom plan banner -->
 	<div
 		v-if="customStartingPrice"
-		class="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-surface-2 border-2 border-solid border-transparent p-5"
+		class="mt-4 flex items-center justify-between gap-4 rounded-2xl border border-solid border-surface-4 px-4 py-3"
 	>
-		<div class="flex flex-col gap-1">
-			<div class="text-2xl font-semibold text-contrast">
-				{{ formatMessage(messages.customHeading) }}
-			</div>
-			<div class="text-sm text-secondary">
-				{{ formatMessage(messages.customDesc) }}
-			</div>
+		<div class="text-sm">
+			<span class="mr-1 font-semibold text-contrast">{{
+				formatMessage(messages.customHeading)
+			}}</span>
+			<span class="text-secondary">
+				{{ formatMessage(messages.customDesc) }} From
+				{{ formatPrice(customStartingPrice, currency, true) }}/month.
+			</span>
 		</div>
-		<div class="flex flex-col items-end gap-2 shrink-0">
-			<Button class="flex items-center gap-2" @click="selectCustom">
-				{{ formatMessage(messages.getStarted) }} <RightArrowIcon class="h-4 w-4" />
-			</Button>
-			<div class="text-sm text-secondary whitespace-nowrap">
-				Starting at {{ formatPrice(customStartingPrice, currency, true) }}/mo
-			</div>
-		</div>
+		<Button class="flex shrink-0 items-center gap-2" @click="selectCustom">
+			{{ formatMessage(messages.getStarted) }} <RightArrowIcon class="h-4 w-4" />
+		</Button>
 	</div>
 </template>
+
+<style scoped>
+.popular-card {
+	border-width: 1.5px;
+	border-color: color-mix(in srgb, var(--color-brand) 70%, transparent);
+	background:
+		radial-gradient(
+			120% 90% at 100% 100%,
+			color-mix(in srgb, var(--color-brand) 16%, transparent),
+			transparent 60%
+		),
+		var(--surface-2);
+	box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand) 8%, transparent);
+}
+
+.popular-chip {
+	background: var(--color-brand);
+	color: var(--color-accent-contrast);
+}
+</style>

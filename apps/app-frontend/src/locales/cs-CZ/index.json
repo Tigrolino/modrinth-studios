@@ -542,9 +542,6 @@
   "app.hosting.update-required.download": {
     "message": "Stáhnout novou aktualizaci"
   },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "Nadšený Modrinth Bot"
-  },
   "app.hosting.update-required.title": {
     "message": "Modrinth App potřebuje být aktualizovaná"
   },

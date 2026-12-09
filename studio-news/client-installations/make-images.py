@@ -29,7 +29,7 @@ FAMILY = {400: 'Inter', 500: 'Inter Medium', 600: 'Inter SemiBold', 700: 'Inter'
 C = {
     'win': '#16181c', 'win2': '#1d1f23', 'surf3': '#25272c', 'surf4': '#2e3036', 'surf5': '#3a3d44',
     'border': '#30333a', 'text': '#ffffff', 'prim': '#c8ccd2', 'sec': '#9196a0',
-    'brand': '#1bd96a', 'brandhl': 'rgba(27,217,106,0.15)', 'blue': '#4f9cff', 'purple': '#a678ff',
+    'brand': '#b89cff', 'brandhl': 'rgba(184,156,255,0.16)', 'blue': '#4f9cff', 'purple': '#a678ff',
 }
 
 
@@ -96,7 +96,7 @@ SHADOW = ('<filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">'
           '<feDropShadow dx="0" dy="24" stdDeviation="30" flood-color="#000" flood-opacity="0.45"/></filter>')
 
 
-def app_window(x, y, w, h, title='Modrinth Studios'):
+def app_window(x, y, w, h, title='Sylvite'):
     """A dimmed app window (behind a modal), like Modrinth's article shots."""
     b = f'<g filter="url(#shadow)">{rect(x, y, w, h, 26, C["win"], C["border"], 2)}</g>'
     for i, c in enumerate(['#ff5f57', '#febc2e', '#28c840']):
@@ -160,7 +160,7 @@ CLIENTS = [
 
 W, H = 1920, 1280
 PURPLE = [(0, '#7b5cff'), (0.55, '#5b8cff'), (1, '#9be7ff')]
-GREEN = [(0, '#0f6e45'), (0.5, '#1bd96a'), (1, '#b9ffd6')]
+GREEN = [(0, '#3b2a8a'), (0.5, '#9b7bff'), (1, '#e2d8ff')]
 PINK = [(0, '#ff7aa8'), (0.5, '#a879ff'), (1, '#6fd3ff')]
 BLUE = [(0, '#1b3c8f'), (0.5, '#3f7bff'), (1, '#7fe3ff')]
 
@@ -279,8 +279,8 @@ def client_setup():
     body += t(mx + 98, fy + 43, 'Back', 26, 600)
     bw = text_w('Create instance', 26) + 96
     body += rect(mx + mw - 40 - bw, fy, bw, 66, 16, C['brand'])
-    body += icon('plus', mx + mw - 40 - bw + 24, fy + 19, 28, '#0b1a10', 3)
-    body += t(mx + mw - 40 - bw + 64, fy + 43, 'Create instance', 26, 700, '#0b1a10')
+    body += icon('plus', mx + mw - 40 - bw + 24, fy + 19, 28, '#1a1230', 3)
+    body += t(mx + mw - 40 - bw + 64, fy + 43, 'Create instance', 26, 700, '#1a1230')
     save(svg(W, H, body, defs), 'client-setup.webp', W)
 
 
@@ -298,7 +298,7 @@ def copy_from():
     # toggle (on)
     tx = mx + mw - 160
     body += rect(tx, by + 46, 84, 46, 23, C['brand'])
-    body += f'<circle cx="{tx + 61}" cy="{by + 69}" r="17" fill="#0b1a10"/>'
+    body += f'<circle cx="{tx + 61}" cy="{by + 69}" r="17" fill="#1a1230"/>'
     # select
     body += rect(mx + 76, by + 170, mw - 152, 70, 16, C['surf3'])
     body += t(mx + 104, by + 216, 'Lunar profile 1.21', 26, 600)
@@ -310,7 +310,7 @@ def copy_from():
         iy = by + 290 + (i // 2) * 76
         if on:
             body += rect(ix, iy, 40, 40, 10, C['brand'])
-            body += icon('check', ix + 6, iy + 6, 28, '#0b1a10', 3.4)
+            body += icon('check', ix + 6, iy + 6, 28, '#1a1230', 3.4)
         else:
             body += rect(ix, iy, 40, 40, 10, C['surf3'], C['surf5'], 2)
         body += t(ix + 58, iy + 30, lab, 26, 500 if not on else 600, C['text'] if on else C['prim'])
@@ -325,7 +325,7 @@ def lunar_content():
     body = gb + f'<g filter="url(#shadow)">{rect(x0, y0, w0, h0, 26, C["win"], C["border"], 2)}</g>'
     for i, c in enumerate(['#ff5f57', '#febc2e', '#28c840']):
         body += f'<circle cx="{x0 + 34 + i * 26}" cy="{y0 + 32}" r="9" fill="{c}"/>'
-    body += t(x0 + 130, y0 + 41, 'Modrinth Studios', 24, 600, C['sec'])
+    body += t(x0 + 130, y0 + 41, 'Sylvite', 24, 600, C['sec'])
     for i in range(7):
         body += rect(x0 + 22, y0 + 92 + i * 64, 40, 40, 12, C['surf3'])
     cx = x0 + 110
@@ -340,8 +340,8 @@ def lunar_content():
     body += t(cx + 132, y0 + 178, 'Lunar + Fabric  ·  Fabric 1.21.10', 24, 500, C['sec'])
     pw = text_w('Play', 28) + 90
     body += rect(x0 + w0 - 60 - pw, y0 + 106, pw, 70, 18, C['brand'])
-    body += icon('play', x0 + w0 - 60 - pw + 26, y0 + 127, 28, '#0b1a10', 2.6)
-    body += t(x0 + w0 - 60 - pw + 64, y0 + 151, 'Play', 28, 700, '#0b1a10')
+    body += icon('play', x0 + w0 - 60 - pw + 26, y0 + 127, 28, '#1a1230', 2.6)
+    body += t(x0 + w0 - 60 - pw + 64, y0 + 151, 'Play', 28, 700, '#1a1230')
     # tabs
     ty = y0 + 240
     tabs = [('News', False), ('Content', True), ('Files', False), ('Screenshots', False), ('Worlds', False), ('Logs', False)]
@@ -361,7 +361,7 @@ def lunar_content():
     body += t(cx + 66, ry + 45, 'Search 5 projects…', 24, 400, C['sec'])
     bw = text_w('Browse content', 24) + 60
     body += rect(cx + tw - bw, ry, bw, 70, 16, C['brand'])
-    body += t(cx + tw - bw + 30, ry + 44, 'Browse content', 24, 700, '#0b1a10')
+    body += t(cx + tw - bw + 30, ry + 44, 'Browse content', 24, 700, '#1a1230')
     hy = ry + 100
     body += rect(cx, hy, tw, h0 - (hy - y0) - 40, 22, C['win2'], C['surf3'], 2)
     body += t(cx + 30, hy + 50, 'Project', 22, 600, C['sec'])
@@ -384,7 +384,7 @@ def lunar_content():
         # toggle on + trash
         tgx = cx + tw - 170
         body += rect(tgx, yy + 32, 76, 42, 21, C['brand'])
-        body += f'<circle cx="{tgx + 55}" cy="{yy + 53}" r="15" fill="#0b1a10"/>'
+        body += f'<circle cx="{tgx + 55}" cy="{yy + 53}" r="15" fill="#1a1230"/>'
         body += icon('trash', cx + tw - 70, yy + 40, 28, C['sec'], 2.2)
     save(svg(W, H, body, defs), 'lunar-content.webp', W)
 
@@ -396,8 +396,8 @@ def thumbnail():
             '<stop offset="1" stop-color="#140f2e"/></linearGradient>'
             '<linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>'
             '<stop offset="1" stop-color="#ffffff" stop-opacity="0.04"/></linearGradient>'
-            '<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#1bd96a" stop-opacity="0.45"/>'
-            '<stop offset="1" stop-color="#1bd96a" stop-opacity="0"/></radialGradient>' + SHADOW)
+            '<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#b89cff" stop-opacity="0.45"/>'
+            '<stop offset="1" stop-color="#b89cff" stop-opacity="0"/></radialGradient>' + SHADOW)
     body = f'<rect width="{w}" height="{h}" fill="url(#tb)"/>'
     # isometric block pattern, like Modrinth's thumbnails
     s = 120
@@ -424,12 +424,12 @@ def thumbnail():
         body += b
         body += rect(x + 140, y + 38, 300, 22, 11, '#ffffff', extra='opacity="0.75"')
         body += rect(x + 140, y + 76, 200, 16, 8, '#ffffff', extra='opacity="0.35"')
-        body += rect(x + 520, y + 38, 90, 54, 18, '#1bd96a')
-        body += icon('play', x + 551, y + 51, 28, '#0b1a10', 2.6)
+        body += rect(x + 520, y + 38, 90, 54, 18, '#b89cff')
+        body += icon('play', x + 551, y + 51, 28, '#1a1230', 2.6)
     # glossy rocket circle on the right
     rx, ry, r = 1440, 540, 170
     body += f'<circle cx="{rx}" cy="{ry}" r="{r*1.9}" fill="url(#glow)"/>'
-    body += f'<g filter="url(#shadow)"><circle cx="{rx}" cy="{ry}" r="{r}" fill="#123b2a"/></g>'
+    body += f'<g filter="url(#shadow)"><circle cx="{rx}" cy="{ry}" r="{r}" fill="#2a1f4d"/></g>'
     body += f'<circle cx="{rx}" cy="{ry}" r="{r}" fill="url(#gloss)" stroke="rgba(255,255,255,0.25)" stroke-width="3"/>'
     body += icon('rocket', rx - 100, ry - 100, 200, '#ffffff', 1.6)
     save(svg(w, h, body, defs), 'banner.webp', w)

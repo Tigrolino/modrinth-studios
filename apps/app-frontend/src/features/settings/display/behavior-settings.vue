@@ -19,6 +19,7 @@ import {
 	get,
 	set,
 } from '@/helpers/settings.ts'
+import CloseBehaviorSetting from '@/platform/local/CloseBehaviorSetting.vue'
 
 const appSettings = useAppSettings()
 const { formatMessage } = useVIntl()
@@ -59,7 +60,7 @@ const messages = defineMessages({
 	},
 	minimizeLauncherDescription: {
 		id: 'app.appearance-settings.minimize-launcher.description',
-		defaultMessage: 'Minimize Modrinth Studio when Minecraft starts.',
+		defaultMessage: 'Minimize Sylvite when Minecraft starts.',
 	},
 	refocusOnGameCloseTitle: {
 		id: 'app.behavior-settings.refocus-on-game-close.title',
@@ -379,6 +380,8 @@ function updateSetting<K extends BehaviorSettingKey>(key: K, value: AppSettings[
 			</div>
 		</div>
 	</section>
+
+	<CloseBehaviorSetting />
 
 	<HiddenInstancesSettings />
 </template>

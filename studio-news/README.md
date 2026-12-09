@@ -8,7 +8,7 @@ Articles shown in the app's News panel next to Modrinth's news, and opened in an
 2. Put the article in `article.md` (plain Markdown, no front matter). Images and videos go in the
    same folder and are linked relatively: `![Alt text](./screenshot.png)`.
 3. Add a banner image to the folder (16:9 or 2:1 works best, e.g. 1600×800).
-4. Add an entry to `index.json`. Studios articles are sorted by date, newest first. The feature chronology is News, then Play mode, then Client installations, so the sidebar displays Client installations above Play mode above News. The sidebar shows the latest three Studios articles followed by two Modrinth articles.
+4. Add an entry to `index.json`. Studios articles are sorted by date, newest first. The feature chronology is News, then Play mode, then Client installations, then Servers on this PC, so the sidebar displays Servers on this PC above Client installations above Play mode (News drops below the latest three). The sidebar shows the latest three Studios articles followed by two Modrinth articles.
 
 Example entry:
 

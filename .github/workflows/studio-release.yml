@@ -58,8 +58,8 @@ jobs:
         run: |
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft \
-              --title "Modrinth Studios $TAG" \
-              --notes "Auto-built from $GITHUB_SHA. Update from Settings once this release finishes publishing, or download it from the Modrinth Studios download page."
+              --title "Sylvite $TAG" \
+              --notes "Auto-built from $GITHUB_SHA. Update from Settings once this release finishes publishing, or download it from the Sylvite download page."
           fi
           id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -n1)
           echo "release-id=$id" >> "$GITHUB_OUTPUT"

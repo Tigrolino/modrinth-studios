@@ -37,6 +37,8 @@ export interface ServerSettingsTabContext {
 	isPterodactyl?: boolean
 	/** Modrinth Studios: no switchable loader (e.g. Pumpkin or a proxy on Pterodactyl). */
 	noLoaderChoice?: boolean
+	/** Modrinth Studios: hosted on this PC; no Installation, Network or Advanced tabs. */
+	isLocal?: boolean
 }
 
 export interface ServerSettingsTabDefinition {
@@ -59,7 +61,7 @@ export const serverSettingsTabDefinitions: ServerSettingsTabDefinition[] = [
 		id: 'installation',
 		label: 'Installation',
 		icon: WrenchIcon,
-		shown: ({ noLoaderChoice }) => !noLoaderChoice,
+		shown: ({ noLoaderChoice, isLocal }) => !noLoaderChoice && !isLocal,
 	},
 	{
 		id: 'sharing',
@@ -71,6 +73,7 @@ export const serverSettingsTabDefinitions: ServerSettingsTabDefinition[] = [
 		id: 'network',
 		label: 'Network',
 		icon: VersionIcon,
+		shown: ({ isLocal }) => !isLocal,
 	},
 	{
 		id: 'backups',
@@ -87,6 +90,7 @@ export const serverSettingsTabDefinitions: ServerSettingsTabDefinition[] = [
 		id: 'advanced',
 		label: 'Advanced',
 		icon: TextQuoteIcon,
+		shown: ({ isLocal }) => !isLocal,
 	},
 	{
 		id: 'billing',

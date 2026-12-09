@@ -191,8 +191,9 @@ fn registry_from_mirror(mirror: &Value) -> Value {
         .filter_map(|m| {
             let runtime = m["runtime"].as_str().unwrap_or_default();
             let (kind, capabilities) = match m["kind"].as_str()? {
-                "mod" if runtime == "content"
-                    && m["uses_mixins"].as_bool() != Some(true) =>
+                "mod"
+                    if runtime == "content"
+                        && m["uses_mixins"].as_bool() != Some(true) =>
                 {
                     ("mod", json!(["registries"]))
                 }
@@ -525,10 +526,13 @@ pub(super) async fn command(
 
     // Mods installed from Modrinth Studios start on. One the player switched
     // off in Options > Mods already has a line and is left alone.
-    if let Ok(mut dir) = tokio::fs::read_dir(instance_dir.join("horizon-mods")).await {
-        let listed = tokio::fs::read_to_string(instance_dir.join("horizon-mods.txt"))
-            .await
-            .unwrap_or_default();
+    if let Ok(mut dir) =
+        tokio::fs::read_dir(instance_dir.join("horizon-mods")).await
+    {
+        let listed =
+            tokio::fs::read_to_string(instance_dir.join("horizon-mods.txt"))
+                .await
+                .unwrap_or_default();
         while let Ok(Some(entry)) = dir.next_entry().await {
             let path = entry.path();
             if path.extension().and_then(|e| e.to_str()) != Some("hmod") {
@@ -589,7 +593,8 @@ async fn write_session_file(
             }
         }
     }
-    let path = dir.join(format!("session-{}.json", uuid::Uuid::new_v4().simple()));
+    let path =
+        dir.join(format!("session-{}.json", uuid::Uuid::new_v4().simple()));
     let body = serde_json::json!({
         "name": credentials.offline_profile.name,
         "uuid": credentials.offline_profile.id.simple().to_string(),
@@ -684,7 +689,10 @@ pub async fn horizon_store_list(
             let pid = p["id"].as_str().unwrap_or_default();
             let installed_here = instance_dir.as_deref().is_some_and(|dir| {
                 super::safe_file_name(pid)
-                    && dir.join("horizon-mods").join(format!("{pid}.hmod")).exists()
+                    && dir
+                        .join("horizon-mods")
+                        .join(format!("{pid}.hmod"))
+                        .exists()
             });
             if needs_native_half(p) && !installed_here {
                 continue;
@@ -824,7 +832,10 @@ pub async fn horizon_store_install(
 
 fn needs_native_half(project: &Value) -> bool {
     let name = project["name"].as_str().unwrap_or_default().to_lowercase();
-    let summary = project["summary"].as_str().unwrap_or_default().to_lowercase();
+    let summary = project["summary"]
+        .as_str()
+        .unwrap_or_default()
+        .to_lowercase();
     name.ends_with("(assets)") || summary.contains("native mod")
 }
 
@@ -1003,8 +1014,12 @@ mod tests {
         let assets = list[0]["assets"].as_array().unwrap();
         assert_eq!(assets.len(), 1);
         assert_eq!(assets[0]["digest"], format!("sha256:{sha}"));
-        assert!(trusted_download(assets[0]["browser_download_url"].as_str().unwrap()));
-        assert!(!trusted_download("https://dl.playhorizon.dev.evil.example/x"));
+        assert!(trusted_download(
+            assets[0]["browser_download_url"].as_str().unwrap()
+        ));
+        assert!(!trusted_download(
+            "https://dl.playhorizon.dev.evil.example/x"
+        ));
     }
 
     #[test]
@@ -1019,7 +1034,10 @@ mod tests {
         });
         let index = registry_from_mirror(&mirror);
         let projects = index["projects"].as_array().unwrap();
-        assert_eq!(projects[0]["versions"][0]["capabilities"], json!(["registries"]));
+        assert_eq!(
+            projects[0]["versions"][0]["capabilities"],
+            json!(["registries"])
+        );
         assert_eq!(
             projects[0]["versions"][0]["file"]["url"],
             "https://dl.playhorizon.dev/mods/files/lamps.hmod"
@@ -1044,34 +1062,60 @@ mod tests {
         assert_eq!(ids, ["nightly", "v0.4.0", "nightly-2026-11-01"]);
         assert!(versions[0].recommended);
         assert!(!versions[1].recommended);
-        assert!(versions.iter().all(|v| v.game_version == GAME_VERSION && v.loader == "vanilla"));
-        assert!(versions_from_releases(&json!({ "message": "rate limited" }), asset).is_empty());
+        assert!(
+            versions.iter().all(
+                |v| v.game_version == GAME_VERSION && v.loader == "vanilla"
+            )
+        );
+        assert!(
+            versions_from_releases(
+                &json!({ "message": "rate limited" }),
+                asset
+            )
+            .is_empty()
+        );
     }
 
     #[test]
     fn patch_notes_skip_the_launcher_banner_and_stop_at_eight() {
-        let mut list: Vec<Value> = (0..12).map(|i| release(&format!("v0.{i}.0"), &[], false)).collect();
+        let mut list: Vec<Value> = (0..12)
+            .map(|i| release(&format!("v0.{i}.0"), &[], false))
+            .collect();
         list.insert(1, release("launcher-v2", &[], false));
         let notes = release_notes(&Value::Array(list));
         assert_eq!(notes.len(), 8);
         assert_eq!(notes[0].title, "Build v0.0.0");
         assert_eq!(notes[0].body, "### New\n- Shaders");
-        assert!(notes[0].url.as_deref().unwrap().starts_with("https://github.com/"));
+        assert!(
+            notes[0]
+                .url
+                .as_deref()
+                .unwrap()
+                .starts_with("https://github.com/")
+        );
         assert!(notes.iter().all(|n| !n.title.contains("launcher")));
     }
 
     #[test]
     fn asset_only_projects_are_recognised() {
-        assert!(needs_native_half(&json!({ "name": "Better Water (assets)" })));
-        assert!(needs_native_half(&json!({ "name": "X", "summary": "Needs the native mod too" })));
-        assert!(!needs_native_half(&json!({ "name": "Shiny pack", "summary": "Textures" })));
+        assert!(needs_native_half(
+            &json!({ "name": "Better Water (assets)" })
+        ));
+        assert!(needs_native_half(
+            &json!({ "name": "X", "summary": "Needs the native mod too" })
+        ));
+        assert!(!needs_native_half(
+            &json!({ "name": "Shiny pack", "summary": "Textures" })
+        ));
     }
 
     #[tokio::test]
     async fn mod_switches_are_written_one_per_line() {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("horizon-mods.txt");
-        tokio::fs::write(&file, "mod.other:true\nmod.minimap:false\n").await.unwrap();
+        tokio::fs::write(&file, "mod.other:true\nmod.minimap:false\n")
+            .await
+            .unwrap();
         set_mod_enabled(dir.path(), "minimap", true).await.unwrap();
         set_mod_enabled(dir.path(), "minimap", true).await.unwrap();
         assert_eq!(
@@ -1079,18 +1123,25 @@ mod tests {
             "mod.other:true\nmod.minimap:true\n"
         );
         set_mod_enabled(dir.path(), "minimap", false).await.unwrap();
-        assert_eq!(tokio::fs::read_to_string(&file).await.unwrap(), "mod.other:true\n");
+        assert_eq!(
+            tokio::fs::read_to_string(&file).await.unwrap(),
+            "mod.other:true\n"
+        );
         // A mod whose id starts the same way isn't touched.
         set_mod_enabled(dir.path(), "other2", true).await.unwrap();
         set_mod_enabled(dir.path(), "other", false).await.unwrap();
-        assert_eq!(tokio::fs::read_to_string(&file).await.unwrap(), "mod.other2:true\n");
+        assert_eq!(
+            tokio::fs::read_to_string(&file).await.unwrap(),
+            "mod.other2:true\n"
+        );
     }
 
     #[test]
     fn files_are_found_in_nested_folders() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(dir.path().join("a/b")).unwrap();
-        std::fs::write(dir.path().join("a/b").join(exe("horizon")), b"").unwrap();
+        std::fs::write(dir.path().join("a/b").join(exe("horizon")), b"")
+            .unwrap();
         assert_eq!(
             find_file(dir.path(), &exe("horizon")),
             Some(dir.path().join("a/b").join(exe("horizon")))
@@ -1106,7 +1157,10 @@ mod tests {
     async fn live_horizon_builds_and_notes_load() {
         if asset_name().is_some() {
             let versions = list_versions().await.expect("Horizon builds");
-            assert!(versions.iter().any(|v| v.id == "nightly"), "no nightly build");
+            assert!(
+                versions.iter().any(|v| v.id == "nightly"),
+                "no nightly build"
+            );
         }
         let notes = news().await.expect("Horizon release notes");
         assert!(!notes.is_empty());
@@ -1125,7 +1179,8 @@ mod tests {
                 let file = v["file"]["name"].as_str().unwrap_or_default();
                 if matches!(kind, "mod" | "resourcepack" | "shader") {
                     assert!(
-                        install_target(Path::new("x"), kind, id, file).is_some(),
+                        install_target(Path::new("x"), kind, id, file)
+                            .is_some(),
                         "{id}: unusable file name {file}"
                     );
                 }

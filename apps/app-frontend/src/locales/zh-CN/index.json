@@ -542,9 +542,6 @@
   "app.hosting.update-required.download": {
     "message": "更新升级"
   },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "兴奋的 Modrinth Bot"
-  },
   "app.hosting.update-required.title": {
     "message": "需要更新 Modrinth App"
   },

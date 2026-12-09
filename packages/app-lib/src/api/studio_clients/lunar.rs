@@ -312,11 +312,11 @@ mod tests {
         }
     }
 
+    use super::super::test_util::zip_bytes;
     use super::{
         extract_nested_jars, launch_manifest, list_versions, merge_account,
         split_id, sync_mods,
     };
-    use super::super::test_util::zip_bytes;
     use serde_json::json;
 
     #[test]
@@ -339,14 +339,24 @@ mod tests {
             },
             "somethingLunarAdded": 1
         });
-        let out = merge_account(existing, "p1", "Steve", "tok", "2030-01-01T00:00:00.000Z").unwrap();
+        let out = merge_account(
+            existing,
+            "p1",
+            "Steve",
+            "tok",
+            "2030-01-01T00:00:00.000Z",
+        )
+        .unwrap();
         assert_eq!(out["activeAccountLocalId"], "abc-local");
         assert_eq!(out["somethingLunarAdded"], 1);
         assert_eq!(out["accounts"]["other"]["accessToken"], "keep");
         let me = &out["accounts"]["abc-local"];
         assert_eq!(me["accessToken"], "tok");
         assert_eq!(me["accessTokenExpiresAt"], "2030-01-01T00:00:00.000Z");
-        assert_eq!(me["minecraftProfile"], json!({ "id": "p1", "name": "Steve" }));
+        assert_eq!(
+            me["minecraftProfile"],
+            json!({ "id": "p1", "name": "Steve" })
+        );
         assert_eq!(me["username"], "Steve");
         // Fields Lunar set itself are kept.
         assert_eq!(me["remoteId"], "remote-1");
@@ -360,9 +370,18 @@ mod tests {
         assert_eq!(out["activeAccountLocalId"], "p2");
         let me = &out["accounts"]["p2"];
         for key in [
-            "accessToken", "accessTokenExpiresAt", "localId", "minecraftProfile", "remoteId",
-            "type", "username", "eligibleForMigration", "hasMultipleProfiles", "legacy",
-            "persistent", "userProperites",
+            "accessToken",
+            "accessTokenExpiresAt",
+            "localId",
+            "minecraftProfile",
+            "remoteId",
+            "type",
+            "username",
+            "eligibleForMigration",
+            "hasMultipleProfiles",
+            "legacy",
+            "persistent",
+            "userProperites",
         ] {
             assert!(!me[key].is_null(), "missing {key}");
         }
@@ -371,7 +390,10 @@ mod tests {
     #[test]
     fn unexpected_accounts_files_are_left_alone() {
         assert!(merge_account(json!([]), "p", "n", "t", "e").is_err());
-        assert!(merge_account(json!({ "accounts": [] }), "p", "n", "t", "e").is_err());
+        assert!(
+            merge_account(json!({ "accounts": [] }), "p", "n", "t", "e")
+                .is_err()
+        );
     }
 
     #[tokio::test]
@@ -381,11 +403,22 @@ mod tests {
         let target = mods.join("forge-1.8.9");
         tokio::fs::create_dir_all(&target).await.unwrap();
         let inner = zip_bytes(&[("inner.txt", &b"hi"[..])]);
-        let outer = zip_bytes(&[("META-INF/jars/library.jar", &inner[..]), ("a.class", &b"x"[..])]);
-        tokio::fs::write(mods.join("minimap.jar"), &outer).await.unwrap();
-        tokio::fs::write(mods.join("off.jar.disabled"), b"x").await.unwrap();
-        tokio::fs::write(mods.join("notes.txt"), b"x").await.unwrap();
-        tokio::fs::write(target.join("removed.jar"), b"old").await.unwrap();
+        let outer = zip_bytes(&[
+            ("META-INF/jars/library.jar", &inner[..]),
+            ("a.class", &b"x"[..]),
+        ]);
+        tokio::fs::write(mods.join("minimap.jar"), &outer)
+            .await
+            .unwrap();
+        tokio::fs::write(mods.join("off.jar.disabled"), b"x")
+            .await
+            .unwrap();
+        tokio::fs::write(mods.join("notes.txt"), b"x")
+            .await
+            .unwrap();
+        tokio::fs::write(target.join("removed.jar"), b"old")
+            .await
+            .unwrap();
 
         sync_mods(dir.path(), "forge", "1.8.9").await.unwrap();
 
@@ -399,7 +432,9 @@ mod tests {
         assert!(target.join("dependencies").join("library.jar").exists());
 
         // Removing the mod from the instance removes Lunar's copy too.
-        tokio::fs::remove_file(mods.join("minimap.jar")).await.unwrap();
+        tokio::fs::remove_file(mods.join("minimap.jar"))
+            .await
+            .unwrap();
         sync_mods(dir.path(), "forge", "1.8.9").await.unwrap();
         assert!(!target.join("minimap.jar").exists());
         assert!(!target.join("dependencies").join("library.jar").exists());
@@ -408,7 +443,9 @@ mod tests {
     #[tokio::test]
     async fn unsafe_game_versions_never_touch_the_mods_folder() {
         let dir = tempfile::tempdir().unwrap();
-        tokio::fs::create_dir_all(dir.path().join("mods")).await.unwrap();
+        tokio::fs::create_dir_all(dir.path().join("mods"))
+            .await
+            .unwrap();
         sync_mods(dir.path(), "forge", "../escape").await.unwrap();
         assert!(!dir.path().join("escape").exists());
         assert!(!dir.path().join("mods").join("forge-../escape").exists());
@@ -419,7 +456,10 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let level3 = zip_bytes(&[("x", &b"x"[..])]);
         let level2 = zip_bytes(&[("META-INF/jars/c.jar", &level3[..])]);
-        let level1 = zip_bytes(&[("META-INF/jars/b.jar", &level2[..]), ("other/not-nested.jar", &level3[..])]);
+        let level1 = zip_bytes(&[
+            ("META-INF/jars/b.jar", &level2[..]),
+            ("other/not-nested.jar", &level3[..]),
+        ]);
         extract_nested_jars(level1, dir.path(), 0);
         assert!(dir.path().join("b.jar").exists());
         assert!(dir.path().join("c.jar").exists());
@@ -436,12 +476,25 @@ mod tests {
     async fn live_lunar_lists_versions_and_modules() {
         let versions = list_versions().await.expect("Lunar's version list");
         assert!(versions.iter().any(|v| v.recommended), "no default version");
-        assert!(versions.iter().any(|v| v.id == "1.8.9|forge" && v.loader == "forge"));
-        assert!(versions.iter().any(|v| v.id.ends_with("|fabric") && v.loader == "fabric"));
+        assert!(
+            versions
+                .iter()
+                .any(|v| v.id == "1.8.9|forge" && v.loader == "forge")
+        );
+        assert!(
+            versions
+                .iter()
+                .any(|v| v.id.ends_with("|fabric") && v.loader == "fabric")
+        );
         for v in &versions {
             let (gv, module) = split_id(&v.id);
             assert_eq!(gv, v.game_version);
-            assert!(super::super::safe_file_name(&gv) && super::super::safe_file_name(&module), "{}", v.id);
+            assert!(
+                super::super::safe_file_name(&gv)
+                    && super::super::safe_file_name(&module),
+                "{}",
+                v.id
+            );
         }
     }
 
@@ -456,16 +509,34 @@ mod tests {
             let manifest = launch_manifest(&gv, &module)
                 .await
                 .unwrap_or_else(|e| panic!("{gv} {module}: {e:#}"));
-            let artifacts = manifest["launchTypeData"]["artifacts"].as_array().unwrap();
+            let artifacts =
+                manifest["launchTypeData"]["artifacts"].as_array().unwrap();
             assert!(!artifacts.is_empty(), "{gv} {module}: no files");
             for a in artifacts {
                 let name = a["name"].as_str().unwrap_or_default();
-                assert!(safe_artifact_path(name), "{gv}: unsafe file name {name}");
-                assert!(a["url"].as_str().is_some_and(|u| u.starts_with("https://")), "{name}");
+                assert!(
+                    safe_artifact_path(name),
+                    "{gv}: unsafe file name {name}"
+                );
+                assert!(
+                    a["url"]
+                        .as_str()
+                        .is_some_and(|u| u.starts_with("https://")),
+                    "{name}"
+                );
             }
-            assert!(artifacts.iter().any(|a| a["type"] == "CLASS_PATH"), "{gv}: no class path");
-            assert!(manifest["launchTypeData"]["mainClass"].is_string() || gv == "1.8.9");
-            assert!(lunar_java_major(&manifest).is_some(), "{gv}: can't tell which Java");
+            assert!(
+                artifacts.iter().any(|a| a["type"] == "CLASS_PATH"),
+                "{gv}: no class path"
+            );
+            assert!(
+                manifest["launchTypeData"]["mainClass"].is_string()
+                    || gv == "1.8.9"
+            );
+            assert!(
+                lunar_java_major(&manifest).is_some(),
+                "{gv}: can't tell which Java"
+            );
             assert!(manifest["ui"]["sourceUrl"].is_string(), "{gv}: no menus");
         }
         // 1.8.9 keeps running on the Java Lunar's own launcher uses.
@@ -498,9 +569,7 @@ pub(super) async fn command(
 
     write_account(credentials).await?;
     let runs_mods = module == "fabric" || module == "forge";
-    if runs_mods
-        && let Err(e) = sync_mods(instance_dir, &module, &gv).await
-    {
+    if runs_mods && let Err(e) = sync_mods(instance_dir, &module, &gv).await {
         tracing::warn!("Couldn't hand the instance's mods to Lunar: {e:#}");
     }
 
@@ -569,7 +638,10 @@ pub(super) async fn command(
         // Without it they look next to Lunar's own files.
         cmd.arg(format!(
             "-Dichor.fabric.profileModPath={}",
-            instance_dir.join("mods").join(format!("{module}-{gv}")).display()
+            instance_dir
+                .join("mods")
+                .join(format!("{module}-{gv}"))
+                .display()
         ));
     }
     cmd.arg("-cp").arg(
@@ -847,15 +919,16 @@ async fn ensure_ui_assets(
     manifest: &Value,
     dir: &std::path::Path,
 ) -> crate::Result<()> {
-    sync_index(&manifest["ui"]["assets"], &dir.join("ui").join("assets"))
-        .await
+    sync_index(&manifest["ui"]["assets"], &dir.join("ui").join("assets")).await
 }
 
 /// Lunar's in-game resources: cosmetics, emotes, badges, sprays and the JIT
 /// index. The game reads them from `--texturesDir`; without them it plays
 /// fine but every cosmetic is invisible. Shared by every Lunar version.
 async fn ensure_textures(manifest: &Value) -> crate::Result<()> {
-    let dir = client_root(super::ClientKind::Lunar).await?.join("textures");
+    let dir = client_root(super::ClientKind::Lunar)
+        .await?
+        .join("textures");
     sync_index(&manifest["textures"], &dir).await
 }
 
@@ -908,17 +981,18 @@ async fn sync_index(spec: &Value, dest: &Path) -> crate::Result<()> {
         jobs.push((dest.join(fields[0]), hash.to_owned()));
     }
 
-    let failures = futures::stream::iter(jobs)
-        .map(|(path, hash)| {
-            let url = format!("{base}/{hash}");
-            async move {
-                super::download_checked(&url, &path, Some(&hash)).await
-            }
-        })
-        .buffer_unordered(16)
-        .filter(|r| std::future::ready(r.is_err()))
-        .count()
-        .await;
+    let failures =
+        futures::stream::iter(jobs)
+            .map(|(path, hash)| {
+                let url = format!("{base}/{hash}");
+                async move {
+                    super::download_checked(&url, &path, Some(&hash)).await
+                }
+            })
+            .buffer_unordered(16)
+            .filter(|r| std::future::ready(r.is_err()))
+            .count()
+            .await;
 
     if failures > 0 {
         // Leave the marker unwritten so the next launch retries the rest.

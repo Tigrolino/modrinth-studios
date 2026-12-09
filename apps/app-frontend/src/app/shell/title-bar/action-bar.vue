@@ -20,18 +20,18 @@
 		<div
 			class="flex border-solid border-surface-5 text-sm font-medium items-center gap-2 py-1.5 px-3 rounded-xl border"
 		>
-			<template v-if="selectedProcess">
+			<template v-if="selectedEntry">
 				<OnlineIndicatorIcon />
 				<div class="text-contrast flex items-center gap-2">
 					<router-link
-						v-tooltip="formatMessage(messages.viewInstance)"
-						:to="`/instance/${encodeURIComponent(selectedProcess.instance.id)}`"
-						class="hover:underline"
+						v-tooltip="selectedEntry.server ? 'View server' : formatMessage(messages.viewInstance)"
+						:to="selectedEntry.link"
+						class="max-w-[12rem] truncate hover:underline"
 					>
-						{{ selectedProcess.instance.name }}
+						{{ selectedEntry.name }}
 					</router-link>
 					<FloatingMenu
-						v-if="currentProcesses.length > 1"
+						v-if="entries.length > 1"
 						placement="bottom"
 						@open="showInstances = true"
 						@close="showInstances = false"
@@ -56,40 +56,48 @@
 						<template #popper>
 							<div class="flex w-[20rem] max-h-[24rem] flex-col gap-2 overflow-auto">
 								<div
-									v-for="process in currentProcesses"
-									:key="process.uuid"
+									v-for="entry in entries"
+									:key="entry.key"
 									class="flex w-full items-center gap-2 rounded-xl bg-surface-4 p-2 text-sm"
 								>
 									<button
 										v-tooltip.left="
-											process.uuid === selectedProcess.uuid
-												? formatMessage(messages.primaryInstance)
-												: formatMessage(messages.makePrimaryInstance)
+											entry.server
+												? entry.key === selectedEntry.key
+													? 'Shown in the top bar'
+													: 'Show in the top bar'
+												: entry.key === selectedEntry.key
+													? formatMessage(messages.primaryInstance)
+													: formatMessage(messages.makePrimaryInstance)
 										"
-										class="flex flex-grow items-center gap-2"
+										class="flex min-w-0 flex-grow items-center gap-2"
 										:class="{
-											'active:scale-95 transition-transform': process.uuid !== selectedProcess.uuid,
+											'active:scale-95 transition-transform': entry.key !== selectedEntry.key,
 										}"
-										:disabled="process.uuid === selectedProcess.uuid"
-										@click="selectProcess(process)"
+										:disabled="entry.key === selectedEntry.key"
+										@click="selectedKey = entry.key"
 									>
 										<OnlineIndicatorIcon />
-										<span class="mr-auto text-contrast flex items-center gap-2">
-											{{ process.instance.name }}
-											<StarIcon v-if="process.uuid === selectedProcess.uuid" class="text-orange" />
+										<span class="flex min-w-0 flex-1 items-center gap-2 text-contrast">
+											<span class="min-w-0 truncate text-left">{{ entry.name }}</span>
+											<StarIcon
+												v-if="entry.key === selectedEntry.key"
+												class="shrink-0 text-orange"
+											/>
+											<TypeTag class="ml-auto" :type="entry.server ? 'server' : 'instance'" />
 										</span>
 									</button>
 									<button
-										v-tooltip="formatMessage(messages.stopInstance)"
+										v-tooltip="entry.server ? 'Stop server' : formatMessage(messages.stopInstance)"
 										class="active:scale-95 flex"
-										@click.stop="stop(process)"
+										@click.stop="entry.stop()"
 									>
 										<StopCircleIcon class="text-red size-5" />
 									</button>
 									<button
-										v-tooltip="formatMessage(messages.viewLogs)"
+										v-tooltip="entry.server ? 'Open console' : formatMessage(messages.viewLogs)"
 										class="active:scale-95 flex"
-										@click.stop="goToTerminal(process.instance.id)"
+										@click.stop="router.push(entry.logs)"
 									>
 										<TerminalSquareIcon class="text-secondary size-5" />
 									</button>
@@ -99,16 +107,16 @@
 					</FloatingMenu>
 				</div>
 				<button
-					v-tooltip="formatMessage(messages.stopInstance)"
+					v-tooltip="selectedEntry.server ? 'Stop server' : formatMessage(messages.stopInstance)"
 					class="active:scale-95 flex"
-					@click="stop(selectedProcess)"
+					@click="selectedEntry.stop()"
 				>
 					<StopCircleIcon class="text-red size-5" />
 				</button>
 				<button
-					v-tooltip="formatMessage(messages.viewLogs)"
+					v-tooltip="selectedEntry.server ? 'Open console' : formatMessage(messages.viewLogs)"
 					class="active:scale-95 flex"
-					@click="goToTerminal()"
+					@click="router.push(selectedEntry.logs)"
 				>
 					<TerminalSquareIcon class="text-secondary size-5" />
 				</button>
@@ -147,12 +155,15 @@ import { useRouter } from 'vue-router'
 
 import AppUpdateButton from '@/components/ui/app-update-button/index.vue'
 import DownloadManager from '@/components/ui/download-manager/index.vue'
+import TypeTag from '@/components/ui/TypeTag.vue'
 import { useAppEvent } from '@/composables/use-app-event'
 import { get_many as getInstances } from '@/helpers/instance'
 import { get_all as getRunningProcesses, kill as killProcess } from '@/helpers/process'
 import type { LoadingBar } from '@/helpers/state'
 import { progress_bars_list } from '@/helpers/state'
 import type { GameInstance } from '@/helpers/types'
+// Modrinth Studios addition: servers on this PC show up here too
+import { useRunningLocalServers } from '@/platform/local/running'
 
 const { handleError } = injectNotificationManager()
 const popupNotificationManager = injectPopupNotificationManager()
@@ -179,11 +190,11 @@ const messages = defineMessages({
 	},
 	showMoreRunningInstances: {
 		id: 'app.action-bar.show-more-running-instances',
-		defaultMessage: 'Show more running instances',
+		defaultMessage: 'Show everything running',
 	},
 	hideMoreRunningInstances: {
 		id: 'app.action-bar.hide-more-running-instances',
-		defaultMessage: 'Hide more running instances',
+		defaultMessage: 'Hide everything running',
 	},
 	primaryInstance: {
 		id: 'app.action-bar.primary-instance',
@@ -247,7 +258,42 @@ function toggleDownloadNotifications(): void {
 }
 
 const currentProcesses = ref<RunningProcess[]>([])
-const selectedProcess = ref<RunningProcess | undefined>()
+const { servers: runningServers, stop: stopServer } = useRunningLocalServers()
+
+type RunningEntry = {
+	key: string
+	name: string
+	server: boolean
+	link: string
+	logs: string
+	stop: () => Promise<void>
+}
+
+const entries = computed<RunningEntry[]>(() => [
+	...currentProcesses.value.map((process) => {
+		const path = `/instance/${encodeURIComponent(process.instance.id)}`
+		return {
+			key: process.uuid,
+			name: process.instance.name,
+			server: false,
+			link: path,
+			logs: `${path}/logs`,
+			stop: () => stop(process),
+		}
+	}),
+	...runningServers.value.map((server) => ({
+		key: `server:${server.id}`,
+		name: server.name,
+		server: true,
+		link: server.link,
+		logs: server.link,
+		stop: () => stopServer(server.id).catch(handleError),
+	})),
+])
+const selectedKey = ref<string | undefined>()
+const selectedEntry = computed(
+	() => entries.value.find((entry) => entry.key === selectedKey.value) ?? entries.value[0],
+)
 
 const refresh = async () => {
 	const processes = ((await getRunningProcesses().catch((error) => {
@@ -272,9 +318,6 @@ const refresh = async () => {
 			}
 		})
 		.filter((process): process is RunningProcess => process !== null)
-	if (!selectedProcess.value || !currentProcesses.value.includes(selectedProcess.value)) {
-		selectedProcess.value = currentProcesses.value[0]
-	}
 }
 
 await refresh()
@@ -303,14 +346,6 @@ const stop = async (process: RunningProcess) => {
 		console.error(e)
 	}
 	await refresh()
-}
-
-function goToTerminal(instanceId?: string) {
-	const selectedInstanceId = instanceId ?? selectedProcess.value?.instance.id
-	if (!selectedInstanceId) {
-		return
-	}
-	router.push(`/instance/${encodeURIComponent(selectedInstanceId)}/logs`)
 }
 
 const currentLoadingBars = ref<LoadingBar[]>([])
@@ -499,10 +534,6 @@ useAppEvent('loading', async () => {
 
 function openDownloadToast() {
 	updateNotification(true)
-}
-
-function selectProcess(process: RunningProcess) {
-	selectedProcess.value = process
 }
 
 onBeforeUnmount(() => {

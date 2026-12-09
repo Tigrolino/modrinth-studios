@@ -472,7 +472,10 @@ fn libraries(version: &Value) -> Vec<Lib> {
     out.retain(|lib| {
         let ok = safe_relative(&lib.path);
         if !ok {
-            tracing::warn!("Skipping LabyMod library with an unsafe path: {}", lib.name);
+            tracing::warn!(
+                "Skipping LabyMod library with an unsafe path: {}",
+                lib.name
+            );
         }
         ok
     });
@@ -649,7 +652,11 @@ mod tests {
 
     #[test]
     fn rules_follow_mojangs_allow_and_disallow_logic() {
-        let other = if os_name() == "windows" { "osx" } else { "windows" };
+        let other = if os_name() == "windows" {
+            "osx"
+        } else {
+            "windows"
+        };
         assert!(rules_allow(&Value::Null));
         assert!(rules_allow(&json!([{ "action": "allow" }])));
         assert!(!rules_allow(&json!([])));
@@ -671,7 +678,9 @@ mod tests {
 
     #[test]
     fn maven_coordinates_become_repository_paths() {
-        let p = |s: &str| maven_path(s).map(|p| p.to_string_lossy().replace('\\', "/"));
+        let p = |s: &str| {
+            maven_path(s).map(|p| p.to_string_lossy().replace('\\', "/"))
+        };
         assert_eq!(
             p("net.labymod:labymod:4.2.0").as_deref(),
             Some("net/labymod/labymod/4.2.0/labymod-4.2.0.jar")
@@ -701,7 +710,15 @@ mod tests {
         ]});
         let libs = libraries(&version);
         let names: Vec<&str> = libs.iter().map(|l| l.name.as_str()).collect();
-        assert_eq!(names, ["a.b:art:1", "c.d:maven:2", "e.f:plain:3", "i.j:noname-url:1"]);
+        assert_eq!(
+            names,
+            [
+                "a.b:art:1",
+                "c.d:maven:2",
+                "e.f:plain:3",
+                "i.j:noname-url:1"
+            ]
+        );
         assert_eq!(libs[0].url.as_deref(), Some("https://x/art.jar"));
         assert_eq!(libs[0].sha1.as_deref(), Some("abc"));
         assert_eq!(
@@ -735,7 +752,10 @@ mod tests {
         let libs = libraries(&version);
         assert_eq!(libs.len(), 1);
         assert!(libs[0].native);
-        assert_eq!(libs[0].name, format!("org.lwjgl.lwjgl:lwjgl-platform:2.9.4:{key}"));
+        assert_eq!(
+            libs[0].name,
+            format!("org.lwjgl.lwjgl:lwjgl-platform:2.9.4:{key}")
+        );
     }
 
     #[test]
@@ -745,7 +765,8 @@ mod tests {
             { "name": "bad:two:1", "downloads": { "artifact": { "path": "/etc/evil.jar", "url": "https://x" } } },
             { "name": "good:lib:1", "downloads": { "artifact": { "path": "good/lib.jar", "url": "https://x" } } },
         ]});
-        let names: Vec<String> = libraries(&version).into_iter().map(|l| l.name).collect();
+        let names: Vec<String> =
+            libraries(&version).into_iter().map(|l| l.name).collect();
         assert_eq!(names, ["good:lib:1"]);
     }
 
@@ -760,7 +781,10 @@ mod tests {
               "value": ["--width", "${resolution_width}"] },
             { "rules": [os_rule("allow", "nonexistent")], "value": "-XstartOnFirstThread" },
         ]));
-        assert_eq!(args, ["--username", "${auth_player_name}", "-a", "-b", "-c"]);
+        assert_eq!(
+            args,
+            ["--username", "${auth_player_name}", "-a", "-b", "-c"]
+        );
         assert!(argument_list(&Value::Null).is_empty());
     }
 
@@ -768,7 +792,9 @@ mod tests {
     async fn version_files_inherit_from_mojangs_version() {
         let root = tempfile::tempdir().unwrap();
         // A cached Mojang version file, so no download happens.
-        tokio::fs::create_dir_all(root.path().join("mojang")).await.unwrap();
+        tokio::fs::create_dir_all(root.path().join("mojang"))
+            .await
+            .unwrap();
         tokio::fs::write(
             root.path().join("mojang").join("1.21.11.json"),
             serde_json::to_vec(&json!({
@@ -791,7 +817,9 @@ mod tests {
             "libraries": [{ "name": "org.lwjgl:lwjgl:3.3.3" }, { "name": "net.labymod:labymod:4" }],
             "arguments": { "jvm": ["-Dlaby"], "game": ["--laby"] }
         });
-        let merged = merge_with_parent(child, "1.21.11", root.path()).await.unwrap();
+        let merged = merge_with_parent(child, "1.21.11", root.path())
+            .await
+            .unwrap();
         assert_eq!(merged["mainClass"], "net.labymod.Main");
         assert_eq!(merged["assetIndex"]["id"], "28");
         assert!(merged.get("inheritsFrom").is_none());
@@ -802,13 +830,25 @@ mod tests {
             .map(|l| l["name"].as_str().unwrap())
             .collect();
         // LabyMod's newer LWJGL replaces Mojang's; other libraries are kept.
-        assert_eq!(names, ["org.lwjgl:lwjgl:3.3.3", "net.labymod:labymod:4", "com.mojang:brigadier:1.0"]);
+        assert_eq!(
+            names,
+            [
+                "org.lwjgl:lwjgl:3.3.3",
+                "net.labymod:labymod:4",
+                "com.mojang:brigadier:1.0"
+            ]
+        );
         assert_eq!(merged["arguments"]["jvm"], json!(["-Dvanilla", "-Dlaby"]));
         assert_eq!(merged["arguments"]["game"], json!(["--vanilla", "--laby"]));
 
         // Files without a parent are returned unchanged.
         let lone = json!({ "mainClass": "x" });
-        assert_eq!(merge_with_parent(lone.clone(), "1.21.11", root.path()).await.unwrap(), lone);
+        assert_eq!(
+            merge_with_parent(lone.clone(), "1.21.11", root.path())
+                .await
+                .unwrap(),
+            lone
+        );
     }
 
     // ---- live checks against LabyMod's servers: `cargo test -- --ignored` ----
@@ -820,9 +860,17 @@ mod tests {
         assert!(!versions.is_empty());
         assert!(versions.iter().any(|v| v.recommended));
         for v in &versions {
-            assert!(super::super::safe_file_name(&v.game_version), "{}", v.game_version);
+            assert!(
+                super::super::safe_file_name(&v.game_version),
+                "{}",
+                v.game_version
+            );
             let (channel, gv) = split_id(&v.id);
-            assert!(channel == "production" || channel == "snapshot", "{}", v.id);
+            assert!(
+                channel == "production" || channel == "snapshot",
+                "{}",
+                v.id
+            );
             assert_eq!(gv, v.game_version);
         }
     }
@@ -830,10 +878,14 @@ mod tests {
     #[tokio::test]
     #[ignore = "live: talks to LabyMod's servers"]
     async fn live_labymod_manifest_has_everything_prepare_needs() {
-        let manifest = get_json(&format!("{RELEASES}/manifest/production/latest.json"))
-            .await
-            .unwrap();
-        assert!(manifest["commitReference"].is_string(), "no build reference");
+        let manifest =
+            get_json(&format!("{RELEASES}/manifest/production/latest.json"))
+                .await
+                .unwrap();
+        assert!(
+            manifest["commitReference"].is_string(),
+            "no build reference"
+        );
         assert!(manifest["sha1"].is_string(), "no jar checksum");
         let entry = &manifest["minecraftVersions"][0];
         assert!(entry["version"].is_string());
@@ -841,9 +893,16 @@ mod tests {
             .as_str()
             .expect("no version file for the newest Minecraft version");
         let version = get_json(url).await.expect("LabyMod version file");
-        assert!(version["mainClass"].is_string() || version["inheritsFrom"].is_string());
+        assert!(
+            version["mainClass"].is_string()
+                || version["inheritsFrom"].is_string()
+        );
         let libs = libraries(&version);
-        assert_eq!(libs.len(), unchecked_libraries(&version).len(), "unsafe library paths");
+        assert_eq!(
+            libs.len(),
+            unchecked_libraries(&version).len(),
+            "unsafe library paths"
+        );
 
         let extra = get_json(&format!("{RELEASES}/libraries/production.json"))
             .await

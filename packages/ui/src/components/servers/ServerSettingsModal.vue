@@ -19,6 +19,7 @@ import {
 	serverSettingsTabDefinitions,
 	type ServerSettingsTabId,
 } from '#ui/layouts/shared/server-settings'
+import { injectExtraServerSettingsTabs } from '#ui/layouts/shared/server-settings/providers/extra-tabs'
 import { provideServerSettings } from '#ui/layouts/shared/server-settings/providers/server-settings'
 import {
 	injectModrinthClient,
@@ -26,12 +27,17 @@ import {
 	injectNotificationManager,
 } from '#ui/providers'
 import { commonMessages } from '#ui/utils/common-messages'
-import { isPterodactylServerId, pterodactylLoaders } from '#ui/utils/servers'
+import {
+	isLocalServerId,
+	isPterodactylServerId,
+	isSelfHostedServerId,
+	pterodactylLoaders,
+} from '#ui/utils/servers'
 
 type ShowOptions = {
 	serverId: string
 	tabIndex?: number
-	tabId?: ServerSettingsTabId
+	tabId?: ServerSettingsTabId | string
 }
 
 const props = defineProps<{
@@ -105,7 +111,9 @@ const isOwner = computed(() => currentUserId.value != null && currentUserId.valu
 const isAdmin = computed(() => currentUserRole.value === 'admin')
 const hideSupportFeatures = useHideSupportFeatures()
 
-const tabs = computed<TabbedModalTab[]>(() =>
+const extraTabs = injectExtraServerSettingsTabs()
+
+const baseTabs = computed<{ id: string; tab: TabbedModalTab }[]>(() =>
 	serverSettingsTabDefinitions.map((tab) => {
 		const ctx = {
 			serverId: currentServerId,
@@ -113,7 +121,8 @@ const tabs = computed<TabbedModalTab[]>(() =>
 			serverStatus: server.value?.status,
 			isOwner: isOwner.value,
 			isAdmin: isAdmin.value,
-			isPterodactyl: isPterodactylServerId(currentServerId),
+			isPterodactyl: isSelfHostedServerId(currentServerId),
+			isLocal: isLocalServerId(currentServerId),
 			noLoaderChoice:
 				isPterodactylServerId(currentServerId) && pterodactylLoaders(server.value).length === 0,
 			isShared: !!serverFull.value?.worlds.find((world) => world.id === worldId.value)?.content
@@ -128,23 +137,54 @@ const tabs = computed<TabbedModalTab[]>(() =>
 
 		if (tab.external) {
 			return {
-				name,
-				icon: tab.icon,
-				color: tab.color,
-				href: tab.href ? `https://modrinth.com${tab.href(ctx)}` : undefined,
-				shown,
+				id: tab.id,
+				tab: {
+					name,
+					icon: tab.icon,
+					color: tab.color,
+					href: tab.href ? `https://modrinth.com${tab.href(ctx)}` : undefined,
+					shown,
+				},
 			}
 		}
 
 		return {
-			name,
-			icon: tab.icon,
-			color: tab.color,
-			content: serverSettingsTabComponentMap[tab.id as keyof typeof serverSettingsTabComponentMap],
-			shown,
+			id: tab.id,
+			tab: {
+				name,
+				icon: tab.icon,
+				color: tab.color,
+				content:
+					serverSettingsTabComponentMap[tab.id as keyof typeof serverSettingsTabComponentMap],
+				shown,
+			},
 		}
 	}),
 )
+
+const tabEntries = computed(() => {
+	const entries = [...baseTabs.value]
+	for (const extra of extraTabs) {
+		const entry = {
+			id: extra.id,
+			tab: {
+				name: defineMessage({
+					id: `server.settings.tabs.${extra.id}`,
+					defaultMessage: extra.label,
+				}),
+				icon: extra.icon,
+				content: extra.content,
+				shown: extra.shown(currentServerId),
+			},
+		}
+		const at = extra.after ? entries.findIndex((e) => e.id === extra.after) : -1
+		if (at >= 0) entries.splice(at + 1, 0, entry)
+		else entries.push(entry)
+	}
+	return entries
+})
+
+const tabs = computed<TabbedModalTab[]>(() => tabEntries.value.map((entry) => entry.tab))
 
 watch(tabs, (currentTabs, previousTabs) => {
 	if (!modal.value) return
@@ -164,11 +204,11 @@ async function fetchViewer() {
 	currentUserRole.value = result.userRole
 }
 
-function resolveVisibleTabIndex(tabIndex?: number, tabId?: ServerSettingsTabId) {
+function resolveVisibleTabIndex(tabIndex?: number, tabId?: ServerSettingsTabId | string) {
 	const visibleTabs = tabs.value.filter((tab) => tab.shown !== false)
 	let requestedTab = tabIndex ?? 0
 	if (tabId) {
-		const defIndex = serverSettingsTabDefinitions.findIndex((d) => d.id === tabId)
+		const defIndex = tabEntries.value.findIndex((d) => d.id === tabId)
 		const visibleIndex = visibleTabs.findIndex((tab) => tabs.value.indexOf(tab) === defIndex)
 		if (visibleIndex >= 0) requestedTab = visibleIndex
 	}

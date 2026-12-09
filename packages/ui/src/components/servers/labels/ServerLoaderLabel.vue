@@ -46,7 +46,7 @@ import Separator from './Separator.vue'
 
 defineProps<{
 	noSeparator?: boolean
-	loader?: ServerLoader
+	loader?: ServerLoader | string
 	loaderVersion?: string
 	isLink?: boolean
 }>()

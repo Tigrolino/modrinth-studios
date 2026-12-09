@@ -536,9 +536,6 @@
   "app.hosting.update-required.download": {
     "message": "Ladda ner för att uppdatera"
   },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "Exalterad Modrinth-bot"
-  },
   "app.hosting.update-required.title": {
     "message": "Modrinth App-uppdatering krävs"
   },

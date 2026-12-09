@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { type Archon, type Labrinth, ModrinthApiError } from '@modrinth/api-client'
+import { CheckCircleIcon, TriangleAlertIcon } from '@modrinth/assets'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -27,7 +28,8 @@ import {
 } from '#ui/providers'
 import { commonMessages } from '#ui/utils/common-messages'
 import { resolveServerPlatform } from '#ui/utils/loaders'
-import { isPterodactylServerId } from '#ui/utils/servers'
+import { isSelfHostedServerId } from '#ui/utils/servers'
+import { SYLVITE_ICON_URL } from '#ui/utils/sylvite-icon'
 import { versionChangesGameVersion } from '#ui/utils/version-compatibility'
 
 import type { BrowseInstallPlan } from '../../../shared/browse-tab/composables/install-logic'
@@ -890,8 +892,9 @@ const currentLoader = computed(
 // so a Pterodactyl Pumpkin server only gets file uploads, not the browser.
 const isPumpkinServer = computed(
 	() =>
+		currentLoader.value === 'pumpkin' ||
 		(server.value as { studio_ptero?: { flavor?: string } } | undefined)?.studio_ptero?.flavor ===
-		'pumpkin',
+			'pumpkin',
 )
 
 function handleBrowseContent() {
@@ -933,7 +936,9 @@ function handleUploadFiles() {
 		if (!wid) return
 
 		try {
-			const fileRecognition = await Promise.all(files.map(isFileOnModrinth))
+			const fileRecognition = isPumpkinServer.value
+				? files.map(() => true)
+				: await Promise.all(files.map(isFileOnModrinth))
 			const unrecognizedFileSet = new Set(files.filter((_, index) => !fileRecognition[index]))
 			const confirmedFiles: File[] = []
 			for (const file of files) {
@@ -1062,25 +1067,46 @@ function addonToContentItem(addon: AddonWithUiState): ContentItem {
 		id: addonToggleKey(addon),
 		external: !addon.project_id,
 		source_kind: addon.from_modpack ? 'modrinth_modpack' : undefined,
+		// Modrinth Studios: Geyser and friends added by Sylvite for Bedrock players.
+		source:
+			(addon as { studio_added_by?: string }).studio_added_by === 'sylvite'
+				? {
+						label: 'Added by',
+						project: {
+							id: 'sylvite',
+							slug: 'sylvite',
+							title: 'Sylvite',
+							icon_url: SYLVITE_ICON_URL,
+						},
+						...((addon as { studio_added_for?: string }).studio_added_for === 'patchbukkit'
+							? {
+									tooltip: 'Added so Paper and Spigot plugins can try to run on Pumpkin',
+								}
+							: {
+									tooltip: 'Added for Bedrock players. Turn it off in Settings → Server',
+									link: { query: { openSettings: 'local-server' } },
+								}),
+					}
+				: undefined,
 		enabled: !addon.disabled && (serverEnabled || playerEnabled),
-		// Modrinth Studios: Pterodactyl servers have no player side (no shared instance).
-		enabledFor: isPterodactylServerId(serverId)
+		// Modrinth Studios: self-hosted servers have no player side (no shared instance).
+		enabledFor: isSelfHostedServerId(serverId)
 			? undefined
 			: {
-			server: serverEnabled,
-			player: playerEnabled,
-			locked: lockedSides.length > 0,
-			lockedTooltip: needsMigration
-				? formatMessage(serverPlayMigrationMessages.contentLocked)
-				: isPlayerOnlyContent(addon)
-					? formatMessage(
-							addon.kind === 'resourcepack' ? messages.resourcePackLock : messages.shaderLock,
-						)
-					: undefined,
-			disabledSides: lockedSides,
-			warningTooltip: warning?.tooltip,
-			warningKind: warning?.kind,
-		},
+					server: serverEnabled,
+					player: playerEnabled,
+					locked: lockedSides.length > 0,
+					lockedTooltip: needsMigration
+						? formatMessage(serverPlayMigrationMessages.contentLocked)
+						: isPlayerOnlyContent(addon)
+							? formatMessage(
+									addon.kind === 'resourcepack' ? messages.resourcePackLock : messages.shaderLock,
+								)
+							: undefined,
+					disabledSides: lockedSides,
+					warningTooltip: warning?.tooltip,
+					warningKind: warning?.kind,
+				},
 		embeddedIcon,
 		file_name: addon.filename,
 		date_added: addon.btime,
@@ -1404,6 +1430,7 @@ provideContentManager({
 				: undefined,
 			external: item.external ?? !hasModrinthProject,
 			enabled: item.enabled,
+			source: item.source,
 			enabledFor: item.enabledFor,
 			embeddedIcon: item.embeddedIcon,
 		}
@@ -1415,6 +1442,44 @@ provideContentManager({
 <template>
 	<ReadyTransition :pending="contentReadyPending">
 		<ContentPageLayout :bottom-padding="false">
+			<template v-if="isPumpkinServer" #notice>
+				<section
+					class="flex flex-col gap-4 rounded-2xl border border-solid border-surface-4 bg-surface-2 p-5"
+				>
+					<div class="flex flex-col gap-1">
+						<h2 class="m-0 text-lg font-semibold text-contrast">Plugins on Pumpkin</h2>
+						<p class="m-0 text-secondary">
+							Pumpkin is written from scratch in Rust, so it works differently from Paper. Upload
+							plugins here with Upload files.
+						</p>
+					</div>
+					<ul class="m-0 grid gap-3 p-0 md:grid-cols-2">
+						<li class="flex list-none flex-col gap-1.5 rounded-xl bg-surface-3 p-3">
+							<span class="flex items-center gap-2 font-semibold text-contrast">
+								<CheckCircleIcon class="size-5 shrink-0 text-green" />
+								Pumpkin plugins
+							</span>
+							<span class="text-sm text-secondary">
+								Made for Pumpkin, so they just work. They aren't on Modrinth yet, so get them from
+								their makers.
+							</span>
+						</li>
+						<li class="flex list-none flex-col gap-1.5 rounded-xl bg-surface-3 p-3">
+							<span class="flex items-center gap-2 font-semibold text-contrast">
+								<TriangleAlertIcon class="size-5 shrink-0 text-orange" />
+								Paper and Spigot plugins
+							</span>
+							<span class="text-sm text-secondary">
+								Sylvite adds PatchBukkit for you, an early add-on that tries to run them. Simple
+								ones may work, most probably won't.
+							</span>
+						</li>
+					</ul>
+					<p class="m-0 text-sm text-secondary">
+						Need lots of plugins? A Paper or Purpur server is the safer choice.
+					</p>
+				</section>
+			</template>
 			<template #modals>
 				<UnknownFileWarningModal
 					ref="unknownFileWarningModal"
@@ -1435,7 +1500,7 @@ provideContentManager({
 					:source-name="managedContent?.card.manager.name"
 					:source-icon-url="managedContent?.card.manager.iconUrl"
 					:header="formatMessage(messages.modpackContent)"
-					:enable-enabled-for="!isPterodactylServerId(serverId)"
+					:enable-enabled-for="!isSelfHostedServerId(serverId)"
 					show-environment-warnings
 					:action-disabled="contentActionDisabled"
 					:action-disabled-tooltip="contentActionBusyMessage ?? undefined"

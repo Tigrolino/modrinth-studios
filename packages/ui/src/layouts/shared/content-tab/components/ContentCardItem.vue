@@ -316,6 +316,7 @@ const installTooltip = computed(() => {
 								{{ source.label }}
 							</span>
 							<AutoLink
+								v-tooltip="source.tooltip"
 								:target="
 									typeof source.link === 'string' && source.link.startsWith('http')
 										? '_blank'

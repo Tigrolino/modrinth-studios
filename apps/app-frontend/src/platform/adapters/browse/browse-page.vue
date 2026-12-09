@@ -65,6 +65,13 @@ import {
 	instanceKeys,
 	instanceLinkedProjectQueryOptions,
 } from '@/pages/instance/query-options'
+// Modrinth Studios addition: picking a modpack for a new server on this PC
+import {
+	isLocalSetupBrowse,
+	LOCAL_SETUP_BROWSE,
+	LOCAL_SETUP_RESUME,
+	pickedModpack,
+} from '@/platform/local/setup-handoff'
 import { injectContentInstall } from '@/providers/content-install'
 import { injectServerInstall } from '@/providers/server-install'
 import { type BreadcrumbDefinition, injectBreadcrumbManager } from '@/shared/breadcrumbs'
@@ -540,8 +547,14 @@ const serverContextFilters = computed(() => {
 	return filters
 })
 
+const isLocalSetup = computed(() => isLocalSetupBrowse(route.query))
+
 const combinedProvidedFilters = computed(() =>
-	isServerContext.value ? serverContextFilters.value : instanceFilters.value,
+	isLocalSetup.value
+		? []
+		: isServerContext.value
+			? serverContextFilters.value
+			: instanceFilters.value,
 )
 
 const {
@@ -681,7 +694,7 @@ function resetInstanceContext() {
 	hiddenInstanceProjectIds.value = new Set()
 	hiddenInstanceProjectIdsInitialized.value = false
 	isServerInstance.value = false
-	browseBreadcrumb.reset()
+	syncBreadcrumbs()
 	void refreshInstalledProjectIds()
 }
 
@@ -735,6 +748,9 @@ watch(
 )
 
 const selectableProjectTypes = computed(() => {
+	if (isLocalSetup.value) {
+		return [{ label: formatMessage(messages.modpacksProjectType), href: LOCAL_SETUP_BROWSE }]
+	}
 	let dataPacks = false,
 		mods = false,
 		modpacks = false
@@ -843,6 +859,16 @@ const selectableProjectTypes = computed(() => {
 })
 
 const installContext = computed(() => {
+	if (isLocalSetup.value) {
+		return {
+			name: 'New server on this PC',
+			loader: '',
+			gameVersion: '',
+			backUrl: LOCAL_SETUP_RESUME,
+			backLabel: 'Back to setup',
+			heading: 'Pick a modpack for your server',
+		}
+	}
 	if (isServerContext.value && serverContextServerData.value) {
 		return {
 			name: serverContextServerData.value.name,
@@ -977,7 +1003,7 @@ async function chooseFilterMatchingInstallVersion(
 	const plan = await resolveInstallPlan({
 		project: {
 			project_id: project.project_id,
-			title: project.title,
+			title: project.name,
 			icon_url: project.icon_url,
 		},
 		contentType: projectTypeValue as BrowseInstallContentType,
@@ -997,6 +1023,27 @@ function getCardActions(
 ): CardAction[] {
 	if (currentProjectType === 'server') {
 		return getServerCardActions(result)
+	}
+	if (isLocalSetup.value) {
+		return [
+			{
+				key: 'use-for-server',
+				label: 'Use for server',
+				icon: ServerStackIcon,
+				color: 'brand',
+				type: 'outlined',
+				onClick: () => {
+					pickedModpack.value = {
+						project_id: result.project_id,
+						title: result.name,
+						description: result.summary,
+						icon_url: result.icon_url ?? null,
+						downloads: result.downloads,
+					}
+					router.push(LOCAL_SETUP_RESUME)
+				},
+			},
+		]
 	}
 
 	const projectResult = result as Labrinth.Search.v3.ResultSearchProject & {
@@ -1283,7 +1330,7 @@ const searchState = useBrowseSearch({
 	providedFilters: combinedProvidedFilters,
 	environmentOverride: serverEnvironmentOverride,
 	search,
-	persistentQueryParams: ['i', 'ai', 'shi', 'env', 'sid', 'wid', 'from'],
+	persistentQueryParams: ['i', 'ai', 'shi', 'env', 'sid', 'wid', 'from', 'localSetup'],
 	getExtraQueryParams: () => ({
 		sid: serverIdQuery.value || undefined,
 		wid: effectiveServerWorldId.value || undefined,

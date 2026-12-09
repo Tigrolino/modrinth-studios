@@ -49,6 +49,7 @@ import { useModrinthServersConsole } from '#ui/composables'
 import { useServerPermissions } from '#ui/composables/server-permissions'
 import { ConsolePageLayout, provideConsoleManager } from '#ui/layouts/shared/console'
 import { injectModrinthClient, injectModrinthServerContext } from '#ui/providers'
+import { isLocalServerId, isSelfHostedServerId } from '#ui/utils/servers'
 
 const props = withDefaults(
 	defineProps<{
@@ -150,7 +151,11 @@ provideConsoleManager({
 		canUsePowerActions.value ? undefined : permissionDeniedMessage.value,
 	),
 	shareDisabled: computed(() => !isConnected.value),
-	emptyStateType: 'server',
+	emptyStateType: isLocalServerId(serverId)
+		? 'local-server'
+		: isSelfHostedServerId(serverId)
+			? 'self-hosted-server'
+			: 'server',
 	crashAnalysis,
 	onDismissCrash: dismissCrash,
 })

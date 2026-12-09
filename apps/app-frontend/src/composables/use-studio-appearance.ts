@@ -101,6 +101,16 @@ export interface StudioAppearanceState {
 	showInstanceStorageUsage: boolean
 }
 
+/** The app's own accent color, used whenever the person hasn't picked one. */
+export const DEFAULT_ACCENT_COLOR = '#b89cff'
+/** Darker take on the default accent, so brand-colored text stays readable on light theme. */
+export const DEFAULT_ACCENT_COLOR_LIGHT = '#6a4ee0'
+
+/** The default accent for the theme that's currently active. */
+export function defaultAccentColor(): string {
+	return useTheme().active === 'light' ? DEFAULT_ACCENT_COLOR_LIGHT : DEFAULT_ACCENT_COLOR
+}
+
 const defaults: StudioAppearanceState = {
 	accentColor: null,
 	backgroundMode: 'default',
@@ -192,15 +202,15 @@ function pickContrastColor(hex: string): string {
 	return luminance > 0.45 ? '#000000' : '#ffffff'
 }
 
-// Deliberately NOT included here: --color-button-bg-selected. In the stock
+// Deliberately NOT overridden by applyAccentVars(): --color-button-bg-selected. In the stock
 // theme it's defined as `var(--color-brand-highlight)` (or `var(--color-brand)`
 // in the light theme) — a reference, not its own value — so it already picks
 // up our accent color for free via normal CSS cascading. Overriding it
 // directly to the flat accent color used to make it identical to the icon
 // color drawn on top of it, which is what turned "selected" icon buttons
 // into solid blobs with an invisible icon.
-// --color-button-text-selected and --studio-accent-safe-text are included
-// here for the same reason: stock dark theme's `--color-button-text-selected`
+// --color-button-text-selected and --studio-accent-safe-text get special
+// handling for the same reason: stock dark theme's `--color-button-text-selected`
 // is `var(--color-brand)` — colored text — sitting on `--color-brand-highlight`,
 // a translucent *tint* of that same color over an otherwise dark panel. That
 // reads fine for any normal accent (colored text against a dark panel is
@@ -213,15 +223,6 @@ function pickContrastColor(hex: string): string {
 // accent is dark enough that its own contrast color came out white — i.e.
 // only in the case that was actually broken — and leaves them alone
 // (removeProperty, falling back to stock `var(--color-brand)`) otherwise.
-const ACCENT_PROPERTIES = [
-	'--color-brand',
-	'--color-brand-highlight',
-	'--color-brand-shadow',
-	'--loading-bar-gradient',
-	'--color-accent-contrast',
-	'--color-button-text-selected',
-	'--studio-accent-safe-text',
-] as const
 
 // A lot of upstream UI (the home page's quick-play buttons, the "Beta" tag,
 // server ping indicators, update buttons, etc.) is styled with a literal
@@ -231,62 +232,57 @@ const ACCENT_PROPERTIES = [
 // "accent color shows but not everywhere" issue; overriding green too makes
 // the accent consistent everywhere, at the cost of also recoloring a few
 // things that are semantically "positive/success"/"update available" rather
-// than "brand". Kept as a separate list (instead of folded into
-// ACCENT_PROPERTIES) so `preserveUpdateGreen` can opt out of just this part.
+// than "brand". Kept as a separate list so `preserveUpdateGreen` can opt
+// out of just this part.
 const GREEN_ACCENT_PROPERTIES = ['--color-green', '--color-green-highlight'] as const
 
 function applyAccentVars() {
 	if (typeof document === 'undefined') return
 	const root = document.documentElement.style
 
-	if (state.accentColor) {
-		root.setProperty('--color-brand', state.accentColor)
-		root.setProperty('--color-brand-highlight', hexToRgba(state.accentColor, 0.25))
-		root.setProperty('--color-brand-shadow', hexToRgba(state.accentColor, 0.7))
-		root.setProperty(
-			'--loading-bar-gradient',
-			`linear-gradient(to right, ${state.accentColor} 0%, ${state.accentColor} 100%)`,
-		)
-		const contrastColor = pickContrastColor(state.accentColor)
-		root.setProperty('--color-accent-contrast', contrastColor)
-		// Only the "accent is dark, so white was picked" case is the one
-		// that's actually broken for these two (see the comment on
-		// ACCENT_PROPERTIES above) — leave them referencing the accent color
-		// directly otherwise, so a normal/bright accent keeps its own color
-		// as text here instead of always going flat white or black.
-		if (contrastColor === '#ffffff') {
-			root.setProperty('--color-button-text-selected', contrastColor)
-			root.setProperty('--studio-accent-safe-text', contrastColor)
-		} else {
-			root.removeProperty('--color-button-text-selected')
-			root.removeProperty('--studio-accent-safe-text')
-		}
-		if (state.preserveUpdateGreen) {
-			for (const prop of GREEN_ACCENT_PROPERTIES) root.removeProperty(prop)
-		} else {
-			root.setProperty('--color-green', state.accentColor)
-			root.setProperty('--color-green-highlight', hexToRgba(state.accentColor, 0.25))
-		}
-		// Bridge var for SplashScreen.vue only. The splash forces a `.dark`
-		// class on its own root (so it looks the same regardless of the
-		// user's light/dark theme setting), and variables.scss's `.dark`
-		// theme block redeclares --color-brand (back to plain green) on
-		// that same element. A CSS custom property declared directly on an
-		// element always wins over whatever was inherited from an ancestor
-		// (like the accent override set on <html> here), no matter how much
-		// more specific the ancestor's own rule was — so the splash was
-		// stuck on default green even with a custom accent set. This name
-		// isn't referenced anywhere in the `.dark`/`.light`/theme blocks, so
-		// it survives that reset; SplashScreen.vue reads it back with a
-		// `.splash-screen.dark { --color-brand: var(--studio-brand-override, ...) }`
-		// override of its own that's specific enough to beat the theme
-		// block's plain `.dark` selector.
-		root.setProperty('--studio-brand-override', state.accentColor)
+	const accent = state.accentColor ?? defaultAccentColor()
+	root.setProperty('--color-brand', accent)
+	root.setProperty('--color-brand-highlight', hexToRgba(accent, 0.25))
+	root.setProperty('--color-brand-shadow', hexToRgba(accent, 0.7))
+	root.setProperty(
+		'--loading-bar-gradient',
+		`linear-gradient(to right, ${accent} 0%, ${accent} 100%)`,
+	)
+	const contrastColor = pickContrastColor(accent)
+	root.setProperty('--color-accent-contrast', contrastColor)
+	// Only the "accent is dark, so white was picked" case is the one
+	// that's actually broken for these two (see the comment above
+	// pickContrastColor()) — leave them referencing the accent color
+	// directly otherwise, so a normal/bright accent keeps its own color
+	// as text here instead of always going flat white or black.
+	if (contrastColor === '#ffffff') {
+		root.setProperty('--color-button-text-selected', contrastColor)
+		root.setProperty('--studio-accent-safe-text', contrastColor)
 	} else {
-		for (const prop of ACCENT_PROPERTIES) root.removeProperty(prop)
-		for (const prop of GREEN_ACCENT_PROPERTIES) root.removeProperty(prop)
-		root.removeProperty('--studio-brand-override')
+		root.removeProperty('--color-button-text-selected')
+		root.removeProperty('--studio-accent-safe-text')
 	}
+	if (state.preserveUpdateGreen) {
+		for (const prop of GREEN_ACCENT_PROPERTIES) root.removeProperty(prop)
+	} else {
+		root.setProperty('--color-green', accent)
+		root.setProperty('--color-green-highlight', hexToRgba(accent, 0.25))
+	}
+	// Bridge var for SplashScreen.vue only. The splash forces a `.dark`
+	// class on its own root (so it looks the same regardless of the
+	// user's light/dark theme setting), and variables.scss's `.dark`
+	// theme block redeclares --color-brand (back to plain green) on
+	// that same element. A CSS custom property declared directly on an
+	// element always wins over whatever was inherited from an ancestor
+	// (like the accent override set on <html> here), no matter how much
+	// more specific the ancestor's own rule was — so the splash was
+	// stuck on default green even with a custom accent set. This name
+	// isn't referenced anywhere in the `.dark`/`.light`/theme blocks, so
+	// it survives that reset; SplashScreen.vue reads it back with a
+	// `.splash-screen.dark { --color-brand: var(--studio-brand-override, ...) }`
+	// override of its own that's specific enough to beat the theme
+	// block's plain `.dark` selector.
+	root.setProperty('--studio-brand-override', accent)
 }
 
 function applyBackgroundVars() {
@@ -615,9 +611,9 @@ export async function applyStudioWindowIcon() {
 // including one picked mid-session.
 const ACCENT_ICON_VIEWBOX_SIZE = 512
 const ACCENT_ICON_BACKGROUND_PATH =
-	'M139.8 116.8L146.4 110.2L152.5 104.1L158.3 98.3L163.8 93.0L168.9 88.0L173.8 83.3L178.5 79.1L182.9 75.1L187.1 71.5L191.2 68.2L195.2 65.2L199.0 62.5L202.8 60.1L206.6 57.9L210.3 56.0L214.0 54.3L219.1 52.4L224.2 50.7L229.3 49.3L234.6 48.1L239.9 47.2L245.2 46.5L250.6 46.1L256.0 46.0L261.3 46.1L266.7 46.5L272.0 47.2L277.3 48.1L282.6 49.3L287.7 50.7L292.9 52.4L297.9 54.3L301.6 56.0L305.4 57.9L309.1 60.1L312.9 62.5L316.7 65.2L320.7 68.2L324.8 71.5L329.0 75.1L333.4 79.1L338.1 83.3L343.0 88.0L348.1 93.0L353.6 98.3L359.4 104.1L365.6 110.2L372.1 116.8L395.1 139.8L401.7 146.4L407.8 152.5L413.6 158.3L419.0 163.8L423.9 168.9L428.6 173.8L432.8 178.5L436.8 182.9L440.4 187.1L443.7 191.2L446.7 195.2L449.4 199.0L451.8 202.8L454.0 206.6L455.9 210.3L457.6 214.0L459.5 219.1L461.2 224.2L462.7 229.3L463.8 234.6L464.8 239.9L465.4 245.2L465.8 250.6L465.9 256.0L465.8 261.3L465.4 266.7L464.8 272.0L463.8 277.3L462.7 282.6L461.2 287.7L459.5 292.9L457.6 297.9L455.9 301.6L454.0 305.4L451.8 309.1L449.4 312.9L446.7 316.7L443.7 320.7L440.4 324.8L436.8 329.0L432.8 333.4L428.6 338.1L423.9 343.0L419.0 348.1L413.6 353.6L407.8 359.4L401.7 365.6L395.1 372.1L372.1 395.1L365.6 401.7L359.4 407.8L353.6 413.6L348.1 419.0L343.0 423.9L338.1 428.6L333.4 432.8L329.0 436.8L324.8 440.4L320.7 443.7L316.7 446.7L312.9 449.4L309.1 451.8L305.4 454.0L301.6 455.9L297.9 457.6L292.9 459.5L287.7 461.2L282.6 462.7L277.3 463.8L272.0 464.8L266.7 465.4L261.3 465.8L256.0 465.9L250.6 465.8L245.2 465.4L239.9 464.8L234.6 463.8L229.3 462.7L224.2 461.2L219.1 459.5L214.0 457.6L210.3 455.9L206.6 454.0L202.8 451.8L199.0 449.4L195.2 446.7L191.2 443.7L187.1 440.4L182.9 436.8L178.5 432.8L173.8 428.6L168.9 423.9L163.8 419.0L158.3 413.6L152.5 407.8L146.4 401.7L139.8 395.1L116.8 372.1L110.2 365.6L104.1 359.4L98.3 353.6L93.0 348.1L88.0 343.0L83.3 338.1L79.1 333.4L75.1 329.0L71.5 324.8L68.2 320.7L65.2 316.7L62.5 312.9L60.1 309.1L57.9 305.4L56.0 301.6L54.3 297.9L52.4 292.9L50.7 287.7L49.3 282.6L48.1 277.3L47.2 272.0L46.5 266.7L46.1 261.3L46.0 256.0L46.1 250.6L46.5 245.2L47.2 239.9L48.1 234.6L49.3 229.3L50.7 224.2L52.4 219.1L54.3 214.0L56.0 210.3L57.9 206.6L60.1 202.8L62.5 199.0L65.2 195.2L68.2 191.2L71.5 187.1L75.1 182.9L79.1 178.5L83.3 173.8L88.0 168.9L93.0 163.8L98.3 158.3L104.1 152.5L110.2 146.4L116.8 139.8Z'
+	'M132 32H380A100 100 0 0 1 480 132V380A100 100 0 0 1 380 480H132A100 100 0 0 1 32 380V132A100 100 0 0 1 132 32Z'
 const ACCENT_ICON_MARK_PATH =
-	'M130.4 151.3L129.3 152.3L122.8 158.9L116.7 165.0L111.0 170.8L105.7 176.2L100.8 181.2L96.3 186.0L92.2 190.4L88.5 194.6L85.2 198.5L82.2 202.2L79.6 205.7L77.2 208.9L75.2 212.1L73.5 215.1L72.0 218.0L70.7 220.8L69.1 225.0L67.7 229.3L66.5 233.7L65.5 238.1L64.7 242.5L64.2 247.0L63.8 251.5L63.7 256.0L63.8 260.5L64.2 264.9L64.7 269.4L65.5 273.9L66.5 278.3L67.7 282.6L69.1 286.9L70.7 291.1L72.0 293.9L73.5 296.8L75.2 299.8L77.2 303.0L79.6 306.3L82.2 309.7L85.2 313.4L88.5 317.3L92.2 321.5L96.3 326.0L100.8 330.7L105.7 335.7L111.0 341.1L116.7 346.9L122.8 353.0L129.3 359.6L152.3 382.6L158.9 389.1L165.0 395.2L170.8 400.9L176.2 406.2L181.2 411.1L186.0 415.6L190.4 419.7L194.6 423.4L198.5 426.7L202.2 429.7L205.7 432.4L208.9 434.7L212.1 436.7L215.1 438.4L218.0 439.9L220.8 441.2L225.0 442.8L229.3 444.2L233.7 445.4L238.1 446.4L242.5 447.2L247.0 447.7L251.5 448.1L256.0 448.2L260.5 448.1L264.9 447.7L269.4 447.2L273.9 446.4L278.3 445.4L282.6 444.2L286.9 442.8L291.1 441.2L293.9 439.9L296.8 438.4L299.8 436.7L303.0 434.7L306.3 432.4L309.7 429.7L313.4 426.7L317.3 423.4L321.5 419.7L326.0 415.6L330.7 411.1L335.7 406.2L341.1 400.9L346.9 395.2L353.0 389.1L359.6 382.6L360.6 381.5L339.7 360.6L338.6 361.6L332.1 368.2L326.0 374.3L320.3 379.9L315.1 385.0L310.2 389.7L305.7 394.0L301.6 397.7L297.9 401.1L294.5 404.0L291.5 406.4L288.8 408.5L286.4 410.1L284.4 411.4L282.6 412.5L281.1 413.2L279.8 413.8L276.9 414.9L274.0 415.9L271.1 416.7L268.1 417.4L265.1 417.9L262.0 418.3L259.0 418.5L256.0 418.6L252.9 418.5L249.9 418.3L246.8 417.9L243.8 417.4L240.9 416.7L237.9 415.9L235.0 414.9L232.1 413.8L230.8 413.2L229.3 412.5L227.5 411.4L225.5 410.1L223.1 408.5L220.4 406.4L217.4 404.0L214.0 401.1L210.3 397.7L206.2 394.0L201.7 389.7L196.8 385.0L191.6 379.9L185.9 374.3L179.8 368.2L173.3 361.7L150.3 338.6L143.7 332.1L137.7 326.0L132.0 320.3L126.9 315.1L122.2 310.2L118.0 305.7L114.2 301.6L110.8 297.9L107.9 294.5L105.5 291.5L103.4 288.8L101.8 286.4L100.5 284.4L99.5 282.6L98.7 281.1L98.1 279.8L97.0 276.9L96.0 274.0L95.2 271.1L94.5 268.1L94.0 265.1L93.6 262.0L93.4 259.0L93.3 256.0L93.4 252.9L93.6 249.9L94.0 246.8L94.5 243.8L95.2 240.9L96.0 237.9L97.0 235.0L98.1 232.1L98.7 230.8L99.5 229.3L100.5 227.5L101.8 225.5L103.4 223.1L105.5 220.4L107.9 217.4L110.8 214.0L114.2 210.3L118.0 206.2L122.2 201.7L126.9 196.8L132.0 191.6L137.7 185.9L143.7 179.8L150.3 173.3L151.3 172.2ZM151.3 130.4L152.3 129.3L158.9 122.8L165.0 116.7L170.8 111.0L176.2 105.7L181.2 100.8L186.0 96.3L190.4 92.2L194.6 88.5L198.5 85.2L202.2 82.2L205.7 79.6L208.9 77.2L212.1 75.2L215.1 73.5L218.0 72.0L220.8 70.7L225.0 69.1L229.3 67.7L233.7 66.5L238.1 65.5L242.5 64.7L247.0 64.2L251.5 63.8L256.0 63.7L260.5 63.8L264.9 64.2L269.4 64.7L273.9 65.5L278.3 66.5L282.6 67.7L286.9 69.1L291.1 70.7L293.9 72.0L296.8 73.5L299.8 75.2L303.0 77.2L306.3 79.6L309.7 82.2L313.4 85.2L317.3 88.5L321.5 92.2L326.0 96.3L330.7 100.8L335.7 105.7L341.1 111.0L346.9 116.7L353.0 122.8L359.6 129.3L382.6 152.3L389.1 158.9L395.2 165.0L400.9 170.8L406.2 176.2L411.1 181.2L415.6 186.0L419.7 190.4L423.4 194.6L426.7 198.5L429.7 202.2L432.4 205.7L434.7 208.9L436.7 212.1L438.4 215.1L439.9 218.0L441.2 220.8L442.8 225.0L444.2 229.3L445.4 233.7L446.4 238.1L447.2 242.5L447.7 247.0L448.1 251.5L448.2 256.0L448.1 260.5L447.7 264.9L447.2 269.4L446.4 273.9L445.4 278.3L444.2 282.6L442.8 286.9L441.2 291.1L439.9 293.9L438.4 296.8L436.7 299.8L434.7 303.0L432.4 306.3L429.7 309.7L426.7 313.4L423.4 317.3L419.7 321.5L415.6 326.0L411.1 330.7L406.2 335.7L400.9 341.1L395.2 346.9L389.1 353.0L382.6 359.6L381.5 360.6L360.6 339.7L361.6 338.6L368.2 332.1L374.3 326.0L379.9 320.3L385.0 315.1L389.7 310.2L394.0 305.7L397.7 301.6L401.1 297.9L404.0 294.5L406.4 291.5L408.5 288.8L410.1 286.4L411.4 284.4L412.5 282.6L413.2 281.1L413.8 279.8L414.9 276.9L415.9 274.0L416.7 271.1L417.4 268.1L417.9 265.1L418.3 262.0L418.5 259.0L418.6 256.0L418.5 252.9L418.3 249.9L417.9 246.8L417.4 243.8L416.7 240.9L415.9 237.9L414.9 235.0L413.8 232.1L413.2 230.8L412.5 229.3L411.4 227.5L410.1 225.5L408.5 223.1L406.4 220.4L404.0 217.4L401.1 214.0L397.7 210.3L394.0 206.2L389.7 201.7L385.0 196.8L379.9 191.6L374.3 185.9L368.2 179.8L361.7 173.3L338.6 150.3L332.1 143.7L326.0 137.7L320.3 132.0L315.1 126.9L310.2 122.2L305.7 118.0L301.6 114.2L297.9 110.8L294.5 107.9L291.5 105.5L288.8 103.4L286.4 101.8L284.4 100.5L282.6 99.5L281.1 98.7L279.8 98.1L276.9 97.0L274.0 96.0L271.1 95.2L268.1 94.5L265.1 94.0L262.0 93.6L259.0 93.4L256.0 93.3L252.9 93.4L249.9 93.6L246.8 94.0L243.8 94.5L240.9 95.2L237.9 96.0L235.0 97.0L232.1 98.1L230.8 98.7L229.3 99.5L227.5 100.5L225.5 101.8L223.1 103.4L220.4 105.5L217.4 107.9L214.0 110.8L210.3 114.2L206.2 118.0L201.7 122.2L196.8 126.9L191.6 132.0L185.9 137.7L179.8 143.7L173.3 150.3L172.2 151.3ZM172.2 193.2L171.2 194.2L164.7 200.7L158.7 206.8L153.1 212.3L148.1 217.5L143.6 222.1L139.6 226.4L136.1 230.1L133.1 233.5L130.7 236.3L128.8 238.7L127.3 240.6L126.3 242.0L125.7 243.0L125.4 243.5L125.4 243.6L125.5 243.4L124.8 245.0L124.3 246.5L123.9 248.0L123.6 249.6L123.3 251.2L123.1 252.8L123.0 254.4L122.9 256.0L123.0 257.6L123.1 259.1L123.3 260.7L123.6 262.3L123.9 263.9L124.3 265.4L124.8 266.9L125.5 268.5L125.4 268.3L125.4 268.4L125.7 268.9L126.3 269.9L127.3 271.3L128.8 273.2L130.7 275.6L133.1 278.4L136.1 281.8L139.6 285.5L143.6 289.8L148.1 294.4L153.1 299.6L158.7 305.1L164.7 311.2L171.2 317.7L194.2 340.7L200.7 347.2L206.8 353.3L212.3 358.8L217.5 363.8L222.1 368.3L226.4 372.3L230.1 375.8L233.5 378.8L236.3 381.2L238.7 383.1L240.6 384.6L242.0 385.6L243.0 386.2L243.5 386.5L243.6 386.6L243.4 386.4L245.0 387.1L246.5 387.6L248.0 388.0L249.6 388.4L251.2 388.6L252.8 388.8L254.4 388.9L256.0 389.0L257.6 388.9L259.1 388.8L260.7 388.6L262.3 388.4L263.9 388.0L265.4 387.6L266.9 387.1L268.5 386.4L268.3 386.6L268.4 386.5L268.9 386.2L269.9 385.6L271.3 384.6L273.2 383.1L275.6 381.2L278.4 378.8L281.8 375.8L285.5 372.3L289.8 368.3L294.4 363.8L299.6 358.8L305.1 353.3L311.2 347.2L317.7 340.7L318.7 339.7L297.8 318.7L296.8 319.8L290.3 326.3L284.3 332.3L278.8 337.7L273.8 342.6L269.3 346.9L265.3 350.7L261.9 353.9L259.0 356.5L256.7 358.4L254.9 359.8L253.8 360.7L253.3 361.0L253.5 360.9L254.2 360.5L255.5 359.9L257.3 359.1L257.0 359.2L256.8 359.3L256.7 359.3L256.5 359.3L256.4 359.3L256.2 359.4L256.1 359.4L256.0 359.4L255.8 359.4L255.7 359.4L255.5 359.3L255.4 359.3L255.2 359.3L255.1 359.3L255.0 359.2L254.6 359.1L256.4 359.9L257.7 360.5L258.4 360.9L258.6 361.0L258.1 360.7L257.0 359.8L255.3 358.4L252.9 356.5L250.0 353.9L246.6 350.7L242.6 346.9L238.1 342.6L233.1 337.7L227.6 332.3L221.6 326.3L215.1 319.8L192.1 296.8L185.6 290.3L179.7 284.3L174.2 278.8L169.3 273.8L165.0 269.3L161.2 265.3L158.0 261.9L155.5 259.0L153.5 256.7L152.1 254.9L151.2 253.8L150.9 253.3L151.0 253.5L151.4 254.2L152.0 255.5L152.8 257.3L152.7 257.0L152.7 256.8L152.6 256.7L152.6 256.5L152.6 256.4L152.5 256.2L152.5 256.1L152.5 256.0L152.5 255.8L152.5 255.7L152.6 255.5L152.6 255.4L152.6 255.2L152.7 255.1L152.7 255.0L152.8 254.6L152.0 256.4L151.4 257.7L151.0 258.4L150.9 258.6L151.2 258.1L152.1 257.0L153.5 255.3L155.5 252.9L158.0 250.0L161.2 246.6L165.0 242.6L169.3 238.1L174.2 233.1L179.7 227.6L185.6 221.6L192.1 215.1L193.2 214.1ZM193.2 172.2L194.2 171.2L200.7 164.7L206.8 158.7L212.3 153.1L217.5 148.1L222.1 143.6L226.4 139.6L230.1 136.1L233.5 133.1L236.3 130.7L238.7 128.8L240.6 127.3L242.0 126.3L243.0 125.7L243.5 125.4L243.6 125.4L243.4 125.5L245.0 124.8L246.5 124.3L248.0 123.9L249.6 123.6L251.2 123.3L252.8 123.1L254.4 123.0L256.0 122.9L257.6 123.0L259.1 123.1L260.7 123.3L262.3 123.6L263.9 123.9L265.4 124.3L266.9 124.8L268.5 125.5L268.3 125.4L268.4 125.4L268.9 125.7L269.9 126.3L271.3 127.3L273.2 128.8L275.6 130.7L278.4 133.1L281.8 136.1L285.5 139.6L289.8 143.6L294.4 148.1L299.6 153.1L305.1 158.7L311.2 164.7L317.7 171.2L340.7 194.2L347.2 200.7L353.3 206.8L358.8 212.3L363.8 217.5L368.3 222.1L372.3 226.4L375.8 230.1L378.8 233.5L381.2 236.3L383.1 238.7L384.6 240.6L385.6 242.0L386.2 243.0L386.5 243.5L386.6 243.6L386.4 243.4L387.1 245.0L387.6 246.5L388.0 248.0L388.4 249.6L388.6 251.2L388.8 252.8L388.9 254.4L389.0 256.0L388.9 257.6L388.8 259.1L388.6 260.7L388.4 262.3L388.0 263.9L387.6 265.4L387.1 266.9L386.4 268.5L386.6 268.3L386.5 268.4L386.2 268.9L385.6 269.9L384.6 271.3L383.1 273.2L381.2 275.6L378.8 278.4L375.8 281.8L372.3 285.5L368.3 289.8L363.8 294.4L358.8 299.6L353.3 305.1L347.2 311.2L340.7 317.7L339.7 318.7L318.7 297.8L319.8 296.8L326.3 290.3L332.3 284.3L337.7 278.8L342.6 273.8L346.9 269.3L350.7 265.3L353.9 261.9L356.5 259.0L358.4 256.7L359.8 254.9L360.7 253.8L361.0 253.3L360.9 253.5L360.5 254.2L359.9 255.5L359.1 257.3L359.2 257.0L359.3 256.8L359.3 256.7L359.3 256.5L359.3 256.4L359.4 256.2L359.4 256.1L359.4 256.0L359.4 255.8L359.4 255.7L359.3 255.5L359.3 255.4L359.3 255.2L359.3 255.1L359.2 255.0L359.1 254.6L359.9 256.4L360.5 257.7L360.9 258.4L361.0 258.6L360.7 258.1L359.8 257.0L358.4 255.3L356.5 252.9L353.9 250.0L350.7 246.6L346.9 242.6L342.6 238.1L337.7 233.1L332.3 227.6L326.3 221.6L319.8 215.1L296.8 192.1L290.3 185.6L284.3 179.7L278.8 174.2L273.8 169.3L269.3 165.0L265.3 161.2L261.9 158.0L259.0 155.5L256.7 153.5L254.9 152.1L253.8 151.2L253.3 150.9L253.5 151.0L254.2 151.4L255.5 152.0L257.3 152.8L257.0 152.7L256.8 152.7L256.7 152.6L256.5 152.6L256.4 152.6L256.2 152.5L256.1 152.5L256.0 152.5L255.8 152.5L255.7 152.5L255.5 152.6L255.4 152.6L255.2 152.6L255.1 152.7L255.0 152.7L254.6 152.8L256.4 152.0L257.7 151.4L258.4 151.0L258.6 150.9L258.1 151.2L257.0 152.1L255.3 153.5L252.9 155.5L250.0 158.0L246.6 161.2L242.6 165.0L238.1 169.3L233.1 174.2L227.6 179.7L221.6 185.6L215.1 192.1L214.1 193.2ZM151.3 339.7L172.2 318.7L193.2 339.7L172.2 360.6ZM193.2 297.8L214.1 276.9L235.0 297.8L214.1 318.7ZM318.7 172.2L339.7 151.3L360.6 172.2L339.7 193.2ZM208.9 240.3L208.9 240.3L229.8 261.2L219.3 271.7L208.9 261.2ZM214.1 276.9L235.0 256.0L256.0 276.9L235.0 297.8ZM240.3 292.6L250.7 282.1L271.6 303.1L261.2 313.5L271.6 303.1L250.7 303.1ZM208.9 240.3L229.8 219.3L250.7 240.3L229.8 261.2ZM235.0 256.0L245.5 245.5L266.4 266.4L256.0 276.9ZM250.7 282.1L271.6 261.2L292.6 282.1L271.6 303.1ZM229.8 219.3L240.2 208.9L261.2 208.9L271.6 219.3L250.7 240.3ZM271.6 261.2L292.6 240.3L303.0 250.7L303.0 271.7L292.6 282.1Z'
+	'M384.3 249.2L320.9 413.1L319.7 414.9L318.9 415.5L317.8 416.1L316.0 416.5L226.3 419.8L225.1 419.8L223.9 419.4L184.2 402.2L183.3 401.5L182.3 399.9L128.0 275.9L127.7 274.8L127.6 273.6L127.7 272.4L128.1 271.3L152.5 221.5L153.8 219.8L154.7 219.1L156.8 218.4L157.9 218.4L159.9 218.9L196.6 237.6L195.2 165.6L209.8 120.3L210.8 118.5L212.4 117.2L256.7 92.8L257.7 92.4L258.9 92.2L260.0 92.2L261.2 92.5L262.2 93.0L263.1 93.7L313.0 141.3L314.1 142.9L314.5 143.9L314.7 145.8L309.8 202.7L312.1 199.8L313.8 198.8L314.8 198.5L355.7 190.8L357.8 190.8L359.8 191.6L360.6 192.3L361.8 194.1L384.0 246.1L384.4 248.0ZM139.2 273.8L189.5 388.8L198.8 381.3L165.5 263.2L156.6 238.2ZM176.1 260.0L209.1 377.2L238.2 373.1L211.3 257.5L167.3 235.1ZM295.7 241.9L252.0 374.0L284.7 383.2L331.0 260.8ZM342.1 262.9L294.7 388.0L313.3 402.1L369.9 256.1ZM318.9 209.0L300.9 232.1L338.7 252.3L371.2 244.4L353.4 202.5ZM287.6 231.3L297.3 218.8L302.6 157.1L261.4 188.0L252.9 336.2L287.3 232.1ZM220.5 250.4L221.1 251.4L221.5 252.5L241.6 339.0L250.2 189.0L206.3 174.1L207.8 243.3L218.7 248.9L219.7 249.5ZM253.4 107.3L219.6 125.8L207.6 162.8L250.8 177.5ZM264.4 110.2L262.0 173.8L300.6 144.8ZM207.4 388.6L198.0 396.2L227.1 408.7L300.1 406.0L285.6 395.0L244.5 383.4Z'
 // Close to the dark theme's --surface-1, not read from CSS: this needs a
 // fixed, resolved color at generation time, not a variable the OS-level
 // taskbar icon can't see.
@@ -734,12 +730,11 @@ async function buildResizedIconSet(
 	return rendered.filter((entry): entry is { size: number; bytes: Uint8Array } => entry !== null)
 }
 
-// Matches the dark theme's --color-green-500 (packages/assets/styles/
-// variables.scss) — the stock ring color before any accent is applied.
-// Resolved here as a fixed hex rather than read from CSS for the same
-// reason as ACCENT_ICON_BG_COLOR above: this needs a concrete color at
-// generation time, not a variable the OS-level taskbar icon can't see.
-const DEFAULT_ICON_COLOR = '#1bd96a'
+// The color the shipped app icon is drawn in. A fixed hex rather than read
+// from CSS for the same reason as ACCENT_ICON_BG_COLOR above: this needs a
+// concrete color at generation time, not a variable the OS-level taskbar
+// icon can't see.
+const DEFAULT_ICON_COLOR = DEFAULT_ACCENT_COLOR
 
 // Tracks whether this running session has ever actually overridden the
 // window icon away from the exe's true built-in one. Only matters for the
@@ -753,7 +748,7 @@ let hasAppliedGeneratedIcon = false
  * person hasn't picked a fully custom icon of their own (that always wins,
  * see applyStudioWindowIcon() above), and `tintDefaultIconWithAccent` is on
  * (Settings surfaces this toggle only once the other two conditions are
- * already true; it defaults to on) — or back to the stock green if any of
+ * already true; it defaults to on) — or back to the stock purple if any of
  * those stop being true *after* a tinted icon was already applied this
  * session, so turning the toggle off (or resetting the accent) visibly
  * reverts it immediately instead of leaving the last color stuck until a

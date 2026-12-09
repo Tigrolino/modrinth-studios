@@ -14,6 +14,9 @@ import {
 	saveExternal,
 	selectExternal,
 } from '@/platform/app-lib/files/commands'
+// Modrinth Studios addition: servers on this PC copy straight from their folder
+import { saveLocalServerFile } from '@/platform/local/bridge'
+import { engineId, findLocalServerId } from '@/platform/local/ids'
 // Modrinth Studios addition: Pterodactyl download "tokens" are signed Wings URLs
 import { resolvePteroDownloadUrl } from '@/platform/pterodactyl/ids'
 
@@ -71,10 +74,10 @@ export function createFileDownload(
 				if (cancelled) throw new Error('Download cancelled')
 				try {
 					savedFilename = await saveExternal(
-					saveId,
-					{ url: resolvePteroDownloadUrl(url), headers },
-					onProgress,
-				)
+						saveId,
+						{ url: resolvePteroDownloadUrl(url), headers },
+						onProgress,
+					)
 				} catch (error) {
 					const nativeError = error as ExternalFileError
 					throw new ModrinthApiError(nativeError.message ?? String(error), {
@@ -84,9 +87,22 @@ export function createFileDownload(
 			}
 			const sink: DownloadSink = (url, options) => saveUrl(url, options.headers)
 
+			const saveLocal = async (target: { backupId: string } | { path: string }) => {
+				const serverId = 'nodeUrlHost' in file ? findLocalServerId(file.nodeUrlHost) : null
+				if (!serverId) return false
+				try {
+					savedFilename = await saveLocalServerFile(saveId, engineId(serverId), target)
+				} catch (error) {
+					const nativeError = error as ExternalFileError
+					throw new Error(nativeError.message ?? String(error))
+				}
+				return true
+			}
+
 			try {
 				switch (file.type) {
 					case 'server-file': {
+						if (await saveLocal({ path: file.path })) break
 						const { token } = await client.kyros.files_v1.authorizeFileDownload(
 							file.nodeUrlHost,
 							file.worldId,
@@ -122,6 +138,7 @@ export function createFileDownload(
 						break
 					}
 					case 'server-backup': {
+						if (await saveLocal({ backupId: file.backupId })) break
 						const { token } = await client.kyros.backups_v1.authorizeDownload(
 							file.nodeUrlHost,
 							file.worldId,

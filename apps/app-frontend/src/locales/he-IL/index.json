@@ -530,9 +530,6 @@
   "app.hosting.update-required.download": {
     "message": "הורד על מנת לעדכן"
   },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "רובוט Modrinth מתרגש"
-  },
   "app.hosting.update-required.title": {
     "message": "אפליקציית ה- Modrinth דורשת עדכון"
   },

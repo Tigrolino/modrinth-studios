@@ -31,6 +31,8 @@ pub mod cache;
 pub mod discord_rpc;
 pub mod files;
 pub mod friends;
+// Modrinth Studios addition, see apps/app/src/api/local_servers.rs
+pub mod local_servers;
 // Modrinth Studios additions, see apps/app/src/api/replays.rs and studio.rs
 pub mod playtime_correction;
 pub mod pterodactyl;

@@ -597,8 +597,8 @@ fn asset_target(
         Some(rel) => (instance_dir, rel, true),
         None => (assets_dir, name, false),
     };
-    let safe = !rel.is_empty()
-        && rel.split(['/', '\\']).all(super::safe_file_name);
+    let safe =
+        !rel.is_empty() && rel.split(['/', '\\']).all(super::safe_file_name);
     safe.then(|| (root.join(rel), is_override))
 }
 
@@ -1021,20 +1021,27 @@ mod tests {
             resolve_assets(&config, "top", &mut HashSet::new()),
             ["shared", "left", "right"]
         );
-        let cyclic = json!({"packs": {"a": {"inheritsFrom": ["a"], "assets": ["x"]}}});
+        let cyclic =
+            json!({"packs": {"a": {"inheritsFrom": ["a"], "assets": ["x"]}}});
         assert_eq!(resolve_assets(&cyclic, "a", &mut HashSet::new()), ["x"]);
     }
 
     #[test]
     fn version_ids_split_into_pack_and_game_version() {
-        assert_eq!(split_id("norisk-bughunter|1.21.10"), ("norisk-bughunter".into(), "1.21.10".into()));
+        assert_eq!(
+            split_id("norisk-bughunter|1.21.10"),
+            ("norisk-bughunter".into(), "1.21.10".into())
+        );
         assert_eq!(split_id("1.21.4"), ("norisk-prod".into(), "1.21.4".into()));
     }
 
     #[test]
     fn fields_are_read_under_either_spelling() {
         let v = json!({"gameVersion": "1.21.10", "pack": "p"});
-        assert_eq!(str_field(&v, &["game_version", "gameVersion"]), Some("1.21.10"));
+        assert_eq!(
+            str_field(&v, &["game_version", "gameVersion"]),
+            Some("1.21.10")
+        );
         assert_eq!(str_field(&v, &["missing"]), None);
     }
 
@@ -1058,7 +1065,10 @@ mod tests {
         });
         assert_eq!(
             mod_source(&url, "1.21.10", &config).await.unwrap(),
-            Some(("https://example.com/a.jar".to_string(), "a.jar".to_string()))
+            Some((
+                "https://example.com/a.jar".to_string(),
+                "a.jar".to_string()
+            ))
         );
         // Not available for this game version: skipped, not an error.
         assert_eq!(mod_source(&url, "1.8.9", &config).await.unwrap(), None);
@@ -1119,8 +1129,14 @@ mod tests {
         let news = parse_blog_posts(&posts);
         assert_eq!(news.len(), 2);
         assert_eq!(news[0].title, "Update 2.0");
-        assert_eq!(news[0].url.as_deref(), Some("https://blog.norisk.gg/update-2"));
-        assert_eq!(news[0].image.as_deref(), Some("https://blog.norisk.gg/img.png"));
+        assert_eq!(
+            news[0].url.as_deref(),
+            Some("https://blog.norisk.gg/update-2")
+        );
+        assert_eq!(
+            news[0].image.as_deref(),
+            Some("https://blog.norisk.gg/img.png")
+        );
         assert_eq!(news[0].summary.as_deref(), Some("Big update"));
         assert_eq!(news[1].title, "Only a title");
         assert_eq!(news[1].url.as_deref(), Some("https://blog.norisk.gg/y"));
@@ -1130,7 +1146,16 @@ mod tests {
     #[test]
     fn capes_parse_from_both_api_versions() {
         let new = parse_cape(&json!({"_id": "abc123", "uses": 5, "elytra": false, "creationDate": 9})).unwrap();
-        assert_eq!((new.hash.as_str(), new.uses, new.elytra, new.accepted, new.creation_date), ("abc123", 5, false, true, 9));
+        assert_eq!(
+            (
+                new.hash.as_str(),
+                new.uses,
+                new.elytra,
+                new.accepted,
+                new.creation_date
+            ),
+            ("abc123", 5, false, true, 9)
+        );
         let old = parse_cape(&json!({"hash": "def"})).unwrap();
         assert_eq!(old.hash, "def");
         assert!(parse_cape(&json!({"uses": 1})).is_none());
@@ -1145,7 +1170,10 @@ mod tests {
 
     #[test]
     fn version_identifiers_are_escaped_for_urls() {
-        assert_eq!(urlencoding_lite("1.0+mc1.21 beta/2#x?y"), "1.0%2Bmc1.21%20beta%2F2%23x%3Fy");
+        assert_eq!(
+            urlencoding_lite("1.0+mc1.21 beta/2#x?y"),
+            "1.0%2Bmc1.21%20beta%2F2%23x%3Fy"
+        );
         assert_eq!(urlencoding_lite("plain-1.0"), "plain-1.0");
     }
 
@@ -1153,12 +1181,35 @@ mod tests {
     async fn the_pack_config_falls_back_to_the_shared_copy() {
         let instance = tempfile::tempdir().unwrap();
         let root = tempfile::tempdir().unwrap();
-        assert!(read_pack_config(instance.path(), root.path()).await.is_err());
-        tokio::fs::write(root.path().join("modpacks.json"), b"shared").await.unwrap();
-        assert_eq!(read_pack_config(instance.path(), root.path()).await.unwrap(), b"shared");
-        tokio::fs::create_dir_all(instance.path().join(".studio")).await.unwrap();
-        tokio::fs::write(instance.path().join(".studio/norisk-pack.json"), b"own").await.unwrap();
-        assert_eq!(read_pack_config(instance.path(), root.path()).await.unwrap(), b"own");
+        assert!(
+            read_pack_config(instance.path(), root.path())
+                .await
+                .is_err()
+        );
+        tokio::fs::write(root.path().join("modpacks.json"), b"shared")
+            .await
+            .unwrap();
+        assert_eq!(
+            read_pack_config(instance.path(), root.path())
+                .await
+                .unwrap(),
+            b"shared"
+        );
+        tokio::fs::create_dir_all(instance.path().join(".studio"))
+            .await
+            .unwrap();
+        tokio::fs::write(
+            instance.path().join(".studio/norisk-pack.json"),
+            b"own",
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            read_pack_config(instance.path(), root.path())
+                .await
+                .unwrap(),
+            b"own"
+        );
     }
 
     // ---- live checks against NoRisk / Modrinth: `cargo test -- --ignored` ----
@@ -1170,7 +1221,13 @@ mod tests {
         assert!(!news.is_empty());
         for item in &news {
             assert!(!item.title.is_empty());
-            assert!(item.url.as_deref().is_some_and(|u| u.starts_with("https://")), "{}", item.title);
+            assert!(
+                item.url
+                    .as_deref()
+                    .is_some_and(|u| u.starts_with("https://")),
+                "{}",
+                item.title
+            );
         }
     }
 
@@ -1181,15 +1238,23 @@ mod tests {
             "source": {"type": "modrinth", "projectSlug": "sodium"},
             "compatibility": {"1.21.1": {"fabric": {"identifier": "no-such-version"}}}
         });
-        let (url, name) = mod_source(&entry, "1.21.1", &json!({})).await.unwrap().unwrap();
+        let (url, name) = mod_source(&entry, "1.21.1", &json!({}))
+            .await
+            .unwrap()
+            .unwrap();
         assert!(url.starts_with("https://cdn.modrinth.com/"), "{url}");
-        assert!(name.ends_with(".jar") && super::super::safe_file_name(&name), "{name}");
+        assert!(
+            name.ends_with(".jar") && super::super::safe_file_name(&name),
+            "{name}"
+        );
     }
 
     #[tokio::test]
     #[ignore = "live: talks to NoRisk's CDN"]
     async fn live_norisk_icon_is_reachable() {
-        let bytes = super::super::get_bytes("https://norisk.gg/icon-192.png").await.unwrap();
+        let bytes = super::super::get_bytes("https://norisk.gg/icon-192.png")
+            .await
+            .unwrap();
         assert!(bytes.starts_with(b"\x89PNG"), "not a PNG");
     }
 }

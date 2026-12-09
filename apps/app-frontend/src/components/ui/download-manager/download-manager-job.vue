@@ -6,6 +6,7 @@ import {
 	MinecraftServerIcon,
 	PauseIcon,
 	PlayIcon,
+	ServerIcon,
 	TextSearchIcon,
 	TrashIcon,
 	UpdatedIcon,
@@ -28,6 +29,8 @@ import {
 } from '@modrinth/ui'
 import { computed, useTemplateRef } from 'vue'
 import { RouterLink } from 'vue-router'
+
+import TypeTag from '@/components/ui/TypeTag.vue'
 
 import type { DownloadManagerJob } from './use-download-manager'
 
@@ -66,6 +69,7 @@ const messages = defineMessages({
 	cancel: { id: 'app.download-manager.cancel', defaultMessage: 'Cancel installation' },
 	remove: { id: 'app.download-manager.remove', defaultMessage: 'Remove from history' },
 	openInstance: { id: 'app.action-bar.install.open-instance', defaultMessage: 'Open instance' },
+	openServer: { id: 'app.action-bar.install.open-server', defaultMessage: 'Open server' },
 	eta: {
 		id: 'app.download-manager.eta',
 		defaultMessage: 'Estimated time remaining for this download',
@@ -85,10 +89,19 @@ const cancelLabel = computed(() =>
 				: messages.cancel,
 	),
 )
+const typeTag = computed(() =>
+	props.job.kind === 'local-server'
+		? 'server'
+		: props.job.kind === 'external-file' || props.job.kind === 'debug-export'
+			? undefined
+			: 'instance',
+)
 const instanceLink = computed(() =>
-	props.job.status === 'succeeded' && props.job.instanceId
-		? `/instance/${encodeURIComponent(props.job.instanceId)}`
-		: undefined,
+	props.job.link
+		? props.job.link
+		: props.job.status === 'succeeded' && props.job.instanceId
+			? `/instance/${encodeURIComponent(props.job.instanceId)}`
+			: undefined,
 )
 </script>
 
@@ -103,7 +116,9 @@ const instanceLink = computed(() =>
 				:is="instanceLink ? RouterLink : 'div'"
 				:to="instanceLink"
 				:aria-label="
-					instanceLink ? `${formatMessage(messages.openInstance)}: ${job.title}` : undefined
+					instanceLink
+						? `${formatMessage(job.kind === 'local-server' ? messages.openServer : messages.openInstance)}: ${job.title}`
+						: undefined
 				"
 				class="flex min-w-0 flex-1 items-center gap-2 rounded-lg text-inherit no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
 				@click="instanceLink && $emit('open')"
@@ -125,20 +140,25 @@ const instanceLink = computed(() =>
 								? UploadIcon
 								: job.kind === 'external-file' || job.kind === 'debug-export'
 									? DownloadIcon
-									: BoxIcon
+									: job.kind === 'local-server'
+										? ServerIcon
+										: BoxIcon
 						"
 						class="size-6 text-primary"
 						aria-hidden="true"
 					/>
 				</div>
 				<div class="flex min-w-0 flex-1 flex-col gap-1">
-					<span
-						ref="title"
-						v-tooltip="truncatedTooltip(titleRef, job.title)"
-						class="truncate text-base font-semibold leading-5 text-contrast"
-					>
-						{{ job.title }}
-					</span>
+					<div class="flex min-w-0 items-center gap-1.5">
+						<span
+							ref="title"
+							v-tooltip="truncatedTooltip(titleRef, job.title)"
+							class="min-w-0 truncate text-base font-semibold leading-5 text-contrast"
+						>
+							{{ job.title }}
+						</span>
+						<TypeTag v-if="typeTag" :type="typeTag" />
+					</div>
 					<span
 						v-if="job.kind !== 'external-file' && job.taskType && job.taskType !== job.text"
 						class="truncate text-xs font-medium leading-4 text-primary"

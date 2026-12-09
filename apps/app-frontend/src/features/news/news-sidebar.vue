@@ -62,7 +62,7 @@ const news = computed<AppArticle[]>(() =>
 					v-if="item.source === 'studios'"
 					class="pointer-events-none absolute left-2 top-2 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-brand-inverted shadow"
 				>
-					Studios
+					Sylvite
 				</span>
 			</div>
 			<ButtonLink

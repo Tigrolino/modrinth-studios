@@ -12,7 +12,10 @@
 			<div class="flex flex-row items-center gap-1">
 				{{ game[0].toUpperCase() + game.slice(1) }}
 				<span v-if="mcVersion">{{ mcVersion }}</span>
-				<span v-else class="inline-block h-3 w-12 animate-pulse rounded bg-button-border"></span>
+				<span
+					v-else-if="mcVersion == null"
+					class="inline-block h-3 w-12 animate-pulse rounded bg-button-border"
+				></span>
 			</div>
 		</AutoLink>
 		<div
@@ -22,7 +25,10 @@
 		>
 			{{ game[0].toUpperCase() + game.slice(1) }}
 			<span v-if="mcVersion">{{ mcVersion }}</span>
-			<span v-else class="inline-block h-3 w-16 animate-pulse rounded bg-button-border"></span>
+			<span
+				v-else-if="mcVersion == null"
+				class="inline-block h-3 w-16 animate-pulse rounded bg-button-border"
+			></span>
 		</div>
 	</div>
 </template>
@@ -38,7 +44,7 @@ import Separator from './Separator.vue'
 
 defineProps<{
 	game: string
-	mcVersion: string
+	mcVersion?: string | null
 	isLink?: boolean
 	noSeparator?: boolean
 }>()

@@ -14,6 +14,8 @@
 			"
 			:navigate-to-servers="() => router.push('/hosting/manage')"
 			:additional-tabs="analyticsTabs"
+			:extra-addresses="localAddresses"
+			:extra-menu-options="localMenu"
 			:browse-modpacks="
 				({ serverId: sid, worldId: wid, from }) => {
 					router.push({
@@ -51,6 +53,7 @@ import {
 	commonMessages,
 	injectAuth,
 	injectModrinthClient,
+	provideExtraServerSettingsTabs,
 	ServersManageRootLayout,
 	useVIntl,
 } from '@modrinth/ui'
@@ -61,11 +64,15 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { config } from '@/config'
+import { useServerAnalyticsCollector } from '@/features/server-analytics/collector'
 import { get_user } from '@/helpers/cache'
 import { get as getCreds } from '@/helpers/mr_auth'
+// Modrinth Studios addition: join addresses and extra settings for servers on this PC
+import { useLocalServerAddresses } from '@/platform/local/addresses'
+import { useLocalServerMenu } from '@/platform/local/menu'
+import { LOCAL_SETTINGS_TABS } from '@/platform/local/settings'
 import { provideBreadcrumbParent, useBreadcrumb, useRootBreadcrumb } from '@/shared/breadcrumbs'
 import { useCachedServerIcon } from '@/shared/composables/use-cached-server-icon'
-import { useServerAnalyticsCollector } from '@/features/server-analytics/collector'
 
 const route = useRoute()
 const router = useRouter()
@@ -120,6 +127,9 @@ const analyticsTabs = computed(() => [
 	},
 ])
 useServerAnalyticsCollector(client, serverId, serverData)
+const localAddresses = useLocalServerAddresses(serverId)
+const localMenu = useLocalServerMenu(serverId, localAddresses)
+provideExtraServerSettingsTabs(LOCAL_SETTINGS_TABS)
 
 const breadcrumbServerId = ref(serverId.value)
 const breadcrumbLabel = ref(

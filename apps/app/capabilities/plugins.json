@@ -131,6 +131,7 @@
 		"replays:default",
 		"studio:default",
 		"pterodactyl:default",
+		"local-servers:default",
 		"studio-clients:default",
 		"playtime-correction:default",
 		"discord-rpc:default",

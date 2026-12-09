@@ -7,8 +7,8 @@
  */
 import { ExternalIcon, SpinnerIcon } from '@modrinth/assets'
 import { ArticleBody, Button, NewModal, useFormatDateTime } from '@modrinth/ui'
-import { getVersion } from '@tauri-apps/api/app'
 import { useQuery } from '@tanstack/vue-query'
+import { getVersion } from '@tauri-apps/api/app'
 import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 
 import { openUrl } from '@/platform/studio-client-desktop'
@@ -73,7 +73,7 @@ onMounted(() => {
 <template>
 	<NewModal
 		ref="modal"
-		:header="article?.source === 'studios' ? 'Modrinth Studios news' : 'Modrinth news'"
+		:header="article?.source === 'studios' ? 'Sylvite news' : 'Modrinth news'"
 		max-width="56rem"
 		width="52rem"
 		scrollable
@@ -102,7 +102,7 @@ onMounted(() => {
 							: 'bg-surface-4 text-contrast'
 					"
 				>
-					{{ article.source === 'studios' ? 'Modrinth Studios' : 'Modrinth' }}
+					{{ article.source === 'studios' ? 'Sylvite' : 'Modrinth' }}
 				</span>
 				<span v-if="dateLabel">{{ dateLabel }}</span>
 				<span v-if="article.version">· Version {{ article.version }}</span>

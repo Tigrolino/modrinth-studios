@@ -59,7 +59,7 @@ const props = withDefaults(
 		disableInputTooltip?: string
 		disabledInputPlaceholder?: string
 		fullscreen?: boolean
-		emptyStateType?: 'server' | 'instance'
+		emptyStateType?: 'server' | 'local-server' | 'self-hosted-server' | 'instance'
 		loading?: boolean
 	}>(),
 	{
@@ -86,10 +86,36 @@ const FROG = [
 	'\x1B[32m   ~~  ~~  ~~\x1B[37m',
 ]
 
+const SYLVITE_CRYSTAL = [
+	'\x1B[38;2;184;156;255m                        ⢀⡠⠤⠒⡖⢤⡀\x1B[37m',
+	'\x1B[38;2;184;156;255m                       ⡰⠁   ⡇ ⠈⠒⣄\x1B[37m',
+	'\x1B[38;2;184;156;255m                      ⢰⠥⢄⣀⡀⢰⢁⡠⠔⠋⢹\x1B[37m',
+	'\x1B[38;2;184;156;255m                      ⢸   ⠈⢹⠁   ⡎⣀⠤⠤⠤⢄\x1B[37m',
+	'\x1B[38;2;184;156;255m                  ⡴⡤⢄⣀⢸    ⢸   ⣤⡏    ⠈⢣\x1B[37m',
+	'\x1B[38;2;184;156;255m                ⢀⠞ ⠱⡀ ⢹⠓⣆  ⡸  ⡼⢰⠉⠉⠒⡤⠔⠒⢲⠃\x1B[37m',
+	'\x1B[38;2;184;156;255m                ⠘⣄  ⢱ ⠘⡄⠸⡄ ⡇ ⡰⠁⢸  ⡜  ⢠⠃\x1B[37m',
+	'\x1B[38;2;184;156;255m                 ⠈⢆  ⢣ ⡇ ⢣ ⡇⡰⠁ ⡜ ⡜  ⡰⠃\x1B[37m',
+	'\x1B[38;2;184;156;255m                  ⠈⢣ ⠈⢆⡇ ⠈⣆⣷⠁  ⣇⡜  ⡰⠁\x1B[37m',
+	'\x1B[38;2;184;156;255m                    ⠳⡀⣘⣧⣤⣤⣼⣧⣤⣀⣠⠟  ⡰⠁\x1B[37m',
+	'\x1B[38;2;184;156;255m                     ⠉⠛⠢⠤⠤⠤⠤⠤⠬⠭⠿⠶⠼⠁\x1B[37m',
+]
+
 const EMPTY_STATE_BUBBLES: Record<string, string[]> = {
 	server: [
 		'   __________________________________________________',
 		' /  Welcome to your \x1B[32mModrinth Server\x1B[37m!                  \\',
+		'|   Press the green start button to start your server! |',
+		' \\____________________________________________________/',
+	],
+	'local-server': [
+		'   __________________________________________________',
+		' /  Welcome to your \x1B[38;2;184;156;255mSylvite server\x1B[37m!                   \\',
+		'|   Press the green start button to start your server! |',
+		' \\____________________________________________________/',
+	],
+	'self-hosted-server': [
+		'   __________________________________________________',
+		' /  Welcome to your \x1B[32mserver\x1B[37m!                           \\',
 		'|   Press the green start button to start your server! |',
 		' \\____________________________________________________/',
 	],
@@ -141,7 +167,8 @@ function writeEmptyState() {
 	terminal.value.reset()
 	const bubble = EMPTY_STATE_BUBBLES[props.emptyStateType]
 	if (bubble) {
-		for (const line of [...bubble, ...FROG]) {
+		const art = props.emptyStateType === 'local-server' ? SYLVITE_CRYSTAL : FROG
+		for (const line of [...bubble, ...art]) {
 			terminal.value.writeln(line)
 		}
 	}

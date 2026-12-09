@@ -170,7 +170,7 @@ export class PteroConsoleSocket {
 		this.emitLocal({
 			event: 'log',
 			stream: 'stderr',
-			message: `[Studio] Live console unavailable (${reason}). Showing status and stats from the panel instead; commands still work.`,
+			message: `[Sylvite] Live console unavailable (${reason}). Showing status and stats from the panel instead; commands still work.`,
 		})
 		const poll = async () => {
 			try {
@@ -227,7 +227,7 @@ export class PteroConsoleSocket {
 					this.emitLocal({
 						event: 'log',
 						stream: 'stderr',
-						message: `[Studio] Command failed: ${error instanceof Error ? error.message : error}`,
+						message: `[Sylvite] Command failed: ${error instanceof Error ? error.message : error}`,
 					}),
 				)
 			} else {

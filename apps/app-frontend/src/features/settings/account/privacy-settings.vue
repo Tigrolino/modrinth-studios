@@ -77,7 +77,7 @@ const messages = defineMessages({
 	discordRichPresenceDescription: {
 		id: 'app.settings.privacy.discord-rich-presence.description',
 		defaultMessage:
-			'Show Modrinth Studio as your current activity on Discord. This does not affect Rich Presence added to instances by mods. Requires an app restart.',
+			'Show Sylvite as your current activity on Discord. This does not affect Rich Presence added to instances by mods. Requires an app restart.',
 	},
 	// Modrinth Studios addition.
 	discordRichPresenceCustomize: {

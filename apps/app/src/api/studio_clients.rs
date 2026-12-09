@@ -180,7 +180,10 @@ pub async fn studio_clients_import(
     source: String,
     items: Vec<String>,
 ) -> Result<()> {
-    Ok(studio_clients::import_from(client, &instance_id, &source, items).await?)
+    Ok(
+        studio_clients::import_from(client, &instance_id, &source, items)
+            .await?,
+    )
 }
 
 #[tauri::command]
@@ -198,7 +201,9 @@ pub async fn studio_news_media(url: String) -> Result<tauri::ipc::Response> {
 /// Modrinth Studios: whether a dropped/picked file is a CurseForge modpack
 /// export (a .zip with a manifest.json).
 #[tauri::command]
-pub async fn studio_is_curseforge_pack(path: std::path::PathBuf) -> Result<bool> {
+pub async fn studio_is_curseforge_pack(
+    path: std::path::PathBuf,
+) -> Result<bool> {
     Ok(studio_clients::is_curseforge_pack(&path).await)
 }
 

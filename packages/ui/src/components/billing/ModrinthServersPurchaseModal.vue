@@ -31,6 +31,7 @@ import { useStripe } from '../../composables/stripe'
 import { commonMessages } from '../../utils'
 import ModalLoadingIndicator from '../modal/ModalLoadingIndicator.vue'
 import NewModal from '../modal/NewModal.vue'
+import HostingSourceTag from '../servers/HostingSourceTag.vue'
 import PlanSelector from './ServersPurchase0Plan.vue'
 import RegionSelector from './ServersPurchase1Region.vue'
 import PaymentMethodSelector from './ServersPurchase2PaymentMethod.vue'
@@ -434,6 +435,8 @@ function goToBreadcrumbStep(id: string) {
 	<NewModal ref="modal" @hide="handleHide">
 		<template #title>
 			<div class="flex items-center gap-1 font-bold text-secondary">
+				<!-- Modrinth Studios: label the whole checkout as Modrinth's service. -->
+				<HostingSourceTag source="modrinth" class="mr-1.5" />
 				<template v-for="(step, index) in visibleSteps" :key="step">
 					<button
 						v-if="index < currentStepIndex"

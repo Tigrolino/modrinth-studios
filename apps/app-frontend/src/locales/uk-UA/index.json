@@ -542,9 +542,6 @@
   "app.hosting.update-required.download": {
     "message": "Завантажити для оновлення"
   },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "Схвильований бот Modrinth"
-  },
   "app.hosting.update-required.title": {
     "message": "Потрібне оновлення Modrinth App"
   },

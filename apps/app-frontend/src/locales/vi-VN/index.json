@@ -497,9 +497,6 @@
   "app.hosting.update-required.download": {
     "message": "Tải xuống để cập nhật"
   },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "Bot Modrinth đang phấn khích"
-  },
   "app.hosting.update-required.title": {
     "message": "Yêu cầu cập nhật Ứng dụng Modrinth"
   },

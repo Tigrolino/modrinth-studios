@@ -23,6 +23,26 @@
 				the panel replaces the oldest unlocked backup.
 			</p>
 			<div
+				v-if="isLocal"
+				class="flex flex-col gap-2.5 border-0 border-b border-solid border-surface-5 pb-6"
+			>
+				<h3 class="m-0 text-lg font-semibold text-contrast">Backup slots</h3>
+				<Slider
+					v-model="totalSlots"
+					:min="1"
+					:max="LOCAL_MAX_SLOTS"
+					:step="1"
+					:snap-points="[10, 20, 50]"
+					:snap-range="2"
+					:disabled="!canManageBackups"
+					aria-label="Backup slots"
+				/>
+				<p class="m-0">
+					How many backups this server keeps, automatic and manual together. Each one is a full copy
+					of the server, so more slots use more disk space.
+				</p>
+			</div>
+			<div
 				class="flex items-center justify-between gap-4 border-0 border-b border-solid border-surface-5 pb-6"
 			>
 				<div>
@@ -102,7 +122,6 @@ import Slider from '#ui/components/base/Slider.vue'
 import Toggle from '#ui/components/base/Toggle.vue'
 import BackupRotationModal from '#ui/components/servers/backups/BackupRotationModal.vue'
 import SaveBanner from '#ui/components/servers/SaveBanner.vue'
-import { isPterodactylServerId } from '#ui/utils/servers'
 import {
 	BACKUP_INTERVAL_PRESETS,
 	useBackupIntervalFormat,
@@ -115,9 +134,12 @@ import {
 	injectModrinthServerContext,
 	injectNotificationManager,
 } from '#ui/providers'
+import { isLocalServerId, isPterodactylServerId } from '#ui/utils/servers'
 
 const DEFAULT_AUTO_SLOTS = 5
 const MAX_BACKUP_SLOTS = 15
+/** Modrinth Studios: servers on this PC choose their own number of slots. */
+const LOCAL_MAX_SLOTS = 100
 
 const messages = defineMessages({
 	autoTitle: {
@@ -153,6 +175,7 @@ const client = injectModrinthClient()
 const { addNotification } = injectNotificationManager()
 const { serverId, worldId } = injectModrinthServerContext()
 const isPtero = isPterodactylServerId(serverId)
+const isLocal = isLocalServerId(serverId)
 const { canManageBackups, permissionDeniedMessage } = useServerPermissions()
 const { backups, options, invalidate } = useServerBackupsQueue(
 	computed(() => serverId),
@@ -166,6 +189,7 @@ const manageTooltip = computed(() =>
 const autoEnabled = ref(false)
 const interval = ref(24)
 const manualSlots = ref(0)
+const totalSlots = ref(20)
 
 const intervalOptions = computed(() => {
 	const saved = options.value?.interval
@@ -173,7 +197,9 @@ const intervalOptions = computed(() => {
 	return [...BACKUP_INTERVAL_PRESETS, saved].sort((a, b) => a - b)
 })
 
-const slotLimit = computed(() => Math.min(options.value?.limit ?? 0, MAX_BACKUP_SLOTS))
+const slotLimit = computed(() =>
+	isLocal ? totalSlots.value : Math.min(options.value?.limit ?? 0, MAX_BACKUP_SLOTS),
+)
 
 const manualSlotSnapPoints = computed(() =>
 	Array.from({ length: Math.floor(slotLimit.value / 5) }, (_, index) => (index + 1) * 5),
@@ -194,6 +220,7 @@ const pendingPatch = computed<Archon.BackupsQueue.v1.PatchWorldBackupOptions | n
 const hasUnsavedChanges = computed(() => {
 	const saved = options.value
 	if (!saved) return false
+	if (isLocal && totalSlots.value !== saved.limit) return true
 	if (autoEnabled.value !== saved.split_automatic > 0) return true
 	return (
 		autoEnabled.value &&
@@ -203,6 +230,7 @@ const hasUnsavedChanges = computed(() => {
 
 function syncForm() {
 	if (!options.value) return
+	if (isLocal) totalSlots.value = options.value.limit
 	autoEnabled.value = options.value.split_automatic > 0
 	interval.value = options.value.interval
 	manualSlots.value = Math.min(options.value.split_manual, slotLimit.value)
@@ -215,6 +243,10 @@ watch(
 	},
 	{ immediate: true },
 )
+
+watch(totalSlots, (total) => {
+	if (manualSlots.value > total) manualSlots.value = total
+})
 
 watch(autoEnabled, (enabled) => {
 	const limit = slotLimit.value

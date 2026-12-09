@@ -542,9 +542,6 @@
   "app.hosting.update-required.download": {
     "message": "Letöltés a frissítéshez"
   },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "Izgatott Modrinth bot"
-  },
   "app.hosting.update-required.title": {
     "message": "Frissítés szükséges a Modrinth Apphoz"
   },

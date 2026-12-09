@@ -51,6 +51,7 @@ pub fn init<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
             files_select_external,
             files_save_external,
             files_release_external,
+            files_save_local_server,
             file_read_dragged_file,
             file_local_info,
             file_upload_local,
@@ -596,6 +597,50 @@ pub async fn files_save_external<R: Runtime>(
                 .to_string())
         } => result,
     }
+}
+
+/// Modrinth Studios addition: saves a file or backup of a server on this PC
+/// to the place picked with `files_select_external`.
+#[tauri::command]
+pub async fn files_save_local_server<R: Runtime>(
+    window: tauri::Window<R>,
+    state: tauri::State<'_, ExternalSaveSessions>,
+    save_id: String,
+    server_id: String,
+    backup_id: Option<String>,
+    path: Option<String>,
+) -> std::result::Result<String, ExternalSaveError> {
+    let session = external_save_session(&window, &state, &save_id)?;
+    let _lock = session.lock.lock().await;
+    let source = match backup_id {
+        Some(backup_id) => {
+            theseus::local_servers::backup_path(&server_id, &backup_id).await
+        }
+        None => {
+            theseus::local_servers::files::resolve(
+                &server_id,
+                path.as_deref().unwrap_or_default(),
+            )
+            .await
+        }
+    }
+    .map_err(|error| ExternalSaveError::new(error.to_string()))?;
+    let parent = session
+        .path
+        .parent()
+        .ok_or_else(|| ExternalSaveError::new("Invalid save destination"))?;
+    let temporary = tempfile::NamedTempFile::new_in(parent)?;
+    let temporary_path = temporary.into_temp_path();
+    tokio::fs::copy(&source, &temporary_path).await?;
+    temporary_path
+        .persist(&session.path)
+        .map_err(|error| error.error)?;
+    Ok(session
+        .path
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_string())
 }
 
 #[tauri::command]

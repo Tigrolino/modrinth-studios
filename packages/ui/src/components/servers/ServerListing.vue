@@ -49,13 +49,15 @@
 					<div
 						class="flex shrink-0 items-center rounded-full border border-solid px-2.5 py-0.5 text-xs font-semibold"
 						:class="[
-							isPterodactyl
+							isLocal
 								? 'border-blue bg-highlight-blue text-blue'
-								: 'border-brand bg-brand-highlight text-brand',
+								: isPterodactyl
+									? 'border-purple bg-highlight-purple text-purple'
+									: 'border-brand bg-brand-highlight text-brand',
 							{ 'opacity-50': isDisabled },
 						]"
 					>
-						{{ isPterodactyl ? 'Pterodactyl' : 'Modrinth' }}
+						{{ isLocal ? 'This PC' : isPterodactyl ? 'Pterodactyl' : 'Modrinth' }}
 					</div>
 					<div
 						v-if="owner"
@@ -104,6 +106,7 @@
 									game,
 									mc_version,
 									loader,
+									studio_loader_label,
 									loader_version,
 									net,
 									online,
@@ -437,6 +440,7 @@ type ServerListingProps = {
 	mc_version?: string | null
 	loader?: Archon.Servers.v0.Loader | null
 	loader_version?: string | null
+	studio_loader_label?: string
 	net?: Archon.Servers.v0.Net
 	upstream?: Archon.Servers.v0.Upstream | null
 	icon?: Archon.Icons.v1.ServerIcon | null
@@ -462,6 +466,7 @@ const { labrinth } = injectModrinthClient()
 const isConfiguring = computed(() => props.flows?.intro)
 // Modrinth Studios addition, see platform/pterodactyl in the app
 const isPterodactyl = computed(() => props.server_id.startsWith('ptero-'))
+const isLocal = computed(() => props.server_id.startsWith('local-'))
 const isUpgrading = computed(
 	() => props.status === 'suspended' && props.suspension_reason === 'upgrading',
 )

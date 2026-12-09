@@ -125,7 +125,7 @@ const props = withDefaults(
 		size?: InputSize
 		spellcheck?: boolean
 		step?: number
-		type?: 'text' | 'email' | 'password' | 'number' | 'url' | 'search'
+		type?: 'text' | 'email' | 'password' | 'number' | 'url' | 'search' | 'time'
 		wrapperClass?: string
 	}>(),
 	{

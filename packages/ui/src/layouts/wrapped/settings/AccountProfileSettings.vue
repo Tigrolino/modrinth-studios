@@ -1,18 +1,12 @@
 <template>
 	<EmptyState
 		v-if="!auth.user.value"
-		type="empty"
 		class="[&>div:last-child]:!mt-6"
 		:heading="formatMessage(messages.signInRequiredTitle)"
 		:description="formatMessage(messages.signInRequiredDescription)"
 	>
 		<template #illustration>
-			<div class="relative mb-4 h-[200px]">
-				<img :src="ThinkingRinthbot" alt="" class="h-full w-auto object-contain" />
-				<div
-					class="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-surface-2 to-transparent"
-				/>
-			</div>
+			<ModrinthIcon class="mb-4 size-24 text-brand" aria-hidden="true" />
 		</template>
 		<template #actions>
 			<Button type="colored" color="brand" size="xl" native-type="button" @click="requestSignIn">
@@ -141,8 +135,8 @@
 <script setup lang="ts">
 import {
 	LogInIcon,
+	ModrinthIcon,
 	RefreshCwIcon,
-	ThinkingRinthbot,
 	TrashIcon,
 	UploadIcon,
 	UserPenIcon,

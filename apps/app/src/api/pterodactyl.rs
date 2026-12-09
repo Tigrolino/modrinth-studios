@@ -887,8 +887,14 @@ mod tests {
 
     #[test]
     fn panel_urls_are_normalized() {
-        assert_eq!(normalize_url(" panel.local:8080/ "), "http://panel.local:8080");
-        assert_eq!(normalize_url("https://panel.example.com///"), "https://panel.example.com");
+        assert_eq!(
+            normalize_url(" panel.local:8080/ "),
+            "http://panel.local:8080"
+        );
+        assert_eq!(
+            normalize_url("https://panel.example.com///"),
+            "https://panel.example.com"
+        );
         assert_eq!(normalize_url("http://10.0.0.5"), "http://10.0.0.5");
     }
 
@@ -904,7 +910,10 @@ mod tests {
             api_url(&p, "/servers/abc/resources"),
             "https://panel.example.com/api/client/servers/abc/resources"
         );
-        assert_eq!(api_url(&p, "account"), "https://panel.example.com/api/client/account");
+        assert_eq!(
+            api_url(&p, "account"),
+            "https://panel.example.com/api/client/account"
+        );
     }
 
     #[test]
@@ -918,8 +927,14 @@ mod tests {
 
     #[test]
     fn modpack_paths_cannot_leave_the_server_folder() {
-        assert_eq!(safe_relative_path("mods/sodium.jar").as_deref(), Some("mods/sodium.jar"));
-        assert_eq!(safe_relative_path("config\\a.toml").as_deref(), Some("config/a.toml"));
+        assert_eq!(
+            safe_relative_path("mods/sodium.jar").as_deref(),
+            Some("mods/sodium.jar")
+        );
+        assert_eq!(
+            safe_relative_path("config\\a.toml").as_deref(),
+            Some("config/a.toml")
+        );
         for bad in [
             "../escape.jar",
             "mods/../../escape.jar",
@@ -951,10 +966,16 @@ mod tests {
         assert_eq!(index.version_id, "1.0");
         assert_eq!(index.files.len(), 2);
         assert_eq!(index.files[0].env.as_ref().unwrap().server, "unsupported");
-        assert_eq!(index.files[0].hashes.get("sha1").map(String::as_str), Some("abc"));
-        assert!(index.files[1].downloads.is_empty() && index.files[1].env.is_none());
+        assert_eq!(
+            index.files[0].hashes.get("sha1").map(String::as_str),
+            Some("abc")
+        );
+        assert!(
+            index.files[1].downloads.is_empty() && index.files[1].env.is_none()
+        );
         assert_eq!(index.dependencies["minecraft"], "1.21.11");
-        let minimal: MrIndex = serde_json::from_str(r#"{"name": "Bare"}"#).unwrap();
+        let minimal: MrIndex =
+            serde_json::from_str(r#"{"name": "Bare"}"#).unwrap();
         assert!(minimal.files.is_empty() && minimal.version_id.is_empty());
     }
 
@@ -964,6 +985,9 @@ mod tests {
             panic!("not a text message");
         };
         let value: serde_json::Value = serde_json::from_str(&text).unwrap();
-        assert_eq!(value, serde_json::json!({ "event": "auth", "args": ["tok123"] }));
+        assert_eq!(
+            value,
+            serde_json::json!({ "event": "auth", "args": ["tok123"] })
+        );
     }
 }

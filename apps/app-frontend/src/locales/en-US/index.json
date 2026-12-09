@@ -12,7 +12,7 @@
     "message": "Hide active downloads"
   },
   "app.action-bar.hide-more-running-instances": {
-    "message": "Hide more running instances"
+    "message": "Hide everything running"
   },
   "app.action-bar.install.copied-details": {
     "message": "Copied"
@@ -25,6 +25,9 @@
   },
   "app.action-bar.install.open-instance": {
     "message": "Open instance"
+  },
+  "app.action-bar.install.open-server": {
+    "message": "Open server"
   },
   "app.action-bar.install.retry": {
     "message": "Retry"
@@ -114,7 +117,7 @@
     "message": "Show active downloads"
   },
   "app.action-bar.show-more-running-instances": {
-    "message": "Show more running instances"
+    "message": "Show everything running"
   },
   "app.action-bar.stop-instance": {
     "message": "Stop instance"
@@ -165,7 +168,7 @@
     "message": "Hide nametag"
   },
   "app.appearance-settings.minimize-launcher.description": {
-    "message": "Minimize Modrinth App when Minecraft starts."
+    "message": "Minimize Sylvite when Minecraft starts."
   },
   "app.appearance-settings.minimize-launcher.title": {
     "message": "Minimize app"
@@ -537,16 +540,13 @@
     "message": "View instance"
   },
   "app.hosting.update-required.description": {
-    "message": "You need to update to use Modrinth Hosting through the Modrinth App"
+    "message": "You need to update to use Modrinth Hosting through Sylvite"
   },
   "app.hosting.update-required.download": {
     "message": "Download to update"
   },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "Excited Modrinth Bot"
-  },
   "app.hosting.update-required.title": {
-    "message": "Modrinth App update required"
+    "message": "Sylvite update required"
   },
   "app.install.phase.downloading_content": {
     "message": "Downloading content"
@@ -785,6 +785,120 @@
   "app.instance.navigation.back-to-instance": {
     "message": "Back to instance"
   },
+  "app.instance.replays.add-replay": {
+    "message": "Add replay file"
+  },
+  "app.instance.replays.adding": {
+    "message": "Adding..."
+  },
+  "app.instance.replays.delete-confirm-body": {
+    "message": "This will permanently delete {name} from disk. This cannot be undone."
+  },
+  "app.instance.replays.delete-confirm-title": {
+    "message": "Delete this replay?"
+  },
+  "app.instance.replays.deselect": {
+    "message": "Deselect"
+  },
+  "app.instance.replays.group-by": {
+    "message": "Group by"
+  },
+  "app.instance.replays.group.collapse": {
+    "message": "Collapse {label}"
+  },
+  "app.instance.replays.group.date": {
+    "message": "Date"
+  },
+  "app.instance.replays.group.expand": {
+    "message": "Expand {label}"
+  },
+  "app.instance.replays.group.multiplayer": {
+    "message": "Multiplayer (unknown server)"
+  },
+  "app.instance.replays.group.none": {
+    "message": "No grouping"
+  },
+  "app.instance.replays.group.singleplayer": {
+    "message": "Singleplayer"
+  },
+  "app.instance.replays.group.source": {
+    "message": "Server / world"
+  },
+  "app.instance.replays.group.this-month": {
+    "message": "This month"
+  },
+  "app.instance.replays.group.this-week": {
+    "message": "This week"
+  },
+  "app.instance.replays.group.today": {
+    "message": "Today"
+  },
+  "app.instance.replays.group.unknown-source": {
+    "message": "Unknown"
+  },
+  "app.instance.replays.group.yesterday": {
+    "message": "Yesterday"
+  },
+  "app.instance.replays.heading": {
+    "message": "{count, plural, one {# replay} other {# replays}}"
+  },
+  "app.instance.replays.more-options": {
+    "message": "More options"
+  },
+  "app.instance.replays.multiplayer": {
+    "message": "Multiplayer"
+  },
+  "app.instance.replays.no-replays-description": {
+    "message": "Recordings from ReplayMod or Flashback will show up here once you make one, or add an existing file below"
+  },
+  "app.instance.replays.no-replays-heading": {
+    "message": "No replays found"
+  },
+  "app.instance.replays.open-folder": {
+    "message": "Open folder"
+  },
+  "app.instance.replays.rename-title": {
+    "message": "Rename replay"
+  },
+  "app.instance.replays.search-placeholder": {
+    "message": "Search {count} replays..."
+  },
+  "app.instance.replays.select": {
+    "message": "Select"
+  },
+  "app.instance.replays.selection.aria-label": {
+    "message": "Selected replays"
+  },
+  "app.instance.replays.selection.delete-description": {
+    "message": "Permanently delete {count, plural, one {# replay} other {# replays}} from disk? This cannot be undone."
+  },
+  "app.instance.replays.selection.delete-title": {
+    "message": "Delete selected replays"
+  },
+  "app.instance.replays.selection.selected-count": {
+    "message": "{count} selected"
+  },
+  "app.instance.replays.singleplayer": {
+    "message": "Singleplayer"
+  },
+  "app.instance.replays.sort-by": {
+    "message": "Sort by"
+  },
+  "app.instance.replays.sort.duration": {
+    "message": "Duration"
+  },
+  "app.instance.replays.sort.name": {
+    "message": "Name"
+  },
+  "app.instance.replays.sort.newest": {
+    "message": "Newest"
+  },
+  "app.instance.replays.sort.oldest": {
+    "message": "Oldest"
+  },
+  "app.instance.replays.sort.size": {
+    "message": "File size"
+  },
   "app.instance.server.offline.description": {
     "message": "This server is currently offline. You can still launch Minecraft, but you may not be able to connect."
   },
@@ -928,6 +1042,9 @@
   },
   "app.instance.tab.logs": {
     "message": "Logs"
+  },
+  "app.instance.tab.replays": {
+    "message": "Replays"
   },
   "app.instance.tab.screenshots": {
     "message": "Screenshots"
@@ -1851,7 +1968,7 @@
     "message": "Share servers with friends"
   },
   "app.settings.app-version": {
-    "message": "Modrinth Studio {version}"
+    "message": "Sylvite {version}"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "Environment variables set when launching an instance."
@@ -2963,8 +3080,86 @@
   "app.settings.privacy.ads-consent.intro": {
     "message": "Ads make Modrinth possible and fund creator payouts. Our partners may store or access cookies in the app to personalize ads and measure performance. You can opt out or manage your preferences below."
   },
+  "app.settings.privacy.discord-rich-presence.customize": {
+    "message": "Customize"
+  },
+  "app.settings.privacy.discord-rich-presence.customize.activity-competing": {
+    "message": "Competing in"
+  },
+  "app.settings.privacy.discord-rich-presence.customize.activity-listening": {
+    "message": "Listening to"
+  },
+  "app.settings.privacy.discord-rich-presence.customize.activity-playing": {
+    "message": "Playing"
+  },
+  "app.settings.privacy.discord-rich-presence.customize.activity-type-label": {
+    "message": "Activity verb"
+  },
+  "app.settings.privacy.discord-rich-presence.customize.activity-watching": {
+    "message": "Watching"
+  },
+  "app.settings.privacy.discord-rich-presence.customize.button-label-placeholder": {
+    "message": "Label"
+  },
+  "app.settings.privacy.discord-rich-presence.customize.button-url-placeholder": {
+    "message": "https://..."
+  },
+  "app.settings.privacy.discord-rich-presence.customize.buttons-description": {
+    "message": "Shown on your Discord profile card. Both a label and a URL are needed for a button to appear."
+  },
+  "app.settings.privacy.discord-rich-presence.customize.buttons-label": {
+    "message": "Buttons (optional, up to 2)"
+  },
+  "app.settings.privacy.discord-rich-presence.customize.custom-details-label": {
+    "message": "Second line (optional)"
+  },
+  "app.settings.privacy.discord-rich-presence.customize.custom-state-label": {
+    "message": "First line"
+  },
+  "app.settings.privacy.discord-rich-presence.customize.elapsed-time-label": {
+    "message": "Show elapsed time"
+  },
+  "app.settings.privacy.discord-rich-presence.customize.idle-text-description": {
+    "message": "Shown on Discord whenever nothing is running."
+  },
+  "app.settings.privacy.discord-rich-presence.customize.idle-text-label": {
+    "message": "Idle text"
+  },
+  "app.settings.privacy.discord-rich-presence.customize.mode-custom": {
+    "message": "Custom"
+  },
+  "app.settings.privacy.discord-rich-presence.customize.mode-default": {
+    "message": "Default"
+  },
+  "app.settings.privacy.discord-rich-presence.customize.mode-description-custom": {
+    "message": "Write your own text below."
+  },
+  "app.settings.privacy.discord-rich-presence.customize.mode-description-default": {
+    "message": "\"Playing <instance name>\", same as before."
+  },
+  "app.settings.privacy.discord-rich-presence.customize.mode-description-detailed": {
+    "message": "Also shows the loader and Minecraft version, e.g. \"fabric 1.21.11\"."
+  },
+  "app.settings.privacy.discord-rich-presence.customize.mode-description-minimal": {
+    "message": "Just \"Playing Minecraft\", hides which modpack you're running."
+  },
+  "app.settings.privacy.discord-rich-presence.customize.mode-detailed": {
+    "message": "Detailed"
+  },
+  "app.settings.privacy.discord-rich-presence.customize.mode-label": {
+    "message": "What to show"
+  },
+  "app.settings.privacy.discord-rich-presence.customize.mode-minimal": {
+    "message": "Minimal"
+  },
+  "app.settings.privacy.discord-rich-presence.customize.placeholder-hint": {
+    "message": "Use {instancePlaceholder}, {loaderPlaceholder}, and {versionPlaceholder} — they'll be swapped in automatically."
+  },
+  "app.settings.privacy.discord-rich-presence.customize.title": {
+    "message": "Customize Discord Rich Presence"
+  },
   "app.settings.privacy.discord-rich-presence.description": {
-    "message": "Show Modrinth App as your current activity on Discord. This does not affect Rich Presence added to instances by mods. Requires an app restart."
+    "message": "Show Sylvite as your current activity on Discord. This does not affect Rich Presence added to instances by mods. Requires an app restart."
   },
   "app.settings.privacy.discord-rich-presence.title": {
     "message": "Discord Rich Presence"
@@ -3254,6 +3449,54 @@
   "app.settings.sidebar.label.system": {
     "message": "System"
   },
+  "app.settings.storage.description": {
+    "message": "Sorted largest first. Each bar shows what that instance's own space is made up of."
+  },
+  "app.settings.storage.empty": {
+    "message": "No instances found."
+  },
+  "app.settings.storage.more-options": {
+    "message": "More options"
+  },
+  "app.settings.storage.overview.category.content": {
+    "message": "Mods & content"
+  },
+  "app.settings.storage.overview.category.free": {
+    "message": "Free"
+  },
+  "app.settings.storage.overview.category.instances": {
+    "message": "Modrinth instances"
+  },
+  "app.settings.storage.overview.category.non-modrinth": {
+    "message": "Non-Modrinth"
+  },
+  "app.settings.storage.overview.category.replays": {
+    "message": "Replays"
+  },
+  "app.settings.storage.overview.category.worlds": {
+    "message": "Worlds"
+  },
+  "app.settings.storage.overview.description": {
+    "message": "How the drive Sylvite's data lives on is being used, system-wide."
+  },
+  "app.settings.storage.overview.disk-unknown": {
+    "message": "Couldn't read this drive's total capacity."
+  },
+  "app.settings.storage.overview.title": {
+    "message": "Overview"
+  },
+  "app.settings.storage.show-toggle.description": {
+    "message": "Show each instance's storage size alongside its total playtime on its page."
+  },
+  "app.settings.storage.show-toggle.title": {
+    "message": "Show storage size next to playtime"
+  },
+  "app.settings.storage.title": {
+    "message": "Instance storage"
+  },
+  "app.settings.storage.total": {
+    "message": "{size} total across {count} instances"
+  },
   "app.settings.synced-options.choose-sync-source.command-history-description": {
     "message": "Choose which instance to copy your command history from. This history is only used for the initial sync, and you can edit it from any instance afterward."
   },
@@ -3500,6 +3743,9 @@
   "app.settings.tabs.sandbox": {
     "message": "Sandboxing"
   },
+  "app.settings.tabs.storage": {
+    "message": "Storage"
+  },
   "app.settings.tabs.syncing": {
     "message": "Syncing"
   },
@@ -3532,6 +3778,9 @@
   },
   "app.settings.troubleshooting.report-ad.title": {
     "message": "Report an ad"
+  },
+  "app.settings.upstream-base": {
+    "message": "Based on Modrinth App @ {commit} ({date})"
   },
   "app.shared-instance-publish.preparing": {
     "message": "Preparing update…"
@@ -3732,7 +3981,7 @@
     "message": "Moving your app directory..."
   },
   "app.survey.body": {
-    "message": "Would you mind answering a few questions about your experience with Modrinth App?"
+    "message": "Would you mind answering a few questions about your experience with Sylvite?"
   },
   "app.survey.footer": {
     "message": "This feedback will go directly to the Modrinth team and help guide future updates!"
@@ -3829,6 +4078,12 @@
   },
   "app.synced-packs.resource-packs.title": {
     "message": "Synced resource packs"
+  },
+  "app.type-tag.instance": {
+    "message": "Instance"
+  },
+  "app.type-tag.server": {
+    "message": "Server"
   },
   "app.update-popup.body.download-complete": {
     "message": "Modrinth App v{version} has finished downloading. Reload to update now, or automatically when you close Modrinth App."
@@ -4112,6 +4367,9 @@
   "instance.action.export-modpack": {
     "message": "Export modpack"
   },
+  "instance.action.launch-another": {
+    "message": "Launch another instance"
+  },
   "instance.action.launch-instance": {
     "message": "Launch instance"
   },
@@ -4129,6 +4387,15 @@
   },
   "instance.action.starting": {
     "message": "Starting..."
+  },
+  "instance.action.stop-all": {
+    "message": "Stop all"
+  },
+  "instance.action.stop-individual": {
+    "message": "Stop an individual instance"
+  },
+  "instance.action.stop-one": {
+    "message": "Window {number} · started {time}"
   },
   "instance.action.stopping": {
     "message": "Stopping..."
@@ -4319,6 +4586,30 @@
   "instance.settings.tabs.general.name": {
     "message": "Name"
   },
+  "instance.settings.tabs.general.playtime-correction.button": {
+    "message": "Playtime correction"
+  },
+  "instance.settings.tabs.general.playtime-correction.corrected-playtime": {
+    "message": "Corrected playtime: {hours}"
+  },
+  "instance.settings.tabs.general.playtime-correction.description": {
+    "message": "Add hours from another launcher (like Prism) that Modrinth never tracked. This replaces the current correction — it isn't added on top each time you save."
+  },
+  "instance.settings.tabs.general.playtime-correction.heading": {
+    "message": "Playtime correction"
+  },
+  "instance.settings.tabs.general.playtime-correction.label": {
+    "message": "Extra hours"
+  },
+  "instance.settings.tabs.general.playtime-correction.modrinth-playtime": {
+    "message": "Modrinth playtime: {hours}"
+  },
+  "instance.settings.tabs.general.playtime-correction.section-description": {
+    "message": "Credit hours from another launcher (like Prism) that Modrinth never tracked. Kept separate from Modrinth's own count, and only added to it for display."
+  },
+  "instance.settings.tabs.general.playtime-correction.title": {
+    "message": "Playtime correction"
+  },
   "instance.settings.tabs.general.update-channel": {
     "message": "Update channel"
   },
@@ -4447,6 +4738,9 @@
   },
   "instance.settings.tabs.sharing": {
     "message": "Sharing"
+  },
+  "instance.settings.tabs.studio-client": {
+    "message": "Client"
   },
   "instance.settings.tabs.synced-options.app-settings": {
     "message": "App settings"

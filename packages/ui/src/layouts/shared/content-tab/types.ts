@@ -27,6 +27,8 @@ export interface ContentSource {
 	link?: string | RouteLocationRaw | (() => void)
 	/** Text shown before the source project, like "Provided by". */
 	label?: string
+	/** Shown when hovering the source. */
+	tooltip?: string
 }
 
 export type ClientWarningType = 'retained' | 'depends' | 'environment'

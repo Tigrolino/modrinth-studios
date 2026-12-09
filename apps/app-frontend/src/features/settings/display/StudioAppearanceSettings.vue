@@ -17,6 +17,7 @@ import { computed } from 'vue'
 
 import { previewSplashScreen } from '@/composables/use-splash-preview'
 import {
+	defaultAccentColor,
 	setStudioBackgroundFolder,
 	setStudioBackgroundImages,
 	setStudioBackgroundVideoFolder,
@@ -56,7 +57,7 @@ function pillClass(active: boolean) {
 }
 
 const accentColorModel = computed({
-	get: () => state.accentColor ?? '#1bd96a',
+	get: () => state.accentColor ?? defaultAccentColor(),
 	set: (value: string) => {
 		state.accentColor = value
 	},
@@ -138,19 +139,13 @@ const rotationIntervalOptions: ComboboxOption<StudioBackgroundRotationInterval>[
 ).map((interval) => ({ value: interval, label: rotationIntervalLabel(interval) }))
 
 // Modrinth Studios addition: lets a custom image, GIF, or video replace the
-// default cube artwork shown while the app is loading (SplashScreen.vue),
+// default crystal tunnel artwork shown while the app is loading (SplashScreen.vue),
 // same "choose then reset" pattern as the app icon below. A GIF needs no
 // special handling on top of a still image (an animated GIF used as a CSS
 // background-image already plays/loops on its own) — only video is actually
 // a distinct case, handled by SplashScreen.vue picking a <video> element
 // instead of a background-image once it sees one of these extensions.
-const SPLASH_BACKGROUND_EXTENSIONS = [
-	...BACKGROUND_IMAGE_EXTENSIONS,
-	'mp4',
-	'webm',
-	'mov',
-	'm4v',
-]
+const SPLASH_BACKGROUND_EXTENSIONS = [...BACKGROUND_IMAGE_EXTENSIONS, 'mp4', 'webm', 'mov', 'm4v']
 
 async function pickSplashBackground() {
 	const path = await open({
@@ -184,7 +179,7 @@ async function resetAppIcon() {
 
 <template>
 	<section class="mt-8 border-0 border-t border-solid border-divider pt-6">
-		<h2 class="m-0 text-xl font-semibold text-contrast">Studio customization</h2>
+		<h2 class="m-0 text-xl font-semibold text-contrast">Sylvite customization</h2>
 		<p class="m-0 mt-1 text-secondary">
 			Extra appearance options added in this fork. These live entirely outside Modrinth's own
 			settings, so an upstream update won't touch them.
@@ -201,7 +196,7 @@ async function resetAppIcon() {
 				</div>
 			</div>
 
-			<div v-if="state.accentColor" class="flex items-center justify-between gap-4">
+			<div class="flex items-center justify-between gap-4">
 				<h3 class="m-0 text-lg font-semibold text-contrast">Keep update buttons green</h3>
 				<Toggle id="studio-preserve-update-green" v-model="state.preserveUpdateGreen" />
 			</div>
@@ -210,15 +205,17 @@ async function resetAppIcon() {
 				v-if="state.accentColor && !state.windowIconPath"
 				class="flex items-center justify-between gap-4"
 			>
-				<h3 class="m-0 text-lg font-semibold text-contrast">Tint the app icon with the accent color</h3>
+				<h3 class="m-0 text-lg font-semibold text-contrast">
+					Tint the app icon with the accent color
+				</h3>
 				<Toggle id="studio-tint-icon-with-accent" v-model="state.tintDefaultIconWithAccent" />
 			</div>
 
 			<div>
 				<h3 class="m-0 text-lg font-semibold text-contrast">Background</h3>
 				<p v-if="state.backgroundMode !== 'default'" class="m-0 mb-2 text-sm text-secondary">
-					Color theme is locked to Dark while a custom background is active — switch back to
-					Default to pick a different one.
+					Color theme is locked to Dark while a custom background is active — switch back to Default
+					to pick a different one.
 				</p>
 				<div class="flex items-center gap-1.5 mt-3">
 					<button
@@ -367,8 +364,8 @@ async function resetAppIcon() {
 			<div>
 				<h3 class="m-0 text-lg font-semibold text-contrast">Startup screen background</h3>
 				<p class="m-0 mb-3 text-sm text-secondary">
-					Replaces the cube artwork shown while the app is loading. Accepts an image, a GIF, or a
-					video (which loops for as long as loading takes).
+					Replaces the crystal tunnel artwork shown while the app is loading. Accepts an image, a
+					GIF, or a video (which loops for as long as loading takes).
 				</p>
 				<div class="flex items-center gap-2 flex-wrap">
 					<Button type="outlined" @click="pickSplashBackground">Choose image or video...</Button>

@@ -19,7 +19,11 @@
 									:disabled="!canUseAdvancedSettings"
 									@keyup.enter="!serverName && saveGeneral"
 								/>
-								<span>This name is only visible on Modrinth.</span>
+								<span>{{
+									isLocal
+										? 'Shown in Sylvite. Players see the MOTD from the Properties tab.'
+										: 'This name is only visible on Modrinth.'
+								}}</span>
 								<div class="text-red font-medium">
 									<span v-if="!isValidServerName"> Server name cannot be empty. </span>
 								</div>
@@ -27,7 +31,7 @@
 						</div>
 
 						<!-- Hostname -->
-						<div class="flex flex-col gap-2.5">
+						<div v-if="!isLocal" class="flex flex-col gap-2.5">
 							<label for="server-subdomain" class="flex flex-col gap-2 self-start">
 								<span class="text-lg font-semibold text-contrast">Hostname</span>
 							</label>
@@ -90,7 +94,7 @@
 					/>
 				</div>
 
-				<div v-if="!isCustomAddress" class="flex flex-col gap-2.5">
+				<div v-if="!isCustomAddress && !isLocal" class="flex flex-col gap-2.5">
 					<span class="text-lg font-semibold text-contrast">
 						{{ formatMessage(messages.updateChannel) }}
 					</span>
@@ -106,7 +110,7 @@
 					<span>{{ formatUpdateChannelDescription(updateChannel) }}</span>
 				</div>
 
-				<div class="flex items-center justify-between gap-2">
+				<div v-if="!isLocal" class="flex items-center justify-between gap-2">
 					<label for="auto-restart-on-crash" class="flex flex-col gap-1">
 						<span class="text-lg font-semibold text-contrast">
 							{{ formatMessage(messages.autoRestartOnCrashTitle) }}
@@ -125,7 +129,7 @@
 
 				<!-- preferences -->
 				<div
-					v-for="(prefConfig, key) in preferences"
+					v-for="(prefConfig, key) in shownPreferences"
 					:key="key"
 					class="flex items-center justify-between gap-2"
 				>
@@ -164,8 +168,12 @@
 							:key="property.name"
 							class="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4"
 						>
-							<span class="sm:mt-1">{{ property.name }}</span>
-							<CopyCode v-if="property.type === 'copy'" :text="property.value" />
+							<span class="shrink-0 sm:mt-1">{{ property.name }}</span>
+							<CopyCode
+								v-if="property.type === 'copy'"
+								:text="property.value"
+								class="min-w-0 max-w-full text-left [&>span]:break-all"
+							/>
 							<div
 								v-else-if="property.type === 'specs'"
 								class="flex flex-col text-sm leading-5 break-words sm:items-end sm:text-right"
@@ -209,7 +217,7 @@ import {
 	injectNotificationManager,
 	injectPageContext,
 } from '#ui/providers'
-import { formatHostingDomain } from '#ui/utils/servers'
+import { formatHostingDomain, isLocalServerId } from '#ui/utils/servers'
 
 const { addNotification } = injectNotificationManager()
 const client = injectModrinthClient()
@@ -234,6 +242,8 @@ watch(data, (newData) => {
 })
 // Modrinth Studios: Pterodactyl servers use a free-form custom address instead of a modrinth.gg subdomain.
 const isCustomAddress = computed(() => String(serverId ?? '').startsWith('ptero-'))
+/** Modrinth Studios: servers on this PC have no hostname, update channel or Archon restart. */
+const isLocal = isLocalServerId(serverId)
 const isValidLengthSubdomain = computed(
 	() => isCustomAddress.value || serverSubdomain.value.length >= 5,
 )
@@ -405,6 +415,12 @@ const preferences = computed(() => ({
 	},
 }))
 
+const shownPreferences = computed(() => {
+	if (!isLocal) return preferences.value
+	const { hideSubdomainLabel: _hidden, ...rest } = preferences.value
+	return rest
+})
+
 type PreferenceKeys = keyof typeof preferences.value
 const preferenceKeys = Object.keys(preferences.value) as PreferenceKeys[]
 
@@ -516,7 +532,8 @@ const pteroInfoProperties = computed<InfoProperty[]>(() => {
 		data.value as { studio_ptero?: { panel_url?: string | null; identifier?: string } } | null
 	)?.studio_ptero
 	const specs = serverFull.value?.specs
-	const mb = (value: number) => (value >= 1024 ? `${formatSpecNumber(value / 1024)} GB` : `${value} MB`)
+	const mb = (value: number) =>
+		value >= 1024 ? `${formatSpecNumber(value / 1024)} GB` : `${value} MB`
 	return [
 		{ name: 'Server ID', value: ptero?.identifier ?? 'Unknown', type: 'copy' },
 		{ name: 'Panel', value: ptero?.panel_url ?? 'Unknown', type: 'copy' },
@@ -543,24 +560,42 @@ const pteroInfoProperties = computed<InfoProperty[]>(() => {
 	]
 })
 
-const infoProperties = computed<InfoProperty[]>(() => isCustomAddress.value ? pteroInfoProperties.value : [
-	{ name: 'Server ID', value: serverId ?? 'Unknown', type: 'copy' },
-	{ name: 'Node', value: data.value?.node?.instance ?? 'Unknown', type: 'copy' },
-	{ name: 'Hostname', value: serverHostname.value, type: 'copy' },
-	{
-		name: 'Server specs',
-		value: serverSpecs.value ? 'Available' : 'Unknown',
-		type: 'specs',
-		lines: serverSpecs.value
-			? [
-					`${serverSpecs.value.sharedCpus} Shared CPU${Number(serverSpecs.value.sharedCpus) > 1 ? 's' : ''} (Bursts up to ${serverSpecs.value.burstCpus} CPUs)`,
-					`${serverSpecs.value.ramGb} GB RAM`,
-					`${serverSpecs.value.swapGb} GB Swap`,
-					`${serverSpecs.value.storageGb} GB SSD`,
-				]
-			: [],
-	},
-])
+const localInfoProperties = computed<InfoProperty[]>(() => {
+	const server = data.value as
+		| (Archon.Servers.v0.Server & { studio_local?: { folder?: string } })
+		| undefined
+	return [
+		{ name: 'Minecraft version', value: server?.mc_version ?? 'Unknown', type: 'text' },
+		{ name: 'Loader', value: server?.loader ?? 'Unknown', type: 'text' },
+		{ name: 'Port', value: String(server?.net?.port ?? 'Unknown'), type: 'copy' },
+		{ name: 'Folder', value: server?.studio_local?.folder ?? 'Unknown', type: 'copy' },
+	]
+})
+
+const infoProperties = computed<InfoProperty[]>(() =>
+	isLocal
+		? localInfoProperties.value
+		: isCustomAddress.value
+			? pteroInfoProperties.value
+			: [
+					{ name: 'Server ID', value: serverId ?? 'Unknown', type: 'copy' },
+					{ name: 'Node', value: data.value?.node?.instance ?? 'Unknown', type: 'copy' },
+					{ name: 'Hostname', value: serverHostname.value, type: 'copy' },
+					{
+						name: 'Server specs',
+						value: serverSpecs.value ? 'Available' : 'Unknown',
+						type: 'specs',
+						lines: serverSpecs.value
+							? [
+									`${serverSpecs.value.sharedCpus} Shared CPU${Number(serverSpecs.value.sharedCpus) > 1 ? 's' : ''} (Bursts up to ${serverSpecs.value.burstCpus} CPUs)`,
+									`${serverSpecs.value.ramGb} GB RAM`,
+									`${serverSpecs.value.swapGb} GB Swap`,
+									`${serverSpecs.value.storageGb} GB SSD`,
+								]
+							: [],
+					},
+				],
+)
 
 const visibleInfoProperties = computed(() =>
 	infoProperties.value.filter((property) => property.value !== 'Unknown'),

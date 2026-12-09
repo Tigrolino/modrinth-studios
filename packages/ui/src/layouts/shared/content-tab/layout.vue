@@ -1037,6 +1037,7 @@ const confirmUnlinkModal = ref<InstanceType<typeof ConfirmUnlinkModal>>()
 			</div>
 
 			<template v-else>
+				<slot name="notice" />
 				<ManagedContentCard
 					v-if="ctx.managedContent.value"
 					:data="ctx.managedContent.value.card"

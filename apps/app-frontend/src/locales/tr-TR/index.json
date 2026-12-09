@@ -533,9 +533,6 @@
   "app.hosting.update-required.download": {
     "message": "Güncellemeyi indir"
   },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "Heyecanlı Modrinth Botu"
-  },
   "app.hosting.update-required.title": {
     "message": "Modrinth App güncellemesi gerekli"
   },

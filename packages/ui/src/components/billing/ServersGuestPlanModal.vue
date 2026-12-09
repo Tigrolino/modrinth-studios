@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { Labrinth } from '@modrinth/api-client'
-import { ChevronRightIcon, ExternalIcon, XIcon } from '@modrinth/assets'
+import { ChevronRightIcon, ExternalIcon, LinkIcon, ServerIcon, XIcon } from '@modrinth/assets'
 import { computed, ref, useTemplateRef } from 'vue'
 
 import { Button, IconButton } from '#ui/components/base/buttons'
 
 import NewModal from '../modal/NewModal.vue'
+import HostingSourceTag from '../servers/HostingSourceTag.vue'
 import type { ServerBillingInterval } from './ModrinthServersPurchaseModal.vue'
 import PlanSelector from './ServersPurchase0Plan.vue'
 
@@ -105,6 +106,7 @@ defineExpose({
 	<NewModal ref="modal" :on-hide="handleModalHide" no-padding>
 		<template #title>
 			<div class="flex items-center gap-1 font-bold text-secondary">
+				<HostingSourceTag source="modrinth" class="mr-1.5" />
 				<span class="text-contrast">Plan</span>
 				<ChevronRightIcon class="h-5 w-5 text-secondary" stroke-width="3" />
 				<span class=""> Region </span>
@@ -124,17 +126,22 @@ defineExpose({
 					@choose-custom="chooseCustom"
 					@proceed="continueWithSelection"
 				/>
+				<!-- Modrinth Studios: your own Pterodactyl server as a real alternative, not a footnote. -->
 				<div
 					v-if="selfHosted"
-					class="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-0 border-t border-solid border-surface-5 pt-4 text-sm text-secondary"
+					class="self-hosted-card mt-4 flex items-center gap-3.5 rounded-2xl border border-solid px-4 py-3.5"
 				>
-					<span>Have your own server on a Pterodactyl panel?</span>
-					<button
-						class="cursor-pointer border-0 bg-transparent p-0 font-semibold text-brand hover:underline"
-						@click="connectSelfHosted"
-					>
-						Connect it instead, no Modrinth account needed
-					</button>
+					<ServerIcon class="size-[1.375rem] shrink-0 text-brand" aria-hidden="true" />
+					<div class="flex min-w-0 flex-1 flex-col">
+						<span class="font-semibold text-contrast">Already have a server somewhere else?</span>
+						<span class="text-sm text-secondary"
+							>Connect your Pterodactyl server instead. Free, no Modrinth account.</span
+						>
+					</div>
+					<Button type="colored" color="brand" class="shrink-0" @click="connectSelfHosted">
+						<LinkIcon aria-hidden="true" />
+						Connect Pterodactyl server
+					</Button>
 				</div>
 			</div>
 
@@ -185,7 +192,7 @@ defineExpose({
 							class="cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold text-secondary hover:text-contrast hover:underline"
 							@click="connectSelfHosted"
 						>
-							Or connect your own Pterodactyl server instead
+							Or connect your Pterodactyl server instead
 						</button>
 					</div>
 				</div>
@@ -193,3 +200,10 @@ defineExpose({
 		</div>
 	</NewModal>
 </template>
+
+<style scoped>
+.self-hosted-card {
+	border-color: color-mix(in srgb, var(--color-brand) 35%, transparent);
+	background: color-mix(in srgb, var(--color-brand) 8%, transparent);
+}
+</style>

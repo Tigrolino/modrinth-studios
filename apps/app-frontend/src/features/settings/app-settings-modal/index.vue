@@ -353,7 +353,7 @@ const messages = defineMessages({
 	},
 	appVersion: {
 		id: 'app.settings.app-version',
-		defaultMessage: 'Modrinth Studio {version}',
+		defaultMessage: 'Sylvite {version}',
 	},
 	macos: {
 		id: 'app.settings.operating-system.macos',

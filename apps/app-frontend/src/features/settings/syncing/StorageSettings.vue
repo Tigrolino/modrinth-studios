@@ -91,7 +91,7 @@ const messages = defineMessages({
 	},
 	overviewDescription: {
 		id: 'app.settings.storage.overview.description',
-		defaultMessage: 'How the drive Studio\'s data lives on is being used, system-wide.',
+		defaultMessage: 'How the drive Sylvite\'s data lives on is being used, system-wide.',
 	},
 	categoryInstances: {
 		id: 'app.settings.storage.overview.category.instances',

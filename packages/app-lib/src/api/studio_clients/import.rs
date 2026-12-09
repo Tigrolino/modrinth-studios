@@ -30,9 +30,25 @@ pub struct ImportItem {
 
 /// Folders that are never a game folder and are big to walk.
 const SKIP: &[&str] = &[
-    "assets", "libraries", "versions", "natives", "mods", "logs", "cache",
-    "jre", "runtime", "textures", "jit", "ui", "saves", "resourcepacks",
-    "shaderpacks", "screenshots", "config", "crash-reports", "node_modules",
+    "assets",
+    "libraries",
+    "versions",
+    "natives",
+    "mods",
+    "logs",
+    "cache",
+    "jre",
+    "runtime",
+    "textures",
+    "jit",
+    "ui",
+    "saves",
+    "resourcepacks",
+    "shaderpacks",
+    "screenshots",
+    "config",
+    "crash-reports",
+    "node_modules",
 ];
 
 fn roots(kind: ClientKind) -> Vec<(PathBuf, &'static str)> {
@@ -40,7 +56,9 @@ fn roots(kind: ClientKind) -> Vec<(PathBuf, &'static str)> {
     let data = dirs::data_dir().unwrap_or_default();
     let local = dirs::data_local_dir().unwrap_or_default();
     match kind {
-        ClientKind::Lunar => vec![(home.join(".lunarclient").join("profiles"), "Lunar profile")],
+        ClientKind::Lunar => {
+            vec![(home.join(".lunarclient").join("profiles"), "Lunar profile")]
+        }
         ClientKind::NoRisk => vec![
             (data.join("norisk"), "NoRisk"),
             (data.join("NoRiskClient"), "NoRisk"),
@@ -82,7 +100,9 @@ fn find_game_dirs(root: &Path, depth: usize, out: &mut Vec<PathBuf>) {
     };
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().to_string();
-        if SKIP.contains(&name.as_str()) || name.starts_with('.') && name != ".minecraft" {
+        if SKIP.contains(&name.as_str())
+            || name.starts_with('.') && name != ".minecraft"
+        {
             continue;
         }
         if entry.file_type().is_ok_and(|t| t.is_dir()) {
@@ -96,12 +116,19 @@ fn find_game_dirs(root: &Path, depth: usize, out: &mut Vec<PathBuf>) {
 /// normal `.minecraft` unless changed in Lunar's settings).
 fn lunar_game_dir() -> Option<PathBuf> {
     let home = dirs::home_dir()?;
-    let configured = std::fs::read(home.join(".lunarclient/settings/launcher.json"))
-        .ok()
-        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
-        .and_then(|v| v["settings"]["gameDirectory"].as_str().map(PathBuf::from))
-        .filter(|p| p.is_dir());
-    configured.or_else(|| dirs::data_dir().map(|d| d.join(".minecraft")).filter(|p| p.is_dir()))
+    let configured =
+        std::fs::read(home.join(".lunarclient/settings/launcher.json"))
+            .ok()
+            .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+            .and_then(|v| {
+                v["settings"]["gameDirectory"].as_str().map(PathBuf::from)
+            })
+            .filter(|p| p.is_dir());
+    configured.or_else(|| {
+        dirs::data_dir()
+            .map(|d| d.join(".minecraft"))
+            .filter(|p| p.is_dir())
+    })
 }
 
 /// Where one kind of content lives for a game folder: the folder itself and,
@@ -117,18 +144,25 @@ fn content_dirs(kind: ClientKind, dir: &Path, folder: &str) -> Vec<PathBuf> {
 }
 
 fn count_entries(dir: &Path) -> usize {
-    std::fs::read_dir(dir).map(|d| d.flatten().count()).unwrap_or(0)
+    std::fs::read_dir(dir)
+        .map(|d| d.flatten().count())
+        .unwrap_or(0)
 }
 
 /// Lunar keeps Fabric/Forge mods in `mods/<fabric|forge>-<version>/`. The
 /// folder for this version if it has mods, else the one with the most.
 /// Returns the folder and its module ("fabric" or "forge").
-fn lunar_mods_dir(dir: &Path, game_version: &str) -> Option<(PathBuf, &'static str)> {
+fn lunar_mods_dir(
+    dir: &Path,
+    game_version: &str,
+) -> Option<(PathBuf, &'static str)> {
     let jars = |d: &Path| {
         std::fs::read_dir(d)
             .map(|r| {
                 r.flatten()
-                    .filter(|e| e.path().extension().is_some_and(|x| x == "jar"))
+                    .filter(|e| {
+                        e.path().extension().is_some_and(|x| x == "jar")
+                    })
                     .count()
             })
             .unwrap_or(0)
@@ -177,7 +211,11 @@ fn items_of(kind: ClientKind, dir: &Path) -> Vec<ImportItem> {
     }
     for (id, label, folders) in [
         ("resourcepacks", "Resource packs", &["resourcepacks"][..]),
-        ("shaderpacks", "Shader packs", &["shaderpacks", "shaders"][..]),
+        (
+            "shaderpacks",
+            "Shader packs",
+            &["shaderpacks", "shaders"][..],
+        ),
         ("screenshots", "Screenshots", &["screenshots"][..]),
         ("saves", "Worlds", &["saves"][..]),
     ] {
@@ -233,7 +271,8 @@ pub async fn import_sources(
                             .map(|n| n.to_string_lossy().to_string())
                             .unwrap_or_default()
                     });
-                let matches_version = kind == ClientKind::Lunar && name == wanted
+                let matches_version = kind == ClientKind::Lunar
+                    && name == wanted
                     || name.contains(&game_version);
                 let mut items = items;
                 let mut module = None;
@@ -243,18 +282,27 @@ pub async fn import_sources(
                         let n = std::fs::read_dir(mods_dir)
                             .map(|r| {
                                 r.flatten()
-                                    .filter(|e| e.path().extension().is_some_and(|x| x == "jar"))
+                                    .filter(|e| {
+                                        e.path()
+                                            .extension()
+                                            .is_some_and(|x| x == "jar")
+                                    })
                                     .count()
                             })
                             .unwrap_or(0);
                         items.push(ImportItem {
                             id: "mods".into(),
-                            label: if *kind_name == "forge" { "Forge mods" } else { "Fabric mods" }
-                                .into(),
+                            label: if *kind_name == "forge" {
+                                "Forge mods"
+                            } else {
+                                "Fabric mods"
+                            }
+                            .into(),
                             detail: Some(n.to_string()),
                         });
                     }
-                    module = Some(found.map_or("lunar", |(_, m)| m).to_string());
+                    module =
+                        Some(found.map_or("lunar", |(_, m)| m).to_string());
                 }
                 out.push(ImportSource {
                     path: dir.to_string_lossy().to_string(),
@@ -295,7 +343,12 @@ pub async fn import_from(
             match item.as_str() {
                 "servers" => copy_file(&source, &dest, "servers.dat")?,
                 "options" => {
-                    for f in ["options.txt", "optionsof.txt", "optionsshaders.txt", "optionsLC.txt"] {
+                    for f in [
+                        "options.txt",
+                        "optionsof.txt",
+                        "optionsshaders.txt",
+                        "optionsLC.txt",
+                    ] {
                         copy_file(&source, &dest, f)?;
                     }
                 }
@@ -320,11 +373,14 @@ pub async fn import_from(
                 // Lunar's Fabric mods go where Modrinth keeps mods; they're
                 // handed back to Lunar at launch.
                 "mods" if kind == ClientKind::Lunar => {
-                    if let Some((mods_dir, _)) = lunar_mods_dir(&source, &game_version) {
+                    if let Some((mods_dir, _)) =
+                        lunar_mods_dir(&source, &game_version)
+                    {
                         std::fs::create_dir_all(dest.join("mods"))?;
                         for entry in std::fs::read_dir(&mods_dir)?.flatten() {
                             let path = entry.path();
-                            let target = dest.join("mods").join(entry.file_name());
+                            let target =
+                                dest.join("mods").join(entry.file_name());
                             if path.is_file()
                                 && path.extension().is_some_and(|x| x == "jar")
                                 && !target.exists()
@@ -346,10 +402,12 @@ pub async fn import_from(
 /// Only folders under one of the client's own roots can be copied from, and
 /// "<root>/../somewhere" doesn't count as under it.
 fn is_allowed_source(roots: &[(PathBuf, &'static str)], source: &Path) -> bool {
-    !source
-        .components()
-        .any(|c| matches!(c, std::path::Component::ParentDir | std::path::Component::CurDir))
-        && roots.iter().any(|(root, _)| source.starts_with(root))
+    !source.components().any(|c| {
+        matches!(
+            c,
+            std::path::Component::ParentDir | std::path::Component::CurDir
+        )
+    }) && roots.iter().any(|(root, _)| source.starts_with(root))
 }
 
 fn copy_file(from_dir: &Path, to_dir: &Path, name: &str) -> crate::Result<()> {
@@ -453,24 +511,39 @@ mod tests {
         touch(&d.join("shaders/s.zip"));
         std::fs::create_dir_all(d.join("screenshots")).unwrap();
         let items = items_of(ClientKind::NoRisk, d);
-        let summary: Vec<(&str, Option<&str>)> =
-            items.iter().map(|i| (i.id.as_str(), i.detail.as_deref())).collect();
+        let summary: Vec<(&str, Option<&str>)> = items
+            .iter()
+            .map(|i| (i.id.as_str(), i.detail.as_deref()))
+            .collect();
         assert_eq!(
             summary,
-            [("options", None), ("resourcepacks", Some("2")), ("shaderpacks", Some("1"))]
+            [
+                ("options", None),
+                ("resourcepacks", Some("2")),
+                ("shaderpacks", Some("1"))
+            ]
         );
     }
 
     #[test]
     fn only_the_clients_own_folders_can_be_copied_from() {
-        let roots = vec![(PathBuf::from("/home/me/.lunarclient/profiles"), "Lunar profile")];
-        assert!(is_allowed_source(&roots, Path::new("/home/me/.lunarclient/profiles/1.8")));
+        let roots = vec![(
+            PathBuf::from("/home/me/.lunarclient/profiles"),
+            "Lunar profile",
+        )];
+        assert!(is_allowed_source(
+            &roots,
+            Path::new("/home/me/.lunarclient/profiles/1.8")
+        ));
         assert!(!is_allowed_source(&roots, Path::new("/home/me/Documents")));
         assert!(!is_allowed_source(
             &roots,
             Path::new("/home/me/.lunarclient/profiles/../../.ssh")
         ));
-        assert!(!is_allowed_source(&roots, Path::new("/home/me/.lunarclient/profiles-other")));
+        assert!(!is_allowed_source(
+            &roots,
+            Path::new("/home/me/.lunarclient/profiles-other")
+        ));
     }
 
     #[test]
@@ -482,7 +555,10 @@ mod tests {
         std::fs::create_dir_all(to.path().join("packs")).unwrap();
         std::fs::write(to.path().join("packs/a.zip"), b"mine").unwrap();
         copy_dir(&from.path().join("packs"), &to.path().join("packs")).unwrap();
-        assert_eq!(std::fs::read(to.path().join("packs/a.zip")).unwrap(), b"mine");
+        assert_eq!(
+            std::fs::read(to.path().join("packs/a.zip")).unwrap(),
+            b"mine"
+        );
         assert!(to.path().join("packs/sub/b.zip").exists());
         // Missing sources are fine.
         copy_dir(&from.path().join("nope"), &to.path().join("nope")).unwrap();

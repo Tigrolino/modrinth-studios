@@ -21,6 +21,16 @@ export function isPterodactylServerId(serverId: string | null | undefined) {
 	return String(serverId ?? '').startsWith('ptero-')
 }
 
+/** Modrinth Studios: true for servers Sylvite hosts on this PC. */
+export function isLocalServerId(serverId: string | null | undefined) {
+	return String(serverId ?? '').startsWith('local-')
+}
+
+/** Modrinth Studios: any server that isn't on Modrinth Hosting (no billing, sharing or support). */
+export function isSelfHostedServerId(serverId: string | null | undefined) {
+	return isPterodactylServerId(serverId) || isLocalServerId(serverId)
+}
+
 /**
  * Modrinth Studios: loaders a Pterodactyl server can switch to. Single-jar loaders
  * (vanilla, Fabric, Paper, Purpur) can be dropped in by Studio; Forge, NeoForge

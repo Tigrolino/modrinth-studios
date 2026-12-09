@@ -8,6 +8,8 @@ pub mod friends;
 pub mod handler;
 pub mod instance;
 pub mod jre;
+// Modrinth Studios addition, see packages/app-lib/src/api/local_servers/mod.rs
+pub mod local_servers;
 pub mod logs;
 pub mod metadata;
 pub mod minecraft_auth;

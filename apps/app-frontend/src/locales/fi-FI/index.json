@@ -521,9 +521,6 @@
   "app.hosting.update-required.download": {
     "message": "Päivitä"
   },
-  "app.hosting.update-required.rinthbot-alt": {
-    "message": "Innokas Modrinth -botti"
-  },
   "app.hosting.update-required.title": {
     "message": "Modrinth -ohjelman päivitys vaaditaan"
   },

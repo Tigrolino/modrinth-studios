@@ -4,12 +4,14 @@
  *
  * Rendered twice through slots of ServersManagePageIndex so it blends in
  * with the Modrinth list:
- *  - part="actions": the "Connect panel" button (next to "New server") + its modal
+ *  - part="actions": the "Connect Pterodactyl server" dialog, opened from the
+ *    page's "Add server" menu or empty page (see requestSelfHostedConnect)
  *  - part="list":    one section per panel, styled like "Your servers"
  */
-import { PlusIcon, RefreshCwIcon, TrashIcon } from '@modrinth/assets'
+import { RefreshCwIcon, TrashIcon } from '@modrinth/assets'
 import {
 	Button,
+	HostingSourceTag,
 	IconButton,
 	injectNotificationManager,
 	Input,
@@ -94,7 +96,7 @@ async function connect() {
 }
 
 async function disconnect(panelId: string, name: string) {
-	if (!window.confirm(`Remove ${name} from Studio? Nothing on the panel is changed.`)) return
+	if (!window.confirm(`Remove ${name} from Sylvite? Nothing on the panel is changed.`)) return
 	await removePanel(panelId)
 	await queryClient.invalidateQueries({ queryKey: ['pterodactyl'] })
 }
@@ -102,14 +104,9 @@ async function disconnect(panelId: string, name: string) {
 
 <template>
 	<template v-if="part === 'actions'">
-		<Button class="!shrink-0" @click="openAddModal">
-			<PlusIcon />
-			Connect panel
-		</Button>
-
 		<NewModal
 			ref="addModal"
-			header="Connect Pterodactyl panel"
+			header="Connect Pterodactyl server"
 			width="34rem"
 			max-width="calc(100vw - 2rem)"
 		>
@@ -162,11 +159,12 @@ async function disconnect(panelId: string, name: string) {
 		</div>
 
 		<section v-for="entry in panels" :key="entry.panel.id" class="flex flex-col gap-3">
-			<div class="group flex items-center justify-between gap-2">
+			<div class="group flex items-center gap-2.5">
 				<h2 class="m-0 flex min-w-0 items-baseline gap-2 text-xl font-semibold text-primary">
 					<span class="truncate">{{ entry.panel.name }}</span>
-					<span class="truncate text-sm font-normal text-secondary">{{ entry.panel.url }}</span>
 				</h2>
+				<HostingSourceTag source="pterodactyl" />
+				<span class="mr-auto truncate text-sm text-secondary">{{ entry.panel.url }}</span>
 				<div
 					class="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
 				>

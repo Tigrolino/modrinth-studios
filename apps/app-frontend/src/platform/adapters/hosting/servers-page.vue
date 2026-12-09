@@ -6,6 +6,9 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed } from 'vue'
 
 import { config } from '@/config'
+import { localServers } from '@/platform/local/bridge'
+import CreateLocalServerModal from '@/platform/local/CreateLocalServerModal.vue'
+import LocalServersSection from '@/platform/local/LocalServersSection.vue'
 import PterodactylServersSection from '@/platform/pterodactyl/PterodactylServersSection.vue'
 import { listAllPteroServers } from '@/platform/pterodactyl/server'
 import { useRootBreadcrumb } from '@/shared/breadcrumbs'
@@ -35,7 +38,14 @@ const { data: pteroPanels } = useQuery({
 	queryFn: listAllPteroServers,
 	staleTime: 15_000,
 })
-const hasPteroPanels = computed(() => (pteroPanels.value?.length ?? 0) > 0)
+const { data: localList } = useQuery({
+	queryKey: ['local-servers', 'list'],
+	queryFn: () => localServers.list(),
+	staleTime: 5_000,
+})
+const hasPteroPanels = computed(
+	() => (pteroPanels.value?.length ?? 0) > 0 || (localList.value?.length ?? 0) > 0,
+)
 </script>
 
 <template>
@@ -49,7 +59,9 @@ const hasPteroPanels = computed(() => (pteroPanels.value?.length ?? 0) > 0)
 			<PterodactylServersSection part="actions" />
 		</template>
 		<template #sections="{ search }">
+			<LocalServersSection :search="search" />
 			<PterodactylServersSection part="list" :search="search" />
 		</template>
 	</ServersManagePageIndex>
+	<CreateLocalServerModal />
 </template>

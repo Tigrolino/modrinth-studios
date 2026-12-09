@@ -164,7 +164,9 @@
 												? formatMessage(commonMessages.installingLabel)
 												: serverProjectSelected
 													? formatMessage(commonMessages.selectedLabel)
-													: formatMessage(commonMessages.installButton)
+													: localSetupPick
+														? 'Use for server'
+														: formatMessage(commonMessages.installButton)
 								}}
 							</Button>
 							<TeleportOverflowMenu
@@ -322,6 +324,11 @@ import { get_by_instance_id } from '@/helpers/process'
 import { get_categories, get_game_versions, get_loaders } from '@/helpers/tags'
 import { getServerAddress } from '@/helpers/worlds'
 import { useServerInstallContent } from '@/platform/adapters/browse/server-install-content'
+import {
+	isLocalSetupBrowse,
+	LOCAL_SETUP_RESUME,
+	pickedModpack,
+} from '@/platform/local/setup-handoff'
 import { injectContentInstall } from '@/providers/content-install'
 import { injectServerInstall } from '@/providers/server-install'
 import { provideBreadcrumbParent, useBreadcrumb } from '@/shared/breadcrumbs'
@@ -907,7 +914,22 @@ watch(
 	},
 )
 
+const localSetupPick = computed(
+	() => isLocalSetupBrowse(route.query) && data.value?.project_type === 'modpack',
+)
+
 async function install(version) {
+	if (localSetupPick.value && data.value) {
+		pickedModpack.value = {
+			project_id: data.value.id,
+			title: data.value.title,
+			description: data.value.description,
+			icon_url: data.value.icon_url ?? null,
+			downloads: data.value.downloads,
+		}
+		await router.push(LOCAL_SETUP_RESUME)
+		return
+	}
 	if (serverProjectInstallContext.value && data.value) {
 		if (serverProjectSelected.value) {
 			serverInstallContent.removeQueuedServerInstall(data.value.id)

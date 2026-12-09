@@ -229,9 +229,8 @@ fn main() {
                 ));
             }
 
-            if let Some(win) = app.get_window("main") {
-                let _ = win.set_focus();
-            }
+            // Modrinth Studios: also brings Sylvite back from the tray.
+            api::local_servers::show_window(app);
         }))
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_os::init())
@@ -378,6 +377,7 @@ fn main() {
         .plugin(api::replays::init())
         .plugin(api::studio::init())
         .plugin(api::pterodactyl::init())
+        .plugin(api::local_servers::init())
         .plugin(api::studio_clients::init())
         .plugin(api::worlds::init())
         .manage(PendingUpdateData::default())
@@ -411,6 +411,14 @@ fn main() {
                 {
                     tracing::warn!(
                         "Failed to flush pending Minecraft skin change before exit: {error}"
+                    );
+                }
+
+                // Modrinth Studios: let servers hosted on this PC save and
+                // stop before Sylvite closes.
+                if matches!(&event, tauri::RunEvent::ExitRequested { .. }) {
+                    tauri::async_runtime::block_on(
+                        theseus::local_servers::stop_all(),
                     );
                 }
 

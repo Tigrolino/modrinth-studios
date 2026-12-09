@@ -1,6 +1,6 @@
 Hey everyone,
 
-This is the biggest Modrinth Studios update so far. You can now play **Lunar Client**, **LabyMod**, **NoRisk Client** and **Horizon** straight from the app: no extra launchers, no juggling folders. They install like any other instance, show up in your library, and each one gets its own pages for news, content and more.
+This is the biggest Sylvite update so far. You can now play **Lunar Client**, **LabyMod**, **NoRisk Client** and **Horizon** straight from the app: no extra launchers, no juggling folders. They install like any other instance, show up in your library, and each one gets its own pages for news, content and more.
 
 ### TL;DR
 
@@ -33,7 +33,7 @@ Press **Create instance** and the client downloads in the background, right in t
 
 ## Bring your stuff over
 
-Already play on one of these clients? Turn on **Copy from …** while creating the instance. Studios finds the client's own folders on your PC and copies:
+Already play on one of these clients? Turn on **Copy from …** while creating the instance. Sylvite finds the client's own folders on your PC and copies:
 
 - your **servers** and **settings and keybinds**
 - **resource packs** and **shader packs**
@@ -79,7 +79,7 @@ Instance settings have a new **Client** tab at the top. From there you can switc
 
 ## Good to know
 
-Client installations are new, and they're unofficial: none of these clients is made by us, and each one is launched the way its own launcher does it. That means a client can break for a while when it changes how it works, until Studios catches up. If something won't start, **Check for updates** in the Client settings tab fixes most problems. If it doesn't, let us know on GitHub.
+Client installations are new, and they're unofficial: none of these clients is made by us, and each one is launched the way its own launcher does it. That means a client can break for a while when it changes how it works, until Sylvite catches up. If something won't start, **Check for updates** in the Client settings tab fixes most problems. If it doesn't, let us know on GitHub.
 
 A few things work a little differently than in the official launchers:
 

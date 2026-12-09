@@ -1,4 +1,4 @@
-# What's in Modrinth Studios
+# What's in Sylvite
 
 Everything here is on top of the normal Modrinth App. If something isn't listed, it works the same as in the official app.
 
@@ -18,11 +18,11 @@ Client installations are unofficial. Each client is launched the way its own lau
 
 ## News
 
-The News panel also shows Modrinth Studios' own update articles, and both kinds of article open inside the app instead of the browser. The article for a big update opens once by itself the first time you start that version.
+The News panel also shows Sylvite's own update articles, and both kinds of article open inside the app instead of the browser. The article for a big update opens once by itself the first time you start that version.
 
 ## CurseForge modpacks
 
-Drop a CurseForge modpack export (.zip) onto the app, or pick it under Create instance → Upload a modpack, to install it. CurseForge only lists a pack's mods by number and needs an API key to download them, so Studio finds each mod on Modrinth by name instead and uses the version made for the pack's Minecraft version and loader. The pack's settings, worlds and other files are copied as they are. Before installing, it shows how many mods it found and links the ones that aren't on Modrinth so you can download them yourself. Versions can differ slightly from the original pack.
+Drop a CurseForge modpack export (.zip) onto the app, or pick it under Create instance → Upload a modpack, to install it. CurseForge only lists a pack's mods by number and needs an API key to download them, so Sylvite finds each mod on Modrinth by name instead and uses the version made for the pack's Minecraft version and loader. The pack's settings, worlds and other files are copied as they are. Before installing, it shows how many mods it found and links the ones that aren't on Modrinth so you can download them yourself. Versions can differ slightly from the original pack.
 
 ## Hosting your own servers
 
@@ -43,9 +43,23 @@ Pterodactyl servers open in the same pages Modrinth Hosting uses, so you get:
 
 Pumpkin servers work too, including plugins.
 
-Studio saves a few things Pterodactyl has no place for, like the list of installed mods, in a hidden `.modrinth-studio` folder on the server. Don't delete it unless you want the app to forget that info.
+Sylvite saves a few things Pterodactyl has no place for, like the list of installed mods, in a hidden `.modrinth-studio` folder on the server. Don't delete it unless you want the app to forget that info.
 
 Some things need an admin key on the panel, like changing a server's egg or its RAM and CPU limits, so the app can't do them. Those options are hidden or show a short note instead.
+
+## Servers on this PC
+
+Hosting → Add server → **Host on this PC** runs a Minecraft server on your own computer. Pick the software (Paper, Purpur, Folia, Leaves, Velocity, Fabric, NeoForge, Forge, Quilt, Arclight, Youer, Banner, Sponge, Vanilla or Pumpkin) and a Minecraft version, or start from a Modrinth modpack or one of your instances. Sylvite downloads the server and the right Java by itself. Progress shows in the downloads menu.
+
+These servers open in the same pages as other hosted servers: console, content, files, backups, analytics and settings. The header shows the addresses to join from this PC, from your home network and, if it's on, from Bedrock. The ⋮ menu opens the server's folders and copies its join address.
+
+- **Bedrock players:** one switch adds Geyser and Floodgate (Pumpkin has Bedrock built in). Files Sylvite adds are marked "Added by Sylvite" in the Content tab.
+- **Several servers at once:** each server gets its own port. If two servers share one, the second moves to a free port when it starts.
+- **Server settings:** who can join, ports, Java and memory, start with the PC, restart after a crash or daily, stop when empty, reset or replace the world, and delete the server.
+- **Closing Sylvite:** if a server is running, Sylvite asks whether to keep it running in the tray or stop it. You can change the answer later in Settings → Behavior.
+- **Pumpkin plugins:** Pumpkin's own plugins can be uploaded in the Content tab. Paper and Spigot plugins can be uploaded too: Sylvite then adds PatchBukkit, an early add-on that tries to run them, and Java 25. Simple plugins may work, most won't.
+
+Each server lives in its own folder with its own Java. On Windows they run outside the sandbox (it blocks connections from this PC) but are still kept apart: their own folder, a memory limit, and they stop when Sylvite is closed with "Stop and close".
 
 ## Server analytics
 

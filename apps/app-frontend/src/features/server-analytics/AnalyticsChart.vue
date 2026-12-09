@@ -243,7 +243,7 @@ const tooltipLeft = computed(() =>
 				fill="var(--color-button-bg)"
 				opacity="0.45"
 			>
-				<title>Not recorded (Studio wasn't open on this server)</title>
+				<title>Not recorded (Sylvite wasn't open on this server)</title>
 			</rect>
 			<template v-if="type === 'line'">
 				<g v-for="(p, si) in linePaths" :key="si">

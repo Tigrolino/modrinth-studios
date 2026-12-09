@@ -16,7 +16,7 @@
 		<div v-else-if="result" class="flex flex-col gap-4">
 			<p class="m-0 text-secondary">
 				This is a CurseForge modpack for Minecraft {{ result.gameVersion }}
-				<template v-if="result.loader !== 'vanilla'">({{ loaderName }})</template>. Studio installs
+				<template v-if="result.loader !== 'vanilla'">({{ loaderName }})</template>. Sylvite installs
 				its mods from Modrinth instead, so a few versions may differ from the original pack. Its
 				settings, worlds and other files are copied as they are.
 			</p>
