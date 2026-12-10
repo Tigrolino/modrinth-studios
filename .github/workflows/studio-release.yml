@@ -3,8 +3,8 @@ name: Sylvite release
 # Sylvite addition. This is a new, self-contained workflow — it
 # does not touch or reuse Modrinth's own theseus-build.yml/theseus-release.yml,
 # which are wired to Modrinth's private S3 bucket and code-signing certs we
-# don't have. Push a tag like `studio-v1.4.0` to build the app for Windows,
-# Linux and macOS, sign the update artifacts with our own updater key, and
+# don't have. Push a tag like `studio-v1.4.0` to build the app for Windows
+# and Linux, sign the update artifacts with our own updater key, and
 # publish one GitHub release with a `latest.json` that
 # apps/app/tauri-release.conf.json points the in-app updater at.
 #
@@ -24,9 +24,8 @@ name: Sylvite release
 #     setting this up; ask for it again with `tauri signer generate` if lost
 #     — you'll also need to update the pubkey in tauri-release.conf.json).
 #
-# The builds aren't code-signed (that needs paid Apple/Windows certificates),
-# so Windows shows a SmartScreen prompt and macOS needs "Open anyway"; the
-# download page explains both.
+# The builds aren't code-signed (that needs a paid certificate), so Windows
+# shows a SmartScreen prompt; the download page explains it.
 
 on:
   push:
@@ -79,11 +78,6 @@ jobs:
           - name: Linux
             platform: ubuntu-22.04
             args: ''
-          # One download for both Apple Silicon and Intel Macs.
-          - name: macOS
-            platform: macos-latest
-            args: --target universal-apple-darwin
-            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
     runs-on: ${{ matrix.platform }}
     steps:
       - name: Check out code
@@ -140,8 +134,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          # The DMG layout step needs a GUI session that CI runners don't have.
-          TAURI_BUNDLER_DMG_IGNORE_CI: 'true'
         with:
           projectPath: apps/app
           releaseId: ${{ needs.create-release.outputs.release-id }}
@@ -161,7 +153,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern latest.json --dir .
-          for platform in windows-x86_64 linux-x86_64 darwin-aarch64 darwin-x86_64; do
+          for platform in windows-x86_64 linux-x86_64; do
             if ! jq -e --arg p "$platform" '.platforms[$p].url' latest.json >/dev/null; then
               echo "::error::latest.json has no entry for $platform. Re-run the failed build job, then this one."
               exit 1

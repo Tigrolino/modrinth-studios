@@ -6,12 +6,12 @@
 		<title>Sylvite — Download</title>
 		<meta
 			name="description"
-			content="Sylvite is an unofficial fork of the Modrinth App with Lunar Client, LabyMod, NoRisk and Horizon as instances, a Play mode home screen, servers on your own PC and instance archiving. Free for Windows, macOS and Linux."
+			content="Sylvite is an unofficial fork of the Modrinth App with Lunar Client, LabyMod, NoRisk and Horizon as instances, a Play mode home screen, servers on your own PC and instance archiving. Free for Windows and Linux."
 		/>
 		<meta property="og:title" content="Sylvite" />
 		<meta
 			property="og:description"
-			content="The Modrinth App with extras. Free for Windows, macOS and Linux."
+			content="The Modrinth App with extras. Free for Windows and Linux."
 		/>
 		<meta property="og:image" content="img/play-home.webp" />
 		<link rel="icon" href="icon.png" />
@@ -485,7 +485,7 @@
 			}
 			.platforms {
 				display: grid;
-				grid-template-columns: repeat(3, 1fr);
+				grid-template-columns: repeat(2, 1fr);
 				gap: 16px;
 			}
 			.card {
@@ -824,11 +824,6 @@
 					d="M3 5.5 10.5 4.5v7H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"
 				/>
 			</symbol>
-			<symbol id="i-apple" viewBox="0 0 24 24" fill="currentColor">
-				<path
-					d="M16.4 12.7c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8s-1.9-.8-3-.8c-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.6zM14.1 5.6c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3z"
-				/>
-			</symbol>
 			<symbol
 				id="i-linux"
 				viewBox="0 0 24 24"
@@ -938,7 +933,7 @@
 				<div>
 					<span class="eyebrow"
 						><span class="dot"></span
-						><span id="eyebrow-text">Free for Windows, macOS and Linux</span></span
+						><span id="eyebrow-text">Free for Windows and Linux</span></span
 					>
 					<h1>Your Minecraft launcher, <span class="accent">with extras.</span></h1>
 					<p class="lead">
@@ -958,9 +953,6 @@
 					<div class="os-row">
 						<span
 							><svg><use href="#i-windows" /></svg>Windows</span
-						>
-						<span
-							><svg><use href="#i-apple" /></svg>macOS</span
 						>
 						<span
 							><svg><use href="#i-linux" /></svg>Linux</span
@@ -1259,19 +1251,6 @@
 							></a>
 						</div>
 					</div>
-					<div class="card" data-os="mac">
-						<span class="badge">Your system</span>
-						<h3>
-							<svg><use href="#i-apple" /></svg>macOS
-						</h3>
-						<p>Apple Silicon and Intel, macOS 11 or newer.</p>
-						<div class="files">
-							<a class="file" data-asset="mac-dmg" href="#"
-								>Disk image<span class="right"
-									><span class="size">.dmg</span><svg><use href="#i-download" /></svg></span
-							></a>
-						</div>
-					</div>
 					<div class="card" data-os="linux">
 						<span class="badge">Your system</span>
 						<h3>
@@ -1313,24 +1292,6 @@
 								SmartScreen doesn't know the app yet. Click <strong>More info</strong>, then
 								<strong>Run anyway</strong>.
 							</p>
-						</div>
-					</details>
-					<details data-os="mac">
-						<summary>macOS says the app "can't be opened" or "is damaged"</summary>
-						<div class="body">
-							<ol>
-								<li>Open the .dmg and drag Sylvite into Applications.</li>
-								<li>
-									Open it once. When macOS refuses, go to
-									<strong>System Settings → Privacy &amp; Security</strong> and click
-									<strong>Open Anyway</strong>.
-								</li>
-								<li>
-									If it says the app is damaged, run this in Terminal and open it again:<br /><code
-										>xattr -cr "/Applications/Sylvite.app"</code
-									>
-								</li>
-							</ol>
 						</div>
 					</details>
 					<details data-os="linux">
@@ -1413,14 +1374,12 @@
 			const MATCHERS = {
 				'windows-setup': (n) => /x64-setup\.exe$/i.test(n),
 				'windows-msi': (n) => /x64.*\.msi$/i.test(n),
-				'mac-dmg': (n) => /\.dmg$/i.test(n),
 				'linux-appimage': (n) => /\.AppImage$/i.test(n),
 				'linux-deb': (n) => /amd64\.deb$/i.test(n),
 				'linux-rpm': (n) => /x86_64\.rpm$/i.test(n),
 			}
 			const PRIMARY = {
 				windows: { asset: 'windows-setup', name: 'Windows' },
-				mac: { asset: 'mac-dmg', name: 'macOS' },
 				linux: { asset: 'linux-appimage', name: 'Linux' },
 			}
 
@@ -1457,10 +1416,13 @@
 				document.getElementById('cta-label').textContent = `Download for ${PRIMARY[os].name}`
 				document.querySelector(`.card[data-os="${os}"]`)?.classList.add('current')
 				document.querySelector(`details[data-os="${os}"]`)?.setAttribute('open', '')
+			} else if (os === 'mac') {
+				document.getElementById('primary-label').textContent = 'See downloads'
+				showNotice('Sylvite is available for Windows and Linux. There is no macOS version.')
 			} else if (os === 'mobile') {
 				document.getElementById('primary-label').textContent = 'See downloads'
 				showNotice(
-					'Sylvite runs on computers (Windows, macOS and Linux), not on phones or tablets.',
+					'Sylvite runs on Windows and Linux computers, not on phones or tablets.',
 				)
 			}
 

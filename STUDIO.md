@@ -123,11 +123,11 @@ You can choose the text and images shown on Discord while you play.
 
 ## Downloads and releases
 
-Pushing a tag like `studio-v1.4.1` builds the app for Windows, Linux and macOS (`.github/workflows/studio-release.yml`) and publishes them together as one release once all three are done. The download page in `studio-site/` is published to GitHub Pages (`.github/workflows/studio-site.yml`) and always offers the newest release, so it only needs updating when the page itself changes.
+Pushing a tag like `studio-v1.4.1` builds the app for Windows and Linux (`.github/workflows/studio-release.yml`) and publishes them together as one release once both are done. There is no macOS build. The download page in `studio-site/` is published to GitHub Pages (`.github/workflows/studio-site.yml`) and always offers the newest release, so it only needs updating when the page itself changes.
 
 One-time setup for the page: repo Settings → Pages → Source: "GitHub Actions".
 
-The builds aren't code-signed, so Windows shows a SmartScreen prompt and macOS needs "Open anyway". The download page explains both. On Linux the app's binary is called `Sylvite`, so the .deb and .rpm can be installed next to the official Modrinth App.
+The builds aren't code-signed, so Windows shows a SmartScreen prompt. The download page explains it. On Linux the app's binary is called `Sylvite`, so the .deb and .rpm can be installed next to the official Modrinth App.
 
 ## License
 

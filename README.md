@@ -14,7 +14,7 @@ This project isn't affiliated with Modrinth or Rinth, Inc. If you want the offic
 
 ## Download
 
-Get it from the **[download page](https://tigrolino.github.io/modrinth-studios/)**. It picks the right file for your system: Windows, macOS (Apple Silicon and Intel) or Linux (AppImage, .deb or .rpm). Every file is also on the [releases page](https://github.com/Tigrolino/modrinth-studios/releases). The app updates itself when a new version is out.
+Get it from the **[download page](https://tigrolino.github.io/modrinth-studios/)**. It picks the right file for your system: Windows or Linux (AppImage, .deb or .rpm). Every file is also on the [releases page](https://github.com/Tigrolino/modrinth-studios/releases). The app updates itself when a new version is out.
 
 It can be installed next to the official Modrinth App without problems.
 
