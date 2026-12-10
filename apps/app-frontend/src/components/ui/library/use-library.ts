@@ -9,9 +9,14 @@ import { useRoute, useRouter } from 'vue-router'
 
 import type { InstanceCard } from '@/features/instances/use-instance-actions'
 import { useInstanceMenu } from '@/features/instances/use-instance-menu'
+import type { ArchivedLibraryInstance } from '@/features/library/archived-instances/types'
+import { useArchivedInstanceMenu } from '@/features/library/archived-instances/use-archived-instance-menu'
+import { useArchivedInstances } from '@/features/library/archived-instances/use-archived-instances'
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
 import {
+	isArchivedInstance,
 	isOwnedByOthers,
+	isPlaceholderInstance,
 	isSharedLibraryInstance,
 	isUninstalledSharedInstance,
 	type LibraryInstance,
@@ -115,6 +120,8 @@ function createLibraryState(instances: Ref<GameInstance[]>) {
 	const { hiddenIds: hiddenInstanceIds } = useHiddenInstances()
 	const { getInstanceOptions } = useInstanceMenu()
 	const { getSharedInstanceOptions } = useSharedInstanceMenu()
+	const { archivedInstances } = useArchivedInstances()
+	const { getArchivedInstanceOptions } = useArchivedInstanceMenu()
 
 	const search = librarySearch
 	const storedFilters = useStorage<LibraryFilters>(
@@ -347,22 +354,25 @@ function createLibraryState(instances: Ref<GameInstance[]>) {
 
 	const getInstanceType = (instance: LibraryInstance) => {
 		if (isUninstalledSharedInstance(instance)) return 'modpack'
+		if (isArchivedInstance(instance)) return 'custom'
 		if (!instance.link) return 'custom'
 		if (serverProjectIds.value.has(instance.link.project_id ?? '')) return 'server'
 		return 'modpack'
 	}
-	const getInstanceInstallState = (instance: LibraryInstance) =>
-		isUninstalledSharedInstance(instance) ? 'not_installed' : 'installed'
+	const getInstanceInstallState = (instance: LibraryInstance) => {
+		if (isArchivedInstance(instance)) return 'archived'
+		return isUninstalledSharedInstance(instance) ? 'not_installed' : 'installed'
+	}
 	const getEffectiveInstanceGroupIds = (instance: LibraryInstance) =>
-		isUninstalledSharedInstance(instance)
+		isPlaceholderInstance(instance)
 			? []
 			: (pendingInstanceGroupIds.value.get(instance.id) ?? instance.group_ids)
 	const getInstalledTimestamp = (
 		instance: LibraryInstance,
 		key: 'last_played' | 'created' | 'modified',
-	) => dayjs(isUninstalledSharedInstance(instance) ? 0 : (instance[key] ?? 0))
+	) => dayjs(isPlaceholderInstance(instance) ? 0 : (instance[key] ?? 0))
 	const getTimePlayed = (instance: LibraryInstance) =>
-		isUninstalledSharedInstance(instance)
+		isPlaceholderInstance(instance)
 			? 0
 			: instance.recent_time_played + instance.submitted_time_played
 	const haveSameGroupIds = (first: string[], second: string[]) =>
@@ -391,6 +401,9 @@ function createLibraryState(instances: Ref<GameInstance[]>) {
 	const allLibraryInstances = computed<LibraryInstance[]>(() => [
 		...instances.value.filter((instance) => !instance.launch_blocked),
 		...uninstalledSharedInstances.value,
+		...archivedInstances.value.filter(
+			(archived) => !instances.value.some((instance) => instance.id === archived.id),
+		),
 	])
 
 	const libraryInstances = computed(() =>
@@ -1220,6 +1233,13 @@ function createLibraryState(instances: Ref<GameInstance[]>) {
 		instanceOptions.value?.open(event, getInstanceOptions(item, { removeFromGroupId }))
 	}
 
+	const handleArchivedInstanceContextMenu = (
+		event: MouseEvent,
+		instance: ArchivedLibraryInstance,
+	) => {
+		instanceOptions.value?.open(event, getArchivedInstanceOptions(instance))
+	}
+
 	const handleUninstalledSharedInstanceContextMenu = (
 		event: MouseEvent,
 		instance: UninstalledSharedInstance,
@@ -1292,6 +1312,7 @@ function createLibraryState(instances: Ref<GameInstance[]>) {
 		moveGroup,
 		handleInstanceContextMenu,
 		handleUninstalledSharedInstanceContextMenu,
+		handleArchivedInstanceContextMenu,
 	}
 }
 

@@ -417,7 +417,7 @@ const nextAutoBackupLabel = computed(() => {
 const createDisabledReason = computed(() => {
 	if (!canManageBackups.value) return permissionDeniedMessage.value
 	const limit = options.value?.split_manual ?? 0
-	// Modrinth Studios: Pterodactyl servers default to a backup limit of 0, set by the panel admin.
+	// Sylvite: Pterodactyl servers default to a backup limit of 0, set by the panel admin.
 	if (String(serverId ?? '').startsWith('ptero-') && (options.value?.limit ?? 0) === 0) {
 		return 'This server has a backup limit of 0. A panel admin can raise it under Admin → Servers → (server) → Build Configuration → Backup Limit.'
 	}

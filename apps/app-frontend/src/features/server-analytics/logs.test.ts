@@ -27,7 +27,15 @@ describe('server log parsing', () => {
 			].join('\n'),
 			DAY,
 		)
-		expect(kinds(events)).toEqual(['start', 'join', 'chat', 'chat', 'command', 'advancement', 'leave'])
+		expect(kinds(events)).toEqual([
+			'start',
+			'join',
+			'chat',
+			'chat',
+			'command',
+			'advancement',
+			'leave',
+		])
 		expect(events[0]).toMatchObject({ kind: 'start', seconds: 3.512, t: at(10) })
 		expect(events[5]).toMatchObject({ player: 'Steve', name: 'Stone Age' })
 	})

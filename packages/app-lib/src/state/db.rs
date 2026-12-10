@@ -42,32 +42,16 @@ async fn open_migrated_app_db(db_path: &Path) -> crate::Result<Pool<Sqlite>> {
         );
     }
 
-    // Modrinth Studios fix: strip any of Studio's own migration versions out
-    // of the legacy sqlx::migrate!()-tracked table *before* migrate!() runs
-    // and validates it — see studio_migrations.rs for the full why. Skipping
-    // this step (or running it after migrate!()) makes Studio's own
-    // migrator hit the exact "previously applied but is missing in the
-    // resolved migrations" error this fix exists to solve, just against
-    // itself instead of the official app.
+    // Sylvite fix: remove Sylvite's own migrations from the sqlx table before migrate!() validates it.
     super::studio_migrations::reconcile_legacy_rows(&pool).await?;
 
-    // Modrinth Studios fix: the shared AppData database may also have
-    // migrations applied by a *different build* of this same crate than the
-    // one currently running — e.g. the person's separate official Modrinth
-    // App install has since shipped upstream migrations Studio's own fork
-    // hasn't caught up to yet, and vice versa for the Studio-only
-    // migrations `reconcile_legacy_rows` just cleared out above. By default
-    // sqlx::migrate!() hard-errors the moment `_sqlx_migrations` contains
-    // any row it doesn't resolve locally ("was previously applied but is
-    // missing in the resolved migrations") — `set_ignore_missing` tells it
-    // to tolerate that instead of refusing to start, which is exactly the
-    // documented use case for two applications sharing one database.
+    // Sylvite fix: tolerate migrations applied by the Modrinth app that this build doesn't have.
     let mut migrator = sqlx::migrate!();
     migrator.set_ignore_missing(true);
     migrator.run(&pool).await?;
 
-    // Apply any of Studio's own schema additions that are still genuinely
-    // new (a fresh install, or a Studio migration added after this fix).
+    // Apply any of Sylvite's own schema additions that are still genuinely
+    // new (a fresh install, or a Sylvite migration added after this fix).
     // Must run after the migrate!() call above, since some of Studio's
     // migrations reference tables upstream's migrations create.
     super::studio_migrations::apply_pending(&pool).await?;
@@ -126,16 +110,17 @@ async fn record_current_app_version(pool: &Pool<Sqlite>) -> crate::Result<()> {
         }
     }
 
-    sqlx::query!(
+    sqlx::query(
         "
 		INSERT INTO app_metadata (key, value, updated_at)
-		VALUES ('app_version', ?, unixepoch())
+		VALUES (?, ?, unixepoch())
 		ON CONFLICT(key) DO UPDATE SET
 			value = excluded.value,
 			updated_at = excluded.updated_at
 		",
-        env!("CARGO_PKG_VERSION"),
     )
+    .bind(super::db_backup::STUDIO_VERSION_KEY)
+    .bind(super::db_backup::studio_schema_version())
     .execute(pool)
     .await?;
 

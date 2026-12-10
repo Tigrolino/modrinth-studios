@@ -1,8 +1,4 @@
-/**
- * Modrinth Studios: all-time per-player statistics straight from the world's
- * `stats/<uuid>.json` files (the same numbers as the in-game Statistics screen).
- * These don't depend on chat/death messages being logged.
- */
+/** All-time per-player statistics from the world's `stats/<uuid>.json` files. */
 import type { injectModrinthClient } from '@modrinth/ui'
 
 type Client = ReturnType<typeof injectModrinthClient>
@@ -17,7 +13,13 @@ export type WorldPlayerStats = {
 	damageDealt: number
 	damageTaken: number
 	distanceCm: number
-	distance: { onFoot: number; swimming: number; elytra: number; vehicles: number; creativeFlight: number }
+	distance: {
+		onFoot: number
+		swimming: number
+		elytra: number
+		vehicles: number
+		creativeFlight: number
+	}
 	blocksMined: number
 	itemsCrafted: number
 	jumps: number
@@ -33,10 +35,24 @@ export type WorldStats = {
 // Travel stats (cm). "Fallen" is excluded like the in-game totals do, and creative
 // flight is tracked separately so it doesn't swamp everything else.
 const DISTANCE_GROUPS = {
-	onFoot: ['walk_one_cm', 'sprint_one_cm', 'crouch_one_cm', 'walk_on_water_one_cm', 'walk_under_water_one_cm', 'climb_one_cm'],
+	onFoot: [
+		'walk_one_cm',
+		'sprint_one_cm',
+		'crouch_one_cm',
+		'walk_on_water_one_cm',
+		'walk_under_water_one_cm',
+		'climb_one_cm',
+	],
 	swimming: ['swim_one_cm'],
 	elytra: ['aviate_one_cm'],
-	vehicles: ['boat_one_cm', 'horse_one_cm', 'minecart_one_cm', 'pig_one_cm', 'strider_one_cm', 'happy_ghast_one_cm'],
+	vehicles: [
+		'boat_one_cm',
+		'horse_one_cm',
+		'minecart_one_cm',
+		'pig_one_cm',
+		'strider_one_cm',
+		'happy_ghast_one_cm',
+	],
 	creativeFlight: ['fly_one_cm'],
 } as const
 /** Stats are 32-bit ints; a value pinned at the max has overflowed and is meaningless. */
@@ -80,9 +96,12 @@ async function listJson(client: Client, dir: string) {
 export class WorldStatsError extends Error {}
 
 function isNotFound(error: unknown) {
-	const status = (error as { statusCode?: number; status?: number })?.statusCode ??
+	const status =
+		(error as { statusCode?: number; status?: number })?.statusCode ??
 		(error as { status?: number })?.status
-	return status === 404 || /404|not found/i.test(error instanceof Error ? error.message : String(error))
+	return (
+		status === 404 || /404|not found/i.test(error instanceof Error ? error.message : String(error))
+	)
 }
 
 /** Finds `<world>/stats`: level-name first, then any top-level folder that has one. */
@@ -95,7 +114,8 @@ async function findStatsDir(client: Client, level: string) {
 		try {
 			return await listJson(client, dir)
 		} catch (error) {
-			if (!isNotFound(error)) errors.push(`${dir}: ${error instanceof Error ? error.message : String(error)}`)
+			if (!isNotFound(error))
+				errors.push(`${dir}: ${error instanceof Error ? error.message : String(error)}`)
 			return null
 		}
 	}

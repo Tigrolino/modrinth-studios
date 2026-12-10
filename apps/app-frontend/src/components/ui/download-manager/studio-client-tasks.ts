@@ -1,8 +1,4 @@
-/**
- * Modrinth Studios: downloads of client installations (Lunar, LabyMod,
- * NoRisk, Horizon) shown in the download manager next to normal installs.
- * Progress comes from the backend's loading events for that instance.
- */
+/** Client installation downloads (Lunar, LabyMod, NoRisk, Horizon), shown in the download manager. */
 import { reactive, ref } from 'vue'
 
 import { wait_for_install_job } from '@/helpers/install'

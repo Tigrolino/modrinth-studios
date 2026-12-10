@@ -269,7 +269,7 @@ impl ProcessManager {
     }
 
     /// Spawns `command` in `sandbox_env` and tracks it like any instance
-    /// process. Modrinth Studios: client installations (Lunar, LabyMod,
+    /// process. Sylvite: client installations (Lunar, LabyMod,
     /// Horizon) build their own command and start it through this.
     #[allow(clippy::too_many_arguments)]
     pub(crate) async fn spawn_and_register(

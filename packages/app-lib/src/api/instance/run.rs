@@ -26,6 +26,7 @@ async fn ensure_launch_allowed(
     instance_id: &str,
     state: &State,
 ) -> crate::Result<()> {
+    super::archive::ensure_not_archive_busy(instance_id)?;
     if crate::state::get_instance(instance_id, &state.pool)
         .await?
         .is_some_and(|metadata| metadata.launch_blocked)
@@ -42,7 +43,7 @@ async fn ensure_launch_allowed(
 pub async fn run(
     instance_id: &str,
     quick_play_type: QuickPlayType,
-    // Modrinth Studios addition: see launch_minecraft()'s doc comment on the
+    // Sylvite addition: see launch_minecraft()'s doc comment on the
     // same-named parameter. `false` for every existing call site (the normal
     // Play button) — only the new "Launch another instance" action passes
     // `true`.
@@ -289,7 +290,7 @@ async fn run_credentials(
         }
     }
 
-    // Modrinth Studios addition: client installations (Horizon, NoRisk,
+    // Sylvite addition: client installations (Horizon, NoRisk,
     // Lunar, LabyMod) start their own way; see api/studio_clients.
     let studio_plan = crate::api::studio_clients::launch(
         &context,

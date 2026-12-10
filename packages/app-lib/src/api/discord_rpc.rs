@@ -1,21 +1,5 @@
-//! Modrinth Studios addition: lets the person customize what Studio's
-//! Discord Rich Presence status actually shows, instead of the fixed
-//! "Playing <instance name>" upstream always sends. Kept in its own table
-//! (see the `studio_discord_rpc_settings` migration) rather than new columns
-//! on `settings`, for the same SQLX_OFFLINE reason `studio_playtime_corrections`
-//! already avoids touching upstream-queried tables — see that module for
-//! the full explanation.
-//!
-//! Deliberately does **not** let someone set a custom large/small image.
-//! Both would need a Discord "Rich Presence art asset" key already uploaded
-//! to *Modrinth's own* Discord application (the real, shared Modrinth app ID
-//! this client authenticates as, see `state::discord::DiscordGuard::init`) —
-//! Studio has no access to upload assets there, and setting an image key
-//! that doesn't exist on that application just silently shows nothing. So
-//! that's left out entirely rather than offered as a setting that looks
-//! broken. Text (state/details lines, the activity's verb, buttons, elapsed
-//! time, idle text) has no such restriction — none of that needs an asset
-//! upload, so all of it is fully customizable here.
+//! Customizes what the Discord activity shows, stored in its own table. Custom images aren't offered:
+//! they'd need art uploaded to Modrinth's Discord application, which Sylvite can't do.
 use crate::Result;
 use crate::state::State;
 use serde::{Deserialize, Serialize};
@@ -229,13 +213,7 @@ pub async fn set_settings(settings: DiscordRpcSettings) -> Result<()> {
     Ok(())
 }
 
-/// Looks up an instance's name, loader, and Minecraft version for use in a
-/// Discord activity — the loader/version live on the instance's *applied
-/// content set*, not on the instance row itself (see
-/// `state::instances::model::instance::Instance`), so this is a join rather
-/// than a single-table lookup. Used when re-applying the current activity
-/// (e.g. right after the person changes these settings, or on app startup)
-/// where only an instance id is on hand, not the full launch context.
+/// An instance's name, loader and Minecraft version for a Discord activity, when only its id is known.
 pub(crate) async fn instance_display_info(
     instance_id: &str,
 ) -> Result<(String, String, String)> {

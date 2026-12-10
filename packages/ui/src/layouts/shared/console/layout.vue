@@ -136,6 +136,7 @@ import {
 	useConsoleFilters,
 } from './composables'
 import type { ConditionalLevel } from './composables/console-filtering'
+import { allLinesOf, findFoldedLine, findFoldMarker } from './composables/similar-collapse'
 import { injectConsoleManager } from './providers'
 import type { LogLevel, LogLine } from './types'
 
@@ -288,8 +289,50 @@ const resolvedClearDisabledTooltip = computed(() =>
 	resolvedClearDisabled.value ? unwrapMaybeRef(ctx.clearDisabledTooltip) : undefined,
 )
 
-function handleTerminalReady(_terminal: Terminal) {
+function handleTerminalReady(terminal: Terminal) {
+	registerFoldLinks(terminal)
 	rewriteFiltered()
+}
+
+/** The text of a terminal row together with the rows it wrapped from. */
+function rowText(terminal: Terminal, row: number): string {
+	const buffer = terminal.buffer.active
+	let text = buffer.getLine(row)?.translateToString(true) ?? ''
+	let current = row
+	while (current > 0 && buffer.getLine(current)?.isWrapped) {
+		current--
+		text = (buffer.getLine(current)?.translateToString(true) ?? '') + text
+	}
+	return text
+}
+
+/** Makes the "+N" / "-N" markers of folded lines clickable. */
+function registerFoldLinks(terminal: Terminal) {
+	terminal.registerLinkProvider({
+		provideLinks(y, callback) {
+			const row = terminal.buffer.active.getLine(y - 1)?.translateToString(true) ?? ''
+			const marker = findFoldMarker(row)
+			if (!marker) {
+				callback(undefined)
+				return
+			}
+			callback([
+				{
+					text: row.slice(marker.start, marker.start + marker.length),
+					range: {
+						start: { x: marker.start + 1, y },
+						end: { x: marker.start + marker.length, y },
+					},
+					activate() {
+						const line = findFoldedLine(ctx.logLines.value, rowText(terminal, y - 1))
+						if (!line) return
+						line.expanded = !line.expanded
+						rewriteFiltered()
+					},
+				},
+			])
+		},
+	})
 }
 
 function handleFilterToggle(value: LogLevel | 'all') {
@@ -385,7 +428,12 @@ watch(ctx.logLines, (lines, oldLines) => {
 	// A repeated entry's counter line ("↳ Repeated N more times") is the last
 	// line written and gets swapped for an updated one; redraw it in place.
 	const tail = lastWrittenIndex > 0 ? lines[lastWrittenIndex - 1] : undefined
-	if (tail && tail !== lastWrittenTail && tail.repeat && (!predicate || predicate(tail))) {
+	if (
+		tail &&
+		tail !== lastWrittenTail &&
+		(tail.repeat || tail.similar) &&
+		(!predicate || predicate(tail))
+	) {
 		term.write('\r\x1b[2K' + colorize(tail))
 	}
 	lastWrittenTail = lines[lines.length - 1] ?? null
@@ -460,7 +508,9 @@ async function confirmDelete() {
 async function handleShare() {
 	const predicate = buildCombinedPredicate()
 	const lines = predicate ? ctx.logLines.value.filter(predicate) : ctx.logLines.value
-	const content = lines.map((l) => l.text).join('\n')
+	const content = allLinesOf(lines)
+		.map((l) => l.text)
+		.join('\n')
 
 	isSharing.value = true
 	try {

@@ -1,5 +1,5 @@
 /**
- * Modrinth Studios addition: per-server Studio settings stored on the
+ * Sylvite addition: per-server Sylvite settings stored on the
  * server itself (`/.modrinth-studio/settings.json`).
  */
 import { writeText } from './files'

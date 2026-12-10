@@ -1,15 +1,5 @@
-//! NoRisk Client: a set of Fabric mods plus a NoRisk login token.
-//!
-//! Follows NoRisk's open-source launcher (github.com/NoRiskClient/
-//! noriskclient-launcher, branch v3): log in to NoRisk's API with the
-//! Minecraft session (request a server id, join it on Mojang's session server,
-//! validate), read the pack definitions, download the pack's mods for the
-//! instance's Minecraft version, and start the normal Fabric instance with
-//! `-Dfabric.addMods=@<list>` and `-Dnorisk.token=...`.
-//!
-//! The pack's mods live outside the instance's mods folder, so they don't
-//! show up in (or get removed by) Modrinth's content list, and any mods the
-//! user adds from Modrinth load alongside them.
+//! NoRisk Client: Fabric mods plus a NoRisk token, following NoRisk's open-source launcher. Its mods live
+//! outside the instance's mods folder, so Modrinth's content list doesn't touch them.
 
 use super::{
     ClientInstall, ClientVersion, HTTP, Progress, client_root,

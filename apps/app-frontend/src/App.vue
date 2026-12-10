@@ -123,7 +123,7 @@ import ArticleViewerModal from '@/features/news/ArticleViewerModal.vue'
 import { usePlayMode } from '@/features/play-mode/state'
 import AppSettingsModal from '@/features/settings/app-settings-modal/index.vue'
 import { provideSettingsActions } from '@/features/settings/settings-actions'
-// Modrinth Studios: client installations (Lunar, LabyMod, NoRisk, Horizon)
+// Sylvite: client installations (Lunar, LabyMod, NoRisk, Horizon)
 import ClientInstallModal from '@/features/studio-clients/ClientInstallModal.vue'
 import NewUpdateModal from '@/features/updates/new-update-modal/index.vue'
 import { getAccountAppearance, rememberAccountAppearance } from '@/helpers/account-appearance.ts'
@@ -228,9 +228,7 @@ const appSettings = useAppSettings()
 const playMode = usePlayMode()
 const appTheme = useTheme()
 const quickInstances = useQuickInstanceLimit()
-// Modrinth Studios: when a custom app icon is set, reflect it in the app's
-// own title bar too (not just the OS window/taskbar icon), so the branding
-// is consistent everywhere at once.
+// Sylvite addition: a custom app icon also shows in the title bar.
 useStudioAppearance()
 const router = useRouter()
 const route = useRoute()
@@ -257,9 +255,7 @@ async function handleFullscreenChange() {
 	}
 }
 
-// Modrinth Studios: keep the sidebar ad + Modrinth+ upsell in the code (so a
-// future upstream merge doesn't fight us) but never render them. Flip this
-// back to `false` to restore stock behavior.
+// Sylvite addition: the sidebar ad and Modrinth+ upsell stay in the code but never render.
 const STUDIO_HIDE_SIDEBAR_PROMO = true
 
 const APP_LEFT_NAV_WIDTH = '4rem'
@@ -268,25 +264,9 @@ const INTERCOM_BUBBLE_DEFAULT_PADDING = 20
 const credentials = ref()
 const storedModrinthAccounts = ref([])
 let credentialsRefreshId = 0
-// Modrinth Studios: this used to be initialized from / kept in sync with
-// `appSettings.toggleSidebar` (upstream's "hide right sidebar" preference).
-// That setting syncs from the user's Modrinth account across devices, and
-// that sync watcher (further down, on `userPreferences.preferences`) was
-// unconditionally overwriting it right after startup for any signed-in
-// account with sync enabled — silently flipping it back to open and hiding
-// our toggle button (which required it to be true to render at all). Fully
-// decoupled now: our own toggle starts closed and is controlled only by
-// this ref, independent of that account-synced setting.
+// Sylvite addition: kept apart from the account-synced toggleSidebar setting, which reopened it on startup.
 const sidebarToggled = ref(false)
-// Modrinth Studios: hover-to-reveal toggle. The button fades in while the
-// sidebar is open (so it's always easy to find and close again) or while
-// hovering either the button's own corner or a thin invisible strip along
-// the right edge of the window (only present while closed, so it doesn't
-// sit on top of the sidebar itself once open). A short grace period on
-// `mouseleave` (instead of hiding immediately) is what makes moving the
-// mouse from the edge strip to the button itself feel reliable — the
-// earlier version of this hid instantly on leave, which made the button
-// disappear before the cursor actually reached it.
+// Sylvite addition: the sidebar toggle appears on hover, with a short delay so it can be reached.
 const sidebarHovering = ref(false)
 let sidebarHoverLeaveTimeout = null
 function onSidebarHoverEnter() {
@@ -303,11 +283,11 @@ function onSidebarHoverLeave() {
 		sidebarHoverLeaveTimeout = null
 	}, 200)
 }
-// --- end Modrinth Studios ---
+// --- end Sylvite ---
 const forceSidebar = computed(
 	() =>
 		route.path.startsWith('/browse') ||
-		// Modrinth Studios: Horizon's store is Modrinth's browse page too
+		// Sylvite: Horizon's store is Modrinth's browse page too
 		route.path.startsWith('/horizon-browse') ||
 		route.path.startsWith('/project') ||
 		route.path.startsWith('/user'),
@@ -330,7 +310,7 @@ const hostingIntercomIdentityKey = computed(() => {
 	const userId = credentials.value?.user_id ?? credentials.value?.user?.id ?? 'anonymous'
 	return `${userId}:${serverId ?? 'hosting'}`
 })
-// Modrinth Studios: Modrinth's support chat only shows inside a Modrinth server's panel,
+// Sylvite: Modrinth's support chat only shows inside a Modrinth server's panel,
 // not on the server list or on a Pterodactyl server.
 const modrinthServerPanelActive = computed(() => {
 	if (!route.path.startsWith('/hosting/manage/')) return false
@@ -547,15 +527,7 @@ useQueries({
 })
 
 const criticalErrorMessage = ref()
-// Modrinth Studios addition: these two banners had no way to dismiss —
-// Admonition already supports a dismiss button (`dismissible`/`@dismiss`),
-// it just wasn't turned on here. criticalErrorMessage is only ever set once
-// per session (a single fetch on mount, see below), so a plain dismissed
-// flag is enough for it. authUnreachable is a computed tied to a
-// periodically-refetching query and can flip true again later on a fresh
-// network blip — see the watcher below that clears its dismissal only when
-// a *new* occurrence starts, so dismissing doesn't permanently silence
-// future real ones.
+// Sylvite addition: these banners can be dismissed.
 const criticalErrorDismissed = ref(false)
 const authUnreachableDismissed = ref(false)
 
@@ -894,12 +866,7 @@ async function setupApp() {
 		}),
 	)
 
-	// Modrinth Studios addition: safety net alongside the AppUserModelID fix
-	// in apps/app/src/main.rs's main() — re-applies whichever window icon
-	// should currently be showing (custom, or accent-tinted default; both
-	// are no-ops when they don't apply) every time the window regains focus,
-	// in case pinning the app to the taskbar or some other Windows Shell
-	// interaction ever silently resets it back to the exe's built-in icon.
+	// Sylvite addition: re-apply the window icon on focus in case Windows resets it.
 	await getCurrentWindow().onFocusChanged(({ payload: focused }) => {
 		if (!focused) return
 		void applyStudioWindowIcon()
@@ -970,11 +937,7 @@ const handleClose = async () => {
 	await getCurrentWindow().close()
 }
 
-// Modrinth Studios addition: a new page is loading and hasn't mounted yet, so
-// the old page's teleported sidebar content is gone and the new page's hasn't
-// arrived. Suppress the default news panel for as long as Suspense says a
-// page is actually loading (however long that takes) instead of guessing a
-// debounce timeout. See app/shell/sidebar/index.vue.
+// Sylvite addition: hide the default news panel while a page is loading.
 function onSuspensePending() {
 	onRouteSuspensePending()
 	sidebar.value?.suppressTeleportEmpty()
@@ -1535,10 +1498,7 @@ onMounted(() => {
 	setServerUpdateToPlayModal(updateToPlayModal.value)
 })
 
-// Modrinth Studios: drop a modpack (.mrpack, or a CurseForge .zip export)
-// anywhere on the app to install it. Pages and dialogs that take dropped
-// files themselves (an instance's Content/Files tabs, skins, server files,
-// any open dialog) keep handling their own drops.
+// Sylvite addition: drop a modpack anywhere on the app to install it.
 const OWN_DROP_ROUTES = [/^\/instance\//, /^\/skins/, /^\/hosting\//]
 let unlistenModpackDrop
 onMounted(async () => {
@@ -1557,7 +1517,7 @@ onMounted(async () => {
 onUnmounted(() => unlistenModpackDrop?.())
 
 const sidebar = ref(null)
-// Modrinth Studios: the account switcher is in the title bar now.
+// Sylvite: the account switcher is in the title bar now.
 const titleBar = ref(null)
 const clientInstallModal = ref(null)
 provideMinecraftAccounts(computed(() => titleBar.value?.minecraftAccounts ?? null))
@@ -2193,7 +2153,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 			>
 				<PlayIcon class="ml-0.5" />
 			</NavButton>
-			<!-- Modrinth Studios: Play mode moves the library to its own button -->
+			<!-- Sylvite: Play mode moves the library to its own button -->
 			<NavButton v-if="playMode.active.value" v-tooltip.right="'Library'" to="/library">
 				<LibraryIcon />
 			</NavButton>
@@ -2332,13 +2292,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 			'disable-advanced-rendering': !appTheme.advancedRendering,
 		}"
 	>
-		<!-- Modrinth Studios addition: the sidebar's toggle control — a small
-			tab that peeks out from whatever the current content/sidebar
-			boundary is (the window's right edge when closed, the sidebar's
-			own left edge once open) and only fully appears on hover. The
-			outer zone is a wider invisible hover target so the tab is easy to
-			find without having to land a pixel-precise hover on the sliver
-			that's actually visible at rest. -->
+		<!-- Sylvite addition: sidebar toggle tab -->
 		<div
 			v-if="!forceSidebar"
 			class="sidebar-edge-zone"
@@ -2356,7 +2310,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 				<RightArrowIcon :class="{ 'rotate-180': !sidebarToggled }" />
 			</button>
 		</div>
-		<!-- Modrinth Studios: the Play mode screen doesn't scroll, so drop the reserved
+		<!-- Sylvite: the Play mode screen doesn't scroll, so drop the reserved
 		     scrollbar gutter there (it showed as a grey strip over the artwork). -->
 		<div
 			class="app-viewport flex-grow router-view"
@@ -2415,7 +2369,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 			<RouterView v-else v-slot="{ Component }">
 				<template v-if="Component">
 					<Suspense @pending="onSuspensePending" @resolve="onSuspenseResolve">
-						<!-- Modrinth Studios: separate key so /play and /instance never share a layout -->
+						<!-- Sylvite: separate key so /play and /instance never share a layout -->
 						<component
 							:is="Component"
 							:key="route.path.startsWith('/play/') ? 'play-tree' : 'main-tree'"
@@ -2424,7 +2378,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 				</template>
 			</RouterView>
 		</div>
-		<!-- Modrinth Studios: news articles open here (and big updates pop up once) -->
+		<!-- Sylvite: news articles open here (and big updates pop up once) -->
 		<ArticleViewerModal />
 		<AppSidebar
 			ref="sidebar"
@@ -2545,9 +2499,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 	display: grid;
 	grid-template-columns: 1fr 0px;
 
-	// Modrinth Studios addition: smooth sidebar open/close. Uses a slight
-	// overshoot-free "ease-out" feel rather than a linear one, matching the
-	// app's other panel transitions.
+	// Sylvite addition: smooth sidebar open/close.
 	@media (prefers-reduced-motion: no-preference) {
 		transition: grid-template-columns 0.32s cubic-bezier(0.16, 1, 0.3, 1);
 	}
@@ -2586,15 +2538,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 	overflow-y: hidden;
 }
 
-// Modrinth Studios addition: the sidebar toggle. `.sidebar-edge-zone` is a
-// wide-ish invisible hover target that always sits right at the current
-// content/sidebar boundary (0 when closed, 300px in once open — the same
-// 0.32s easing as the sidebar's own push, so the whole zone rides along
-// with that edge instead of snapping). `.sidebar-edge-tab` is the actual
-// small visible handle inside it, anchored to the zone's outer edge so it
-// pokes out right at that boundary; it stays hidden (faded + slid off) until
-// the zone is hovered, or permanently shown while the sidebar is open so
-// there's always an obvious way to close it again.
+// Sylvite addition: sidebar toggle hover zone and tab.
 .sidebar-edge-zone {
 	position: absolute;
 	top: 0;

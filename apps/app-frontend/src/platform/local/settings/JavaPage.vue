@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Modrinth Studios addition: memory and Java of a server on this PC. */
+/** Sylvite addition: memory and Java of a server on this PC. */
 import { Combobox, type ComboboxOption, Input, Slider, Toggle } from '@modrinth/ui'
 import { computed, onMounted, ref, watch } from 'vue'
 

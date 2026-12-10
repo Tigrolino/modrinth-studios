@@ -59,7 +59,7 @@ These servers open in the same pages as other hosted servers: console, content, 
 - **Closing Sylvite:** if a server is running, Sylvite asks whether to keep it running in the tray or stop it. You can change the answer later in Settings → Behavior.
 - **Pumpkin plugins:** Pumpkin's own plugins can be uploaded in the Content tab. Paper and Spigot plugins can be uploaded too: Sylvite then adds PatchBukkit, an early add-on that tries to run them, and Java 25. Simple plugins may work, most won't.
 
-Each server lives in its own folder with its own Java. On Windows they run outside the sandbox (it blocks connections from this PC) but are still kept apart: their own folder, a memory limit, and they stop when Sylvite is closed with "Stop and close".
+Each server lives in its own folder, named after it, with its own Java. The setup's Storage step picks where the server goes (another disk works) and can turn on automatic backups with their own location. Move the server from the General settings tab and the backups from the Backups tab. The General tab can also give a server a storage limit: the overview then shows how much of it is used, Sylvite notifies you when it's full, and an extra switch stops the server at that point. On Windows they run outside the sandbox (it blocks connections from this PC) but are still kept apart: their own folder, a memory limit, and they stop when Sylvite is closed with "Stop and close".
 
 ## Server analytics
 
@@ -127,7 +127,7 @@ Pushing a tag like `studio-v1.4.1` builds the app for Windows, Linux and macOS (
 
 One-time setup for the page: repo Settings → Pages → Source: "GitHub Actions".
 
-The builds aren't code-signed, so Windows shows a SmartScreen prompt and macOS needs "Open anyway". The download page explains both. On Linux the app's binary is called `ModrinthStudio`, so the .deb and .rpm can be installed next to the official Modrinth App.
+The builds aren't code-signed, so Windows shows a SmartScreen prompt and macOS needs "Open anyway". The download page explains both. On Linux the app's binary is called `Sylvite`, so the .deb and .rpm can be installed next to the official Modrinth App.
 
 ## License
 

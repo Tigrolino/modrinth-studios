@@ -1,43 +1,7 @@
-//! Modrinth Studios addition: Windows-only half of `studio_apply_pinned_icon`
-//! (see `studio.rs`). A shortcut pinned to the taskbar (or Start menu) shows
-//! *its own* icon — set via the shortcut file's `IconLocation` property —
-//! completely independent of whatever the running window sets for itself at
-//! runtime with `setIcon()`. That's why the accent-tinted default icon (see
-//! `applyAccentIconTint()` in `use-studio-appearance.ts`) kept reverting to
-//! the exe's built-in icon specifically once pinned: nothing was ever
-//! telling the *shortcut* about it.
-//!
-//! This writes the given icon to disk as a real `.ico` file, then finds any
-//! `.lnk` shortcut in the two folders Windows itself uses for taskbar pins
-//! and Start-menu entries, and — for any that look like they belong to this
-//! app — points its `IconLocation` at that file, using the same
-//! `IShellLinkW`/`IPersistFile` COM APIs Windows uses internally to create
-//! shortcuts in the first place. This never touches the installed `.exe` in
-//! any way; only the person's own, freely-editable shortcut files.
-//!
-//! A shortcut only gets touched if its target actually resolves to *this
-//! exact running exe* (`std::env::current_exe()`) — checked by searching the
-//! `.lnk`'s raw bytes for the exe's path, both as UTF-16LE (how modern LNKs
-//! store it) and as plain ASCII (the legacy `LinkInfo.LocalBasePath`
-//! encoding), case-insensitively. This is a cheap, COM-free way to read a
-//! `.lnk`'s target without pinning down `IShellLinkW::GetPath`'s exact
-//! signature. It matters more than it might sound: a dev build
-//! (`target/debug/...exe`) and a separately-installed release build are
-//! *different exes*, and matching on anything looser (e.g. a filename
-//! containing "modrinth" — an earlier version of this code did exactly that,
-//! and it's *also* wrong in the other direction: Windows names a shortcut it
-//! auto-generates from "Pin to taskbar" after the exe's own version-info
-//! metadata, which for a dev/debug build may not contain "modrinth" at all,
-//! silently skipping the one shortcut we actually needed to touch) would
-//! either grab the wrong install's shortcut or miss the right one. The
-//! target check is the only thing this relies on now. Every failure mode
-//! here is still just "the icon doesn't update," never anything
-//! destructive.
-//!
-//! Returns a short plain-text summary of what it found/did (folders
-//! scanned, `.lnk` count, how many matched, how many were actually updated)
-//! so a failure can be diagnosed from the frontend's console log instead of
-//! guessing blind — see `applyAccentIconTint()` in `use-studio-appearance.ts`.
+//! Windows side of `studio_apply_pinned_icon`. A pinned shortcut shows its own icon, independent of the
+//! running window's, so this writes an `.ico` and points `IconLocation` at it in every taskbar and Start
+//! menu shortcut whose target is this exact exe. Never touches the exe; failures only mean the icon
+//! doesn't update. Returns a short summary for the console log.
 
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
@@ -112,11 +76,7 @@ fn shortcut_targets_exe(lnk_path: &Path, exe_path: &Path) -> bool {
         || contains_bytes_ci(&raw, &ansi_needle)
 }
 
-/// Points `lnk_path`'s `IconLocation` at `icon_path` and reports whether it
-/// actually got all the way through. Every failure here just quietly gives
-/// up on that one shortcut — there's nothing destructive to roll back,
-/// since this only ever changes an icon reference, never the shortcut's
-/// target or anything else about it.
+/// Points `lnk_path`'s `IconLocation` at `icon_path`. Returns whether it got all the way through.
 unsafe fn set_shortcut_icon(
     lnk_path: &Path,
     icon_path: &Path,
@@ -145,14 +105,7 @@ unsafe fn set_shortcut_icon(
 pub fn apply_pinned_icon(studio_dir: &Path, bytes: Vec<u8>) -> Result<String> {
     std::fs::create_dir_all(studio_dir)?;
 
-    // Modrinth Studios addition: same reasoning as `generated-icon-*.png` in
-    // studio.rs — a fixed filename (`pinned-icon.ico`), overwritten in
-    // place, risks Windows' own shell icon cache (documented to key at
-    // least partly on path, not just bytes) serving a stale bitmap for the
-    // *shortcut's* icon too, on top of the taskbar-button caching this
-    // module already exists to work around. A fresh filename per write,
-    // with best-effort cleanup of earlier ones, closes that off the same
-    // way.
+    // A fresh file name per write, since the shell icon cache keys partly on path.
     let unique = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis())
@@ -203,15 +156,7 @@ pub fn apply_pinned_icon(studio_dir: &Path, bytes: Vec<u8>) -> Result<String> {
         }
     }
 
-    // Modrinth Studios addition: SetIconLocation + Save above already
-    // succeeded at this point (that's what `updated_count` reflects) — the
-    // shortcut file on disk is correct. But Explorer/the taskbar cache
-    // shell icons more aggressively than they re-read shortcut files, and
-    // rewriting a .lnk's bytes on disk doesn't by itself guarantee a
-    // repaint. SHChangeNotify(SHCNE_ASSOCCHANGED) is the standard Shell API
-    // for telling Explorer "an item's association/icon changed, refresh
-    // your icon cache" — a notification only, doesn't touch any files, so
-    // there's nothing to go wrong beyond it simply not helping.
+    // Tell Explorer to refresh its icon cache.
     if updated_count > 0 {
         unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, None, None) };
     }

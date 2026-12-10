@@ -1,8 +1,5 @@
 <script setup lang="ts">
-/**
- * Modrinth Studios: small dependency-free SVG chart for the analytics page.
- * Line/area or bar series over a shared x axis, with a hover read-out.
- */
+/** A small SVG chart for server analytics, with a hover read-out. */
 import { computed, ref } from 'vue'
 
 export type ChartSeries = {
@@ -90,7 +87,9 @@ const x = (i: number) => {
 	return PAD.left + (n <= 1 ? plotW / 2 : (i / (n - 1)) * plotW)
 }
 const y = (v: number) =>
-	PAD.top + plotH.value - ((v - extent.value.lo) / (extent.value.hi - extent.value.lo)) * plotH.value
+	PAD.top +
+	plotH.value -
+	((v - extent.value.lo) / (extent.value.hi - extent.value.lo)) * plotH.value
 
 const gridLines = computed(() => {
 	const lines = []
@@ -164,11 +163,12 @@ const bars = computed(() => {
 	return out
 })
 
-/** Stretches with no data between recorded points (Studio wasn't open), shaded on the chart. */
+/** Stretches with no data between recorded points (Sylvite wasn't open), shaded on the chart. */
 const gaps = computed(() => {
 	if (props.type !== 'line') return []
 	const n = props.labels.length
-	const has = (i: number) => props.series.some((s) => s.values[i] !== null && s.values[i] !== undefined)
+	const has = (i: number) =>
+		props.series.some((s) => s.values[i] !== null && s.values[i] !== undefined)
 	const out: { x: number; w: number }[] = []
 	let start = -1
 	let seen = false
@@ -204,9 +204,7 @@ function onMove(event: MouseEvent) {
 	hover.value = Math.min(n - 1, Math.max(0, i))
 }
 
-const tooltipLeft = computed(() =>
-	hover.value === null ? 0 : (x(hover.value) / W) * 100,
-)
+const tooltipLeft = computed(() => (hover.value === null ? 0 : (x(hover.value) / W) * 100))
 </script>
 
 <template>

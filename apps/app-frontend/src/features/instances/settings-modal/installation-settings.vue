@@ -31,10 +31,10 @@ import {
 	update_repair_modrinth,
 } from '@/helpers/instance'
 import { get_loader_versions } from '@/helpers/metadata'
-import { getClientInstall } from '@/platform/app-lib/studio-clients'
 import { get_game_versions, get_loaders } from '@/helpers/tags'
 import type { Manifest } from '@/helpers/types'
 import { instanceKeys } from '@/pages/instance/query-options'
+import { getClientInstall } from '@/platform/app-lib/studio-clients'
 import { injectAppEvents } from '@/providers/app-events'
 import { provideInstanceBackup } from '@/providers/instance-backup'
 

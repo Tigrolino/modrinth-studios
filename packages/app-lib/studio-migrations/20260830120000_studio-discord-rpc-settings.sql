@@ -1,4 +1,4 @@
--- Modrinth Studios addition: customizable Discord Rich Presence. Kept in its
+-- Sylvite addition: customizable Discord Rich Presence. Kept in its
 -- own singleton table (id is always 1) rather than new columns on the
 -- existing `settings` table, for the same reason studio_playtime_corrections
 -- already avoids touching upstream-queried tables: packages/app-lib/.cargo/

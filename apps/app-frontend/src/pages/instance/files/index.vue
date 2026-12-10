@@ -98,7 +98,7 @@ watch(
 	directoryQuery.data,
 	(data) => {
 		if (!data) return
-		// Modrinth Studios: hide the app's own bookkeeping files.
+		// Sylvite: hide the app's own bookkeeping files.
 		items.value = data.filter(
 			(item) => !['.studio', '.modrinth-studio-instance.json'].includes(item.name),
 		)

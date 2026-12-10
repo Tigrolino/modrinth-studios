@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Modrinth Studios addition: everything about how a server on this PC runs, on
+ * Sylvite addition: everything about how a server on this PC runs, on
  * one page: who can join, Java and memory, startup, the world, and deleting it.
  */
 import { SpinnerIcon, TrashIcon } from '@modrinth/assets'

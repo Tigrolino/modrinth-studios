@@ -1,5 +1,5 @@
 /**
- * Modrinth Studios addition: shared loading and saving for the settings tabs
+ * Sylvite addition: shared loading and saving for the settings tabs
  * of a server on this PC.
  */
 import { injectModrinthServerContext, injectNotificationManager } from '@modrinth/ui'

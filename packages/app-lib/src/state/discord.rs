@@ -18,11 +18,7 @@ pub struct DiscordGuard {
     connected: Arc<AtomicBool>,
 }
 
-/// Modrinth Studios addition: the instance-specific info a customizable
-/// "playing" Discord activity may need to fill into its text (see
-/// `crate::api::discord_rpc` for the settings this gets combined with).
-/// `loader`/`game_version` may be empty if unknown — this is just plain
-/// display text, not something worth failing a Discord status update over.
+/// Sylvite addition: instance info for a customizable Discord activity. `loader` and `game_version` may be empty.
 #[derive(Debug, Clone, Default)]
 pub struct DiscordActivityContext {
     pub instance_name: String,
@@ -67,12 +63,7 @@ impl DiscordGuard {
         true
     }
 
-    /// Modrinth Studios addition: builds and sets the "playing" activity for
-    /// a launched instance, honoring the person's customization settings
-    /// (`crate::api::discord_rpc`) — replaces the old fixed
-    /// `"Playing {instance name}"` text upstream always sent. First checks
-    /// if Discord RPC is disabled entirely, and if so, clears the activity
-    /// instead.
+    /// Sylvite addition: sets the "playing" activity using the person's Discord settings, or clears it if disabled.
     pub async fn set_instance_activity(
         &self,
         ctx: &DiscordActivityContext,
@@ -135,7 +126,7 @@ impl DiscordGuard {
         .await
     }
 
-    /// Modrinth Studios addition: sets the idle activity (no instance
+    /// Sylvite addition: sets the idle activity (no instance
     /// running), honoring the person's customized idle text. First checks
     /// if Discord RPC is disabled entirely, and if so, clears the activity
     /// instead.
@@ -166,12 +157,7 @@ impl DiscordGuard {
         .await
     }
 
-    /// Modrinth Studios addition: the actual low-level activity builder,
-    /// shared by `set_instance_activity` and `set_idle` — assembles the
-    /// Discord `Activity` from already-decided text plus whatever's
-    /// currently configured for elapsed time / activity verb / buttons, and
-    /// sends it. Does not check the `discord_rpc` setting itself; callers
-    /// are expected to have already decided this activity should be shown.
+    /// Sylvite addition: builds and sends the Discord activity. Callers decide whether it should show.
     async fn apply_activity(
         &self,
         state_text: &str,
@@ -286,12 +272,7 @@ impl DiscordGuard {
 
         let running_instances = process_manager.get_all();
         if let Some(existing_child) = running_instances.first() {
-            // Modrinth Studios note: loader/version are looked up fresh here
-            // rather than threaded through `ProcessMetadata`, since this can
-            // be called well after launch (app startup, or right after the
-            // person edits these settings) — not just at the moment of
-            // launch, where `launch_minecraft` already has this info on
-            // hand and passes it directly via `set_instance_activity`.
+            // Looked up here, since this also runs long after launch.
             let (instance_name, loader, game_version) =
                 crate::api::discord_rpc::instance_display_info(
                     &existing_child.instance_id,

@@ -30,7 +30,7 @@
 			"
 			#badges
 		>
-			<!-- Modrinth Studios: client installations say which client they run -->
+			<!-- Sylvite: client installations say which client they run -->
 			<PageHeaderBadgeItem
 				v-if="clientName"
 				tooltip="Client installation"
@@ -281,7 +281,7 @@ const messages = defineMessages({
 		id: 'instance.action.launch-instance',
 		defaultMessage: 'Launch instance',
 	},
-	// Modrinth Studios addition: launching the same instance a second time,
+	// Sylvite addition: launching the same instance a second time,
 	// see the multi-launch feature in layout.vue / process.js.
 	launchAnother: {
 		id: 'instance.action.launch-another',
@@ -344,21 +344,19 @@ const messages = defineMessages({
 const props = withDefaults(
 	defineProps<{
 		instance: GameInstance
-		/** Modrinth Studios: shown instead of the loader for client installations. */
+		/** Sylvite: shown instead of the loader for client installations. */
 		clientName?: string | null
 		iconSrc?: string | null
 		isServerInstance?: boolean
 		showInstancePlayTime?: boolean
 		timePlayed?: number
-		// Modrinth Studios addition, see StorageSettings.vue
+		// Sylvite addition, see StorageSettings.vue
 		showInstanceStorageUsage?: boolean
 		storageSizeLabel?: string
 		playing?: boolean
 		loading?: boolean
 		stopping?: boolean
-		// Modrinth Studios addition: every process currently running for this
-		// instance (length > 1 once "Launch another instance" has been used) —
-		// see startAnotherInstance()/stopOneProcess() in layout.vue.
+		// Sylvite addition: every running process of this instance.
 		processes?: { uuid: string; start_time: string }[]
 		loadingServerPing?: boolean
 		playersOnline?: number
@@ -368,7 +366,7 @@ const props = withDefaults(
 		minecraftServer?: Labrinth.Projects.v3.Project['minecraft_server']
 		canHideFromLibrary?: boolean
 		hiddenFromLibrary?: boolean
-		/** Modrinth Studios: large "play mode" presentation (see features/play-mode). */
+		/** Sylvite: large "play mode" presentation (see features/play-mode). */
 		hero?: boolean
 	}>(),
 	{
@@ -455,7 +453,7 @@ const serverPlayOptions = computed<ButtonMenuOption[]>(() => [
 		action: () => emit('play'),
 	},
 ])
-// Modrinth Studios addition: one "stop just this window" entry per running
+// Sylvite addition: one "stop just this window" entry per running
 // process, shown in the Stop All split-button's dropdown.
 const stopOptions = computed<ButtonMenuOption[]>(() =>
 	props.processes.map((process, index) => ({
@@ -479,7 +477,7 @@ const moreActions = computed<ButtonMenuOption[]>(() => {
 		},
 	]
 
-	// Modrinth Studios addition: a second, independent launch of this
+	// Sylvite addition: a second, independent launch of this
 	// instance — only relevant once one is already running.
 	if (props.playing && !props.instance.launch_blocked) {
 		actions.unshift({
@@ -544,10 +542,7 @@ const moreActions = computed<ButtonMenuOption[]>(() => {
 </script>
 
 <style scoped>
-/*
- * Modrinth Studios: Play mode header actions. Every control in the row gets the
- * same height and corner radius; the main action is just wider.
- */
+/* Sylvite: Play mode header actions share one height and corner radius. */
 .studio-hero-actions {
 	align-items: center;
 	gap: 0.75rem;

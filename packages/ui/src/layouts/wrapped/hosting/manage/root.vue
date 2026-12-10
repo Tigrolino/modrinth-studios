@@ -481,7 +481,7 @@ const props = withDefaults(
 		showAdvancedDebugInfo?: boolean
 		showUptime?: boolean
 		additionalTabs?: Tab[]
-		/** Modrinth Studios: more join addresses next to the server name. */
+		/** Sylvite: more join addresses next to the server name. */
 		extraAddresses?: HeaderAddress[]
 		extraMenuOptions?: ButtonMenuOption[]
 		stripePublishableKey?: string
@@ -941,7 +941,7 @@ const navLinks = computed<Tab[]>(() => [
 		icon: LayoutTemplateIcon,
 		subpages: [],
 	},
-	// Modrinth Studios: "Play" shares the server's modpack as an instance — Modrinth Hosting only.
+	// Sylvite: "Play" shares the server's modpack as an instance — Modrinth Hosting only.
 	...(isSelfHostedServerId(props.serverId)
 		? []
 		: [
@@ -970,7 +970,7 @@ const navLinks = computed<Tab[]>(() => [
 		icon: DatabaseBackupIcon,
 		subpages: [],
 	},
-	// Modrinth Studios: servers on this PC have no other users to give access to.
+	// Sylvite: servers on this PC have no other users to give access to.
 	...(isLocalServerId(props.serverId)
 		? []
 		: [

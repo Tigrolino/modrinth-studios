@@ -1,12 +1,5 @@
 <script setup lang="ts">
-/**
- * Modrinth Studios addition: "New server on this PC", the setup for hosting a
- * server on this computer (approved mockups L1–L4): pick the software or a
- * modpack, the version, a few settings, then accept the EULA and create.
- *
- * Opened by the `studio:create-local-server` window event from the Hosting
- * page's "Add server" menu and empty page.
- */
+/** "New server on this PC": pick the software or a modpack, the version and settings, then create. */
 import {
 	BoxIcon,
 	CheckIcon,
@@ -27,6 +20,7 @@ import {
 	type ComboboxOption,
 	Input,
 	NewModal,
+	SegmentedControl,
 	Slider,
 	Toggle,
 } from '@modrinth/ui'
@@ -44,9 +38,12 @@ import {
 import type { GameInstance } from '@/helpers/types'
 import { get_recent_worlds, type WorldWithInstance } from '@/helpers/worlds'
 import { getMaxMemory } from '@/platform/app-lib/jre/commands'
+import { pickDirectory } from '@/platform/dialogs'
 
 import {
+	localBackups,
 	type LocalBedrockSupport,
+	type LocalDefaultLocations,
 	type LocalGameVersion,
 	type LocalJavaInfo,
 	localServers,
@@ -61,15 +58,26 @@ import {
 	softwareEntry,
 	usesServerProperties,
 } from './catalog'
+import DefaultFolderHint from './DefaultFolderHint.vue'
+import FolderLocationField from './FolderLocationField.vue'
 import { makeLocalServerId } from './ids'
 import { LOCAL_SETUP_BROWSE, LOCAL_SETUP_QUERY, pickedModpack } from './setup-handoff'
 import SoftwareLogo from './SoftwareLogo.vue'
 
-type Step = 'software' | 'more' | 'modpack' | 'instance' | 'version' | 'settings' | 'create'
+type Step =
+	| 'software'
+	| 'more'
+	| 'modpack'
+	| 'instance'
+	| 'version'
+	| 'settings'
+	| 'storage'
+	| 'create'
 type Who = 'pc' | 'home' | 'anyone'
 
 const LABRINTH = 'https://api.modrinth.com/v2'
-const STEPS = ['Software', 'Version', 'Settings', 'Create']
+const STEPS = ['Software', 'Version', 'Settings', 'Storage', 'Create']
+const BACKUP_INTERVALS = [6, 12, 24, 48, 168]
 const WHO_LABELS: Record<Who, string> = {
 	pc: 'Just this PC',
 	home: 'My home network',
@@ -106,11 +114,63 @@ const worldKey = ref('')
 const seed = ref('')
 const port = ref<number | null>(null)
 const bedrock = ref(false)
+const defaultLocations = ref<LocalDefaultLocations | null>(null)
+const serverLocation = ref<string | null>(null)
+const backupsLocation = ref<string | null>(null)
+
+const folderName = computed(() => name.value.trim() || 'Server name')
+
+function storagePath(parent: string | null | undefined) {
+	if (!parent) return '…'
+	const separator = parent.includes('\\') ? '\\' : '/'
+	return `${parent.replace(/[\\/]+$/, '')}${separator}${folderName.value}`
+}
+
+const autoBackups = ref(false)
+const backupInterval = ref(24)
+const backupKeep = ref(5)
+
+function formatBackupInterval(hours: number) {
+	if (hours === 168) return 'Weekly'
+	if (hours > 24 && hours % 24 === 0) return `${hours / 24} days`
+	return `${hours}h`
+}
+
+function backupIntervalSentence(hours: number) {
+	if (hours === 168) return 'Weekly'
+	if (hours > 24 && hours % 24 === 0) return `Every ${hours / 24} days`
+	return `Every ${hours}h`
+}
+
+function useDefaultLocation(kind: 'server' | 'backups') {
+	if (kind === 'server') serverLocation.value = null
+	else backupsLocation.value = null
+}
+
+function setLocation(kind: 'server' | 'backups', value: string) {
+	const fallback =
+		kind === 'server' ? defaultLocations.value?.servers : defaultLocations.value?.backups
+	const picked = value.trim() && value.trim() !== fallback ? value.trim() : null
+	if (kind === 'server') serverLocation.value = picked
+	else backupsLocation.value = picked
+}
+
+async function chooseLocation(kind: 'server' | 'backups') {
+	const picked = await pickDirectory(
+		kind === 'server' ? 'Where to keep the server' : 'Where to keep backups',
+	).catch(() => null)
+	if (!picked) return
+	if (kind === 'server') serverLocation.value = picked
+	else backupsLocation.value = picked
+}
 const bedrockSupport = ref<LocalBedrockSupport | null>(null)
 
 const eula = ref(false)
 const creating = ref(false)
 const createError = ref<string | null>(null)
+const existingFolder = ref<string | null>(null)
+const importError = ref<string | null>(null)
+const importing = ref(false)
 
 type PackHit = {
 	project_id: string
@@ -159,8 +219,10 @@ const stepIndex = computed(() => {
 			return 1
 		case 'settings':
 			return 2
-		case 'create':
+		case 'storage':
 			return 3
+		case 'create':
+			return 4
 		default:
 			return 0
 	}
@@ -265,7 +327,9 @@ const summary = computed(() => {
 	}
 	rows.push(['Memory', `${memoryMb.value / 1024} GB`])
 	rows.push(['Who can join', `${WHO_LABELS[who.value]}, port ${port.value ?? 25565}`])
-	if (showProperties.value) {
+	if (existingFolder.value) {
+		rows.push(['World', 'Its own world and settings'])
+	} else if (showProperties.value) {
 		rows.push([
 			'World',
 			worldSource.value === 'copy'
@@ -273,6 +337,16 @@ const summary = computed(() => {
 				: `New ${gamemode.value} world, ${difficulty.value}`,
 		])
 	}
+	rows.push([
+		'Location',
+		existingFolder.value ?? storagePath(serverLocation.value ?? defaultLocations.value?.servers),
+	])
+	rows.push([
+		'Auto backups',
+		autoBackups.value
+			? `${backupIntervalSentence(backupInterval.value)}, keeps ${backupKeep.value}`
+			: 'Off',
+	])
 	rows.push([
 		'Bedrock players',
 		bedrock.value ? (software.value === 'pumpkin' ? 'On' : 'On, with Geyser + Floodgate') : 'Off',
@@ -291,7 +365,40 @@ const selectedWorld = computed(() =>
 
 const isWindows = navigator.userAgent.includes('Windows')
 
+/** Adds a server that already exists on this PC, using its folder where it is. */
+async function addExisting() {
+	importError.value = null
+	const folder = await pickDirectory('Pick your server’s folder').catch(() => null)
+	if (!folder) return
+	importing.value = true
+	try {
+		const found = await localServers.detectExisting(folder)
+		pack.value = null
+		instance.value = null
+		instancePlan.value = null
+		existingFolder.value = found.folder
+		name.value = found.name
+		if (found.port) port.value = found.port
+		if (!found.software) {
+			step.value = 'more'
+			return
+		}
+		software.value = found.software
+		step.value = 'version'
+		await loadVersions()
+		if (found.game_version && versions.value.some((v) => v.id === found.game_version)) {
+			gameVersion.value = found.game_version
+		}
+	} catch (error) {
+		importError.value = errorText(error)
+	} finally {
+		importing.value = false
+	}
+}
+
 function open() {
+	existingFolder.value = null
+	importError.value = null
 	step.value = 'software'
 	software.value = 'paper'
 	category.value = 'plugins'
@@ -309,11 +416,20 @@ function open() {
 	worldKey.value = ''
 	seed.value = ''
 	bedrock.value = false
+	serverLocation.value = null
+	backupsLocation.value = null
+	autoBackups.value = false
+	backupInterval.value = 24
+	backupKeep.value = 5
 	eula.value = false
 	createError.value = null
 	modal.value?.show()
 	getMaxMemory()
 		.then((kib) => (pcMemoryMb.value = Math.round(kib / 1024)))
+		.catch(() => undefined)
+	localServers
+		.defaultLocations()
+		.then((value) => (defaultLocations.value = value))
 		.catch(() => undefined)
 	localServers
 		.suggestPort()
@@ -473,6 +589,9 @@ function goNext() {
 			step.value = 'settings'
 			break
 		case 'settings':
+			step.value = 'storage'
+			break
+		case 'storage':
 			step.value = 'create'
 			break
 		case 'create':
@@ -490,15 +609,20 @@ function goBack() {
 			pack.value = null
 			instance.value = null
 			instancePlan.value = null
+			existingFolder.value = null
 			break
 		case 'version':
 			step.value = 'software'
+			existingFolder.value = null
 			break
 		case 'settings':
 			step.value = isModpack.value ? 'modpack' : isInstance.value ? 'instance' : 'version'
 			break
-		case 'create':
+		case 'storage':
 			step.value = 'settings'
+			break
+		case 'create':
+			step.value = 'storage'
 			break
 	}
 }
@@ -640,6 +764,9 @@ async function create() {
 							folders: instancePlan.value.folders,
 						}
 					: null,
+			location: serverLocation.value,
+			existing: existingFolder.value,
+			backups_location: autoBackups.value ? backupsLocation.value : null,
 			loader_version:
 				isInstance.value && instance.value?.loader !== 'vanilla'
 					? (instance.value?.loader_version ?? null)
@@ -654,6 +781,11 @@ async function create() {
 						}
 					: null,
 		})
+		if (autoBackups.value) {
+			await localBackups
+				.setAuto(info.id, backupKeep.value, backupInterval.value)
+				.catch(() => undefined)
+		}
 		modal.value?.hide()
 		await queryClient.invalidateQueries({ queryKey: ['local-servers'] })
 		await router.push(`/hosting/manage/${makeLocalServerId(info.id)}`)
@@ -1132,7 +1264,7 @@ onBeforeUnmount(() => window.removeEventListener('studio:create-local-server', o
 							>Free. Pick another one if a program already uses it.</span
 						>
 					</label>
-					<template v-if="showProperties">
+					<template v-if="showProperties && !existingFolder">
 						<div class="flex flex-col gap-1.5">
 							<span class="font-semibold text-contrast">Game mode</span>
 							<Chips v-model="gamemode" :items="[...GAMEMODES]" hide-checkmark-icon size="small" />
@@ -1216,10 +1348,101 @@ onBeforeUnmount(() => window.removeEventListener('studio:create-local-server', o
 				</p>
 			</template>
 
+			<template v-else-if="step === 'storage'">
+				<div class="flex flex-col gap-2.5">
+					<template v-if="existingFolder">
+						<div class="flex flex-col gap-1">
+							<span class="text-lg font-semibold text-contrast">Server location</span>
+							<span class="text-secondary">
+								The server stays where it is. You can move it later in the server's settings.
+							</span>
+						</div>
+						<Input :model-value="existingFolder" readonly aria-label="Server location" />
+					</template>
+					<template v-else>
+						<div class="flex flex-col gap-1">
+							<span class="flex items-center gap-1.5 text-lg font-semibold text-contrast">
+								Server location
+								<DefaultFolderHint v-if="!serverLocation" kind="server" />
+							</span>
+							<span class="text-secondary">
+								The server gets its own folder in here, called “{{ folderName }}”. Pick another disk
+								if this one is full. You can move it later in the server's settings.
+							</span>
+						</div>
+						<FolderLocationField
+							mode="pick"
+							label="Server location"
+							:path="serverLocation ?? defaultLocations?.servers ?? ''"
+							:custom="!!serverLocation"
+							@update:path="setLocation('server', $event)"
+							@browse="chooseLocation('server')"
+							@reset="useDefaultLocation('server')"
+						/>
+					</template>
+				</div>
+				<div
+					class="flex flex-col gap-4 rounded-2xl border border-solid border-surface-4 bg-surface-2 p-4"
+				>
+					<div class="flex items-center justify-between gap-4">
+						<span class="flex flex-col gap-1">
+							<span class="text-lg font-semibold text-contrast">Automatic backups</span>
+							<span class="text-secondary">
+								Backs up the server while it runs. You can always make a backup by hand.
+							</span>
+						</span>
+						<Toggle v-model="autoBackups" aria-label="Automatic backups" />
+					</div>
+					<template v-if="autoBackups">
+						<div class="flex flex-col gap-2.5">
+							<span class="font-semibold text-contrast">How often</span>
+							<SegmentedControl
+								v-model="backupInterval"
+								:items="BACKUP_INTERVALS"
+								:format-label="formatBackupInterval"
+								aria-label="How often"
+								equal-width
+							/>
+						</div>
+						<div class="flex flex-col gap-2.5">
+							<span class="font-semibold text-contrast">Backups to keep</span>
+							<Slider
+								v-model="backupKeep"
+								:min="1"
+								:max="20"
+								:step="1"
+								:snap-points="[5, 10]"
+								:snap-range="1"
+								aria-label="Backups to keep"
+							/>
+							<span class="text-xs text-secondary">
+								The oldest one is replaced when they're all used. Each one is a full copy of the
+								server.
+							</span>
+						</div>
+						<div class="flex flex-col gap-2.5">
+							<span class="flex items-center gap-1.5 font-semibold text-contrast">
+								Backup location
+								<DefaultFolderHint v-if="!backupsLocation" kind="backups" />
+							</span>
+							<FolderLocationField
+								mode="pick"
+								label="Backup location"
+								:path="backupsLocation ?? defaultLocations?.backups ?? ''"
+								:custom="!!backupsLocation"
+								@update:path="setLocation('backups', $event)"
+								@browse="chooseLocation('backups')"
+								@reset="useDefaultLocation('backups')"
+							/>
+						</div>
+					</template>
+				</div>
+			</template>
+
 			<!-- L4: create -->
 			<template v-else>
-				<div class="grid gap-5 md:grid-cols-[1fr_20rem]">
-					<div class="flex flex-col gap-3">
+				<div class="grid gap-5 md:grid-cols-[minmax(0,1fr)_20rem]">
+					<div class="flex min-w-0 flex-col gap-3">
 						<dl class="m-0 flex flex-col">
 							<div
 								v-for="[label, value] in summary"
@@ -1227,7 +1450,9 @@ onBeforeUnmount(() => window.removeEventListener('studio:create-local-server', o
 								class="flex gap-4 border-0 border-b border-solid border-surface-4 py-2.5"
 							>
 								<dt class="w-36 shrink-0 text-secondary">{{ label }}</dt>
-								<dd class="m-0 font-semibold text-contrast">{{ value }}</dd>
+								<dd class="m-0 min-w-0 font-semibold text-contrast [overflow-wrap:anywhere]">
+									{{ value }}
+								</dd>
 							</div>
 						</dl>
 						<div
@@ -1292,9 +1517,21 @@ onBeforeUnmount(() => window.removeEventListener('studio:create-local-server', o
 				<Button v-if="step !== 'software' && step !== 'more' && step !== 'modpack'" @click="goBack">
 					Back
 				</Button>
-				<span v-else class="text-[13px] text-secondary">
-					You can add mods or plugins after the server is made.
-				</span>
+				<template v-else>
+					<span v-if="importError" class="text-[13px] text-red">{{ importError }}</span>
+					<span v-else class="text-[13px] text-secondary">
+						You can add mods or plugins after the server is made.
+					</span>
+					<button
+						v-if="step === 'software'"
+						type="button"
+						class="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-secondary underline-offset-2 hover:text-contrast hover:underline disabled:cursor-wait"
+						:disabled="importing"
+						@click="addExisting"
+					>
+						{{ importing ? 'Looking at the folder…' : 'Add an existing server' }}
+					</button>
+				</template>
 				<Button class="ml-auto" @click="modal?.hide()">Cancel</Button>
 				<Button type="colored" color="brand" :disabled="nextDisabled" @click="goNext">
 					<SpinnerIcon v-if="creating" class="animate-spin" />

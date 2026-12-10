@@ -1,9 +1,4 @@
-/**
- * Modrinth Studios addition: servers hosted on this PC get ids of the form
- * `local-<32 hex>` so the hosting UI treats them like any other server.
- * Requests that target them are answered by LocalServerFeature (feature.ts)
- * from Sylvite's own engine, never sent to Modrinth.
- */
+/** Servers on this PC get `local-<32 hex>` ids; their requests are answered locally, never sent to Modrinth. */
 
 export const LOCAL_WORLD_ID = 'default'
 const HOST_SUFFIX = '.local.studio.invalid'

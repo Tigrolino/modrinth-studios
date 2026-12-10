@@ -32,6 +32,7 @@ import { localInstalls, trackLocalInstalls } from '@/platform/local/install-prog
 import { injectAppEvents } from '@/providers/app-events'
 import { useCopyAsPaste } from '@/shared/composables/use-copy-as-paste'
 
+import { type ArchiveTask, archiveTasks } from './archive-tasks'
 import { debugInfoExports, type DebugInfoExportTask } from './debug-info-export'
 import { createDownloadTransferTracker } from './download-transfer'
 import {
@@ -56,6 +57,7 @@ export interface DownloadManagerJob {
 		| 'shared-instance-publish'
 		| 'studio-client'
 		| 'local-server'
+		| 'instance-archive'
 	serverId?: string
 	link?: string
 	createdAt?: string
@@ -86,6 +88,19 @@ const fileMessages = defineMessages({
 	waiting: { id: 'app.file-download.waiting', defaultMessage: 'Waiting for the server…' },
 	canceling: { id: 'app.file-download.canceling', defaultMessage: 'Canceling download…' },
 	canceled: { id: 'app.action-bar.install.summary.canceled', defaultMessage: 'Canceled' },
+})
+
+const archiveTaskMessages = defineMessages({
+	archiveType: { id: 'app.download-manager.archive.type', defaultMessage: 'Archive' },
+	restoreType: { id: 'app.download-manager.restore.type', defaultMessage: 'Restore' },
+	archiving: { id: 'app.download-manager.archive.running', defaultMessage: 'Archiving…' },
+	restoring: { id: 'app.download-manager.restore.running', defaultMessage: 'Restoring…' },
+	archived: { id: 'app.download-manager.archive.done', defaultMessage: 'Archived' },
+	archivedSize: {
+		id: 'app.download-manager.archive.done-size',
+		defaultMessage: 'Archived ({size})',
+	},
+	restored: { id: 'app.download-manager.restore.done', defaultMessage: 'Restored' },
 })
 
 const debugExportMessages = defineMessages({
@@ -205,8 +220,9 @@ export function useDownloadManager() {
 	const publishRows = computed(() =>
 		[...sharedInstancePublishes.value.values()].map(buildPublishRow),
 	)
-	// Modrinth Studios: client installation downloads
+	// Sylvite: client installation downloads
 	const clientRows = computed(() => [...studioClientTasks.value.values()].map(buildClientRow))
+	const archiveRows = computed(() => [...archiveTasks.value.values()].map(buildArchiveRow))
 	trackLocalInstalls()
 	const localServerRows = computed(() =>
 		[...localInstalls.entries()].map(([id, install]): DownloadManagerJob => {
@@ -249,6 +265,7 @@ export function useDownloadManager() {
 		...debugExportRows.value,
 		...publishRows.value,
 		...clientRows.value,
+		...archiveRows.value,
 		...localServerRows.value,
 	])
 
@@ -320,6 +337,47 @@ export function useDownloadManager() {
 					? `${formatBytes(task.processedBytes)} / ${formatBytes(task.totalBytes)}`
 					: '',
 			waiting: task.stage !== 'exporting' || !task.totalBytes,
+			eta: '',
+			canRetry: false,
+			canCopyDetails: !!task.error,
+			copied: copiedJobs.value.has(task.id),
+			busy: busyJobs.value.has(task.id),
+		}
+	}
+
+	function buildArchiveRow(task: ArchiveTask): DownloadManagerJob {
+		const archiving = task.action === 'archive'
+		const running = task.status === 'running'
+		return {
+			id: task.id,
+			kind: 'instance-archive',
+			link: task.status === 'succeeded' && archiving ? '/library' : undefined,
+			createdAt: task.createdAt,
+			instanceId: task.instanceId,
+			status: task.status,
+			paused: false,
+			canceling: false,
+			canPause: false,
+			canCancel: false,
+			title: task.title,
+			iconUrl: getIconUrl(task.iconPath),
+			taskType: formatMessage(
+				archiving ? archiveTaskMessages.archiveType : archiveTaskMessages.restoreType,
+			),
+			text:
+				task.error ??
+				(running
+					? formatMessage(archiving ? archiveTaskMessages.archiving : archiveTaskMessages.restoring)
+					: archiving
+						? task.size !== null
+							? formatMessage(archiveTaskMessages.archivedSize, { size: formatBytes(task.size) })
+							: formatMessage(archiveTaskMessages.archived)
+						: formatMessage(archiveTaskMessages.restored)),
+			finishedAt: task.finishedAt,
+			progress: task.progress,
+			overallProgress: task.progress,
+			progressLabel: running ? `${Math.round(task.progress * 100)}%` : '',
+			waiting: running && task.progress === 0,
 			eta: '',
 			canRetry: false,
 			canCopyDetails: !!task.error,
@@ -607,6 +665,11 @@ export function useDownloadManager() {
 			if (localInstalls.get(serverId)?.status !== 'running') localInstalls.delete(serverId)
 			return
 		}
+		const archiveTask = archiveTasks.value.get(id)
+		if (archiveTask) {
+			if (archiveTask.status !== 'running') archiveTasks.value.delete(id)
+			return
+		}
 		const clientTask = studioClientTasks.value.get(id)
 		if (clientTask) {
 			if (clientTask.status !== 'running') studioClientTasks.value.delete(id)
@@ -647,7 +710,8 @@ export function useDownloadManager() {
 			const file =
 				externalFileDownloads.value.get(id) ??
 				debugInfoExports.value.get(id) ??
-				studioClientTasks.value.get(id)
+				studioClientTasks.value.get(id) ??
+				archiveTasks.value.get(id)
 			const url = publish
 				? await copyAsPaste(publish.details ?? publish.error ?? '')
 				: file

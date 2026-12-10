@@ -32,7 +32,7 @@ const { data: products } = useQuery({
 
 const resolvedProducts = computed<Labrinth.Billing.Internal.Product[]>(() => products.value ?? [])
 
-// Modrinth Studios: Pterodactyl panels are listed alongside Modrinth servers.
+// Sylvite: Pterodactyl panels are listed alongside Modrinth servers.
 const { data: pteroPanels } = useQuery({
 	queryKey: ['pterodactyl', 'servers'],
 	queryFn: listAllPteroServers,
@@ -54,7 +54,7 @@ const hasPteroPanels = computed(
 		:products="resolvedProducts"
 		:has-external-servers="hasPteroPanels"
 	>
-		<!-- Modrinth Studios addition: self-hosted Pterodactyl servers -->
+		<!-- Sylvite addition: self-hosted Pterodactyl servers -->
 		<template #header-actions>
 			<PterodactylServersSection part="actions" />
 		</template>

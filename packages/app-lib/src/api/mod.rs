@@ -2,13 +2,13 @@
 pub mod analytics;
 pub mod cache;
 pub mod debug_info;
-// Modrinth Studios addition, see packages/app-lib/src/api/discord_rpc.rs
+// Sylvite addition, see packages/app-lib/src/api/discord_rpc.rs
 pub mod discord_rpc;
 pub mod friends;
 pub mod handler;
 pub mod instance;
 pub mod jre;
-// Modrinth Studios addition, see packages/app-lib/src/api/local_servers/mod.rs
+// Sylvite addition, see packages/app-lib/src/api/local_servers/mod.rs
 pub mod local_servers;
 pub mod logs;
 pub mod metadata;
@@ -17,15 +17,15 @@ pub mod minecraft_skins;
 pub mod mr_auth;
 pub mod onboarding_checklist;
 pub mod pack;
-// Modrinth Studios addition, see packages/app-lib/src/api/playtime_correction.rs
+// Sylvite addition, see packages/app-lib/src/api/playtime_correction.rs
 pub mod playtime_correction;
 pub mod process;
-// Modrinth Studios addition, see packages/app-lib/src/api/replays.rs
+// Sylvite addition, see packages/app-lib/src/api/replays.rs
 pub mod replays;
 pub mod reports;
 pub mod server_address;
 pub mod settings;
-// Modrinth Studios addition, see packages/app-lib/src/api/studio_clients/mod.rs
+// Sylvite addition, see packages/app-lib/src/api/studio_clients/mod.rs
 pub mod studio_clients;
 pub mod tags;
 pub mod upload;

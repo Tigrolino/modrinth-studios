@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Modrinth Studios addition: a small "Instance" or "Server" tag so the two are easy to tell apart. */
+/** Sylvite addition: a small "Instance" or "Server" tag so the two are easy to tell apart. */
 import { GameIcon, ServerIcon } from '@modrinth/assets'
 import { defineMessages, useVIntl } from '@modrinth/ui'
 

@@ -888,7 +888,7 @@ const currentLoader = computed(
 	() => contentQuery.data.value?.modloader ?? server.value?.loader ?? '',
 )
 
-// Modrinth Studios addition: Pumpkin (Rust server) plugins aren't on Modrinth,
+// Sylvite addition: Pumpkin (Rust server) plugins aren't on Modrinth,
 // so a Pterodactyl Pumpkin server only gets file uploads, not the browser.
 const isPumpkinServer = computed(
 	() =>
@@ -1067,7 +1067,7 @@ function addonToContentItem(addon: AddonWithUiState): ContentItem {
 		id: addonToggleKey(addon),
 		external: !addon.project_id,
 		source_kind: addon.from_modpack ? 'modrinth_modpack' : undefined,
-		// Modrinth Studios: Geyser and friends added by Sylvite for Bedrock players.
+		// Sylvite: Geyser and friends added by Sylvite for Bedrock players.
 		source:
 			(addon as { studio_added_by?: string }).studio_added_by === 'sylvite'
 				? {
@@ -1089,7 +1089,7 @@ function addonToContentItem(addon: AddonWithUiState): ContentItem {
 					}
 				: undefined,
 		enabled: !addon.disabled && (serverEnabled || playerEnabled),
-		// Modrinth Studios: self-hosted servers have no player side (no shared instance).
+		// Sylvite: self-hosted servers have no player side (no shared instance).
 		enabledFor: isSelfHostedServerId(serverId)
 			? undefined
 			: {

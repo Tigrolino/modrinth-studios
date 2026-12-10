@@ -1,5 +1,5 @@
 import 'overlayscrollbars/overlayscrollbars.css'
-// Modrinth Studios addition, see the file itself for why this is safe to
+// Sylvite addition, see the file itself for why this is safe to
 // import unconditionally (it's a no-op until the user changes a setting).
 import '@/assets/styles/studio-overrides.css'
 
@@ -24,16 +24,14 @@ import router from '@/routes'
 
 debugStartup('Frontend entry module evaluated')
 
-// Modrinth Studios addition: apply saved accent color / background / modal
+// Sylvite addition: apply saved accent color / background / modal
 // opacity / window icon as early as possible.
 applyStudioAppearance()
 void applyStudioWindowIcon()
 // Only actually does anything if a custom accent is active and no fully
 // custom icon has been picked — see the function's own comment.
 void applyAccentIconTint()
-// Separate from applyStudioAppearance() on purpose — that also re-runs on
-// things like a theme change, which must never count as a new "session" for
-// "once per session" background rotation. See the function's own comment.
+// Separate from applyStudioAppearance(), which also re-runs on theme changes.
 initializeStudioBackgroundRotation()
 
 const app = createApp(App)

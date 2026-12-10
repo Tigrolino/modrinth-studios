@@ -1,10 +1,5 @@
 <script setup lang="ts">
-/**
- * Modrinth Studios: "Client installation" picker, opened from Create
- * instance. Built from the same pieces as Create instance's custom setup:
- * pick a client, then its version (and module/pack/channel), name it, and
- * optionally copy servers, settings and packs from the client's own launcher.
- */
+/** The client installation picker: pick a client and version, name it, and optionally copy from its own launcher. */
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, SpinnerIcon } from '@modrinth/assets'
 import {
 	Button,
@@ -96,11 +91,7 @@ async function pick(meta: ClientMeta) {
 /** Version names in the order the client lists them, once each. */
 const versionNames = computed(() => [...new Set(versions.value.map((v) => v.name))])
 
-/**
- * The few versions most people want: the recommended one, the newest ones,
- * and the classic PvP version when the client has it. Everything else is
- * one click away under "All versions".
- */
+/** The recommended version, the newest ones and the classic PvP version. The rest are under "All versions". */
 const featured = computed(() => {
 	const names = versionNames.value
 	const out: string[] = []
@@ -168,9 +159,7 @@ const sourcePath = ref<string | undefined>(undefined)
 const copyItems = ref<string[]>([])
 let sourceRequest = 0
 
-// Refetch only when the client or game version really changes (a string key,
-// so picking a module doesn't count), and keep the old list until the new
-// one arrives so nothing jumps.
+// Refetch only when the client or game version changes, keeping the old list meanwhile.
 watch(
 	() => `${selected.value?.kind ?? ''}|${pickedVersion.value?.game_version ?? ''}`,
 	async () => {
@@ -244,9 +233,7 @@ async function create() {
 		if (!instanceId) throw new Error('The instance could not be created')
 		const install = await setupClient(instanceId, meta.kind, version)
 		queryClient.setQueryData(['studio-client', instanceId], install)
-		// Clients bring their own packs: keep the app's synced resource and data
-		// packs out of them (they'd fill the Content tab). Settings > Syncing can
-		// turn it back on per instance.
+		// Clients bring their own packs, so synced resource and data packs stay out by default.
 		await getInstance(instanceId)
 			.then((created) =>
 				created

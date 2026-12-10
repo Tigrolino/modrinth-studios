@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Modrinth Studios addition: one setting, laid out like the instance settings. */
+/** Sylvite addition: one setting, laid out like the instance settings. */
 defineProps<{ title: string; description?: string; stacked?: boolean }>()
 </script>
 

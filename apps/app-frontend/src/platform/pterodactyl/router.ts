@@ -1,10 +1,10 @@
-/**
- * Modrinth Studios addition: maps Archon/Kyros requests made by the hosting
- * UI onto Pterodactyl for `ptero-…` servers. Anything not handled here
- * throws a clear "not supported on Pterodactyl" error instead of silently
- * hitting Modrinth's servers with a fake id.
- */
-import { type Archon, isLocalFile, ModrinthApiError, type RequestContext } from '@modrinth/api-client'
+/** Maps Archon and Kyros requests onto Pterodactyl. Unhandled ones throw instead of reaching Modrinth. */
+import {
+	type Archon,
+	isLocalFile,
+	ModrinthApiError,
+	type RequestContext,
+} from '@modrinth/api-client'
 
 import { listActivity } from './activity'
 import {
@@ -208,7 +208,10 @@ async function getProperties(ref: PteroServerRef): Promise<Archon.Content.v1.Pro
 	return { known: known as Archon.Content.v1.KnownPropertiesFields, custom }
 }
 
-async function patchProperties(ref: PteroServerRef, patch: Archon.Content.v1.PatchPropertiesFields) {
+async function patchProperties(
+	ref: PteroServerRef,
+	patch: Archon.Content.v1.PatchPropertiesFields,
+) {
 	const original = (await readText(ref, '/server.properties')) ?? ''
 	const updates = new Map<string, string | null>()
 	for (const [key, value] of Object.entries(patch.known ?? {})) {
@@ -221,7 +224,8 @@ async function patchProperties(ref: PteroServerRef, patch: Archon.Content.v1.Pat
 	const out: string[] = []
 	for (const line of lines) {
 		const index = line.indexOf('=')
-		const key = index === -1 || line.trimStart().startsWith('#') ? null : line.slice(0, index).trim()
+		const key =
+			index === -1 || line.trimStart().startsWith('#') ? null : line.slice(0, index).trim()
 		if (key && updates.has(key)) {
 			seen.add(key)
 			const value = updates.get(key)
@@ -239,8 +243,14 @@ async function patchProperties(ref: PteroServerRef, patch: Archon.Content.v1.Pat
 // --- startup ---------------------------------------------------------------
 
 type PteroStartup = {
-	data: { attributes: { env_variable: string; server_value: string | null; default_value: string } }[]
-	meta: { startup_command: string; raw_startup_command: string; docker_images: Record<string, string> }
+	data: {
+		attributes: { env_variable: string; server_value: string | null; default_value: string }
+	}[]
+	meta: {
+		startup_command: string
+		raw_startup_command: string
+		docker_images: Record<string, string>
+	}
 }
 
 async function getStartup(info: PteroServerInfo): Promise<Archon.Content.v1.RuntimeOptions> {
@@ -349,7 +359,10 @@ async function toMinecraftIcon(image: Blob): Promise<Blob> {
 	canvas.height = 64
 	canvas.getContext('2d')!.drawImage(bitmap, 0, 0, 64, 64)
 	return new Promise((resolve, reject) =>
-		canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Icon conversion failed'))), 'image/png'),
+		canvas.toBlob(
+			(blob) => (blob ? resolve(blob) : reject(new Error('Icon conversion failed'))),
+			'image/png',
+		),
 	)
 }
 
@@ -378,10 +391,18 @@ async function uploadSessionFiles(info: PteroServerInfo, scope: string, formData
 			path = normalizePath(filename)
 		} else {
 			const lower = filename.toLowerCase()
-			const dir = lower.endsWith('.zip') ? '/world/datapacks' : (contentDirectory(info.flavor) ?? '/')
+			const dir = lower.endsWith('.zip')
+				? '/world/datapacks'
+				: (contentDirectory(info.flavor) ?? '/')
 			path = normalizePath(`${dir}/${filename.split('/').pop()}`)
 		}
-		await pteroWrite(info.ref.panelId, info.ref.identifier, path, await entry.arrayBuffer(), 'upload')
+		await pteroWrite(
+			info.ref.panelId,
+			info.ref.identifier,
+			path,
+			await entry.arrayBuffer(),
+			'upload',
+		)
 	}
 }
 
@@ -486,7 +507,13 @@ async function routeArchon(route: Route): Promise<unknown> {
 			return undefined
 		case 'reinstall': {
 			const request = body as
-				| { loader?: string; loader_version?: string; game_version?: string; project_id?: string; version_id?: string }
+				| {
+						loader?: string
+						loader_version?: string
+						game_version?: string
+						project_id?: string
+						version_id?: string
+				  }
 				| undefined
 			const info = await route.info()
 			const hard = String(route.params.hard ?? 'false') === 'true'
@@ -505,7 +532,9 @@ async function routeArchon(route: Route): Promise<unknown> {
 			if (request?.loader) {
 				await installContent(info, {
 					content_variant: 'bare',
-					loader: request.loader.toLowerCase().replace('neoforge', 'neo_forge') as Archon.Content.v1.Modloader,
+					loader: request.loader
+						.toLowerCase()
+						.replace('neoforge', 'neo_forge') as Archon.Content.v1.Modloader,
 					version: request.loader_version ?? '',
 					game_version: request.game_version ?? undefined,
 					soft_override: !hard,
@@ -519,7 +548,7 @@ async function routeArchon(route: Route): Promise<unknown> {
 		case 'reinstallFromMrpack':
 			return { url: pteroNodeHost(ref.serverId), token: PTERO_FAKE_JWT }
 		case 'subdomain': {
-			// Studio stores a custom address (your own domain) instead of a modrinth.gg subdomain.
+			// Sylvite stores a custom address (your own domain) instead of a modrinth.gg subdomain.
 			const address = String((body as { subdomain?: string })?.subdomain ?? '')
 				.trim()
 				.toLowerCase()
@@ -553,7 +582,11 @@ async function routeArchon(route: Route): Promise<unknown> {
 					}[]
 				}>(ref.panelId, 'GET', serverPath(ref, '/users')).catch(() => ({ data: [] }))
 				return response.data.map(({ attributes }) => ({
-					user: { id: attributes.uuid, username: attributes.username, avatar_url: attributes.image },
+					user: {
+						id: attributes.uuid,
+						username: attributes.username,
+						avatar_url: attributes.image,
+					},
 					added_on: attributes.created_at,
 					last_invite_sent: null,
 					permissions: attributes.permissions.some((p) => EDITOR_ONLY.includes(p))
@@ -571,7 +604,9 @@ async function routeArchon(route: Route): Promise<unknown> {
 					}
 				}
 				await pteroRequest(ref.panelId, 'POST', serverPath(ref, `/users/${userId}`), {
-					body: { permissions: role === 'Editor' ? [...VIEWER_PERMS, ...EDITOR_ONLY] : VIEWER_PERMS },
+					body: {
+						permissions: role === 'Editor' ? [...VIEWER_PERMS, ...EDITOR_ONLY] : VIEWER_PERMS,
+					},
 				})
 				return undefined
 			}
@@ -603,7 +638,7 @@ async function routeArchon(route: Route): Promise<unknown> {
 		}
 		case 'action-log':
 			if (method === 'DELETE') {
-				// Pterodactyl keeps its log; Studio just hides everything before now.
+				// Pterodactyl keeps its log; Sylvite just hides everything before now.
 				await updateStudioSettings(ref, (settings) => {
 					settings.activity_cleared_at = new Date().toISOString()
 				})
@@ -630,7 +665,13 @@ async function routeArchon(route: Route): Promise<unknown> {
 				}
 				if (!image) throw new PteroUnsupportedError('Generated icons')
 				const icon = await toMinecraftIcon(image)
-				await pteroWrite(ref.panelId, ref.identifier, '/server-icon.png', await icon.arrayBuffer(), 'upload')
+				await pteroWrite(
+					ref.panelId,
+					ref.identifier,
+					'/server-icon.png',
+					await icon.arrayBuffer(),
+					'upload',
+				)
 				const hash = await sha256Hex(icon)
 				emitPteroSyncEvent(ref.serverId, { type: 'server.icon.patch', server_icon_hash: hash })
 				return { hash, config: null }
@@ -683,7 +724,10 @@ async function routeWorld(route: Route, rest: string[]): Promise<unknown> {
 					await deleteAddons(info, [body as Archon.Content.v1.RemoveAddonRequest])
 					return undefined
 				case 'delete-many':
-					await deleteAddons(info, (body as { items: Archon.Content.v1.RemoveAddonRequest[] }).items)
+					await deleteAddons(
+						info,
+						(body as { items: Archon.Content.v1.RemoveAddonRequest[] }).items,
+					)
 					return undefined
 				case 'disable':
 				case 'enable':
@@ -745,7 +789,8 @@ async function routeWorld(route: Route, rest: string[]): Promise<unknown> {
 			}
 			if (action === 'repair') return undefined
 			if (action === 'restore-client-files') return { backup_id: null }
-			if (action === 'share') throw new PteroUnsupportedError('Sharing server content as an instance')
+			if (action === 'share')
+				throw new PteroUnsupportedError('Sharing server content as an instance')
 			if (action === 'update-game-version') {
 				const gameVersion = query.get('game_version') ?? ''
 				if (method === 'GET') return gameVersionPreview(info, gameVersion)
@@ -834,7 +879,7 @@ async function routeBackups(route: Route, rest: string[], legacy: boolean): Prom
 			const patch = body as { name?: string; locked?: boolean }
 			if (patch.locked !== undefined) await setBackupLocked(ref, backupId, patch.locked)
 			if (patch.name !== undefined) {
-				// Pterodactyl can't rename backups; Studio keeps a display name.
+				// Pterodactyl can't rename backups; Sylvite keeps a display name.
 				await updateStudioSettings(ref, (settings) => {
 					settings.backup_names = { ...(settings.backup_names ?? {}), [backupId]: patch.name! }
 				})
@@ -878,7 +923,12 @@ async function routeNode(route: Route): Promise<unknown> {
 
 	// v0 filesystem
 	if (path === '/fs/list') {
-		return listDirectory(ref, String(params.path ?? '/'), Number(params.page ?? 1), Number(params.page_size ?? 100))
+		return listDirectory(
+			ref,
+			String(params.path ?? '/'),
+			Number(params.page ?? 1),
+			Number(params.page_size ?? 100),
+		)
 	}
 	if (path === '/fs/create') {
 		const target = String(params.path ?? '/')
@@ -888,7 +938,13 @@ async function routeNode(route: Route): Promise<unknown> {
 			if (isLocalFile(file)) {
 				await pteroUploadLocal(ref.panelId, ref.identifier, normalizePath(target), file.path)
 			} else {
-				await pteroWrite(ref.panelId, ref.identifier, normalizePath(target), await (file as Blob).arrayBuffer(), 'upload')
+				await pteroWrite(
+					ref.panelId,
+					ref.identifier,
+					normalizePath(target),
+					await (file as Blob).arrayBuffer(),
+					'upload',
+				)
 			}
 			return undefined
 		}
@@ -913,7 +969,8 @@ async function routeNode(route: Route): Promise<unknown> {
 		return undefined
 	}
 	if (path === '/fs/unarchive') {
-		if (params.dry === true || params.dry === 'true') return { modpack_name: null, conflicting_files: [] }
+		if (params.dry === true || params.dry === 'true')
+			return { modpack_name: null, conflicting_files: [] }
 		await decompress(ref, String(params.src))
 		return { modpack_name: null, conflicting_files: [] }
 	}
@@ -1009,7 +1066,10 @@ async function compressWorld(ref: PteroServerRef): Promise<string> {
 }
 
 /** Zip stream for files.createZip (application/json-seq progress records). */
-async function createZipStream(ref: PteroServerRef, body: unknown): Promise<ReadableStream<Uint8Array>> {
+async function createZipStream(
+	ref: PteroServerRef,
+	body: unknown,
+): Promise<ReadableStream<Uint8Array>> {
 	const request = body as
 		| { target_type: 'Directory'; path: string }
 		| { target_type: 'ManyPaths'; parent: string; include: string[]; target: string }
@@ -1028,7 +1088,8 @@ async function createZipStream(ref: PteroServerRef, body: unknown): Promise<Read
 			const targetPath = normalizePath(
 				request.target.startsWith('/') ? request.target : `${parent}/${request.target}`,
 			)
-			if (createdPath !== targetPath) await moveFile(ref, createdPath, targetPath).catch(() => undefined)
+			if (createdPath !== targetPath)
+				await moveFile(ref, createdPath, targetPath).catch(() => undefined)
 		}
 	}
 	const encoder = new TextEncoder()
@@ -1075,8 +1136,12 @@ export async function handlePteroRequest(
 		return await routeArchon(route)
 	} catch (error) {
 		if (error instanceof ModrinthApiError) throw error
-		const message = error instanceof Error ? error.message : (error as { message?: string })?.message ?? String(error)
-		const status = (error as { status?: number; statusCode?: number })?.status ??
+		const message =
+			error instanceof Error
+				? error.message
+				: ((error as { message?: string })?.message ?? String(error))
+		const status =
+			(error as { status?: number; statusCode?: number })?.status ??
 			(error as { statusCode?: number })?.statusCode
 		throw new ModrinthApiError(message, { statusCode: status })
 	}

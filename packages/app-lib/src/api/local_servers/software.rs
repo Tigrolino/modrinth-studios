@@ -1,4 +1,4 @@
-//! Modrinth Studios addition: where each server software comes from.
+//! Sylvite addition: where each server software comes from.
 //!
 //! Every provider uses the project's own official download API. For a
 //! software and a Minecraft version, [`resolve`] works out what to download,

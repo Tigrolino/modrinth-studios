@@ -19,8 +19,8 @@ import WelcomeScreen from '@/components/ui/WelcomeScreen.vue'
 import RecentWorldsList from '@/components/ui/world/RecentWorldsList.vue'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
-import { usePlayMode } from '@/features/play-mode/state'
 import { prefetchSharedInstanceLibrary } from '@/features/library/shared-instances/queries'
+import { usePlayMode } from '@/features/play-mode/state'
 import { traceStartupStep } from '@/helpers/startup-debug'
 import { instanceListQueryOptions } from '@/pages/instance/query-options'
 import { skipCreateInstanceOnboarding } from '@/platform/app-lib/onboarding-checklist/commands'
@@ -31,7 +31,7 @@ defineOptions({
 	name: 'LibraryPage',
 })
 
-// Modrinth Studios: `/library` shows only the library (Play mode moves it here).
+// Sylvite: `/library` shows only the library (Play mode moves it here).
 const props = withDefaults(defineProps<{ libraryOnly?: boolean }>(), { libraryOnly: false })
 const router = useRouter()
 const playMode = usePlayMode()

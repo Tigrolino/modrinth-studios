@@ -1,4 +1,4 @@
-//! Modrinth Studios addition: exposes `theseus::discord_rpc` to the
+//! Sylvite addition: exposes `theseus::discord_rpc` to the
 //! frontend. New plugin file — doesn't touch any existing upstream command
 //! module. See `packages/app-lib/src/api/discord_rpc.rs` for what this
 //! actually does.

@@ -108,7 +108,7 @@ const tabCategories = defineMessages({
 	},
 })
 
-// Modrinth Studios: client installations get a "Client" tab.
+// Sylvite: client installations get a "Client" tab.
 const clientInstallQuery = useQuery({
 	queryKey: computed(() => ['studio-client', props.instance.id]),
 	queryFn: () => getClientInstall(props.instance.id),
@@ -260,19 +260,7 @@ function show(tabIndex?: number) {
 	tabbedModal.value?.show(undefined, tabIndex)
 }
 
-// Modrinth Studios addition: lets other pages (currently just Settings >
-// Storage's "Open instance settings" row menu) deep link straight into this
-// modal via a `?studioOpenSettings=1` query param, rather than settings only
-// ever being reachable by clicking the button on the instance page itself.
-// Checked here — in this component's own `onMounted` — rather than from a
-// watcher up in the parent `layout.vue` (which used to need `instance` to
-// become truthy before this component even mounts): a parent-side watcher
-// fires as soon as `instance` changes, which could still run before this
-// component (and its own `tabbedModal` ref) had actually finished mounting,
-// silently swallowing the very first deep link and needing a second attempt
-// to work. `onMounted` on the component the ref actually belongs to has no
-// such gap — it's the timing Vue itself guarantees `tabbedModal.value` is
-// already set by.
+// Sylvite addition: `?studioOpenSettings=1` opens this modal. Checked on mount so the modal ref is ready.
 const route = useRoute()
 const router = useRouter()
 onMounted(() => {

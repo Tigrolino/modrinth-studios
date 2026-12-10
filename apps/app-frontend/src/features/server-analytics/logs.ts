@@ -1,12 +1,9 @@
-/**
- * Modrinth Studios: player & server history from the server's own log files
- * (`/logs/latest.log` and the rotated `YYYY-MM-DD-N.log.gz` files). This works
- * for any server, Modrinth Hosting or Pterodactyl, and goes back as far as the
- * logs do, independent of whether Studio was open at the time.
- */
+/** Player and server history from the server's log files, as far back as the logs go. */
 import type { injectModrinthClient } from '@modrinth/ui'
 
 type Client = ReturnType<typeof injectModrinthClient>
+
+const ANSI_COLOR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')
 
 export type LogEvent =
 	| { t: number; kind: 'join'; player: string }
@@ -202,7 +199,10 @@ export function parseLog(text: string, baseDate: Date): LogEvent[] {
 }
 
 /** Like parseLog, plus the timestamp of the last line (for timezone detection). */
-export function parseLogDetailed(text: string, baseDate: Date): { events: LogEvent[]; lastT: number } {
+export function parseLogDetailed(
+	text: string,
+	baseDate: Date,
+): { events: LogEvent[]; lastT: number } {
 	const events: LogEvent[] = []
 	const online = new Set<string>()
 	let base = new Date(baseDate)
@@ -211,7 +211,7 @@ export function parseLogDetailed(text: string, baseDate: Date): { events: LogEve
 
 	for (const rawLine of text.split(/\r?\n/)) {
 		if (!rawLine) continue
-		const line = rawLine.replace(/\u001b\[[0-9;]*m/g, '').replace(/§[0-9a-fk-or]/gi, '')
+		const line = rawLine.replace(ANSI_COLOR, '').replace(/§[0-9a-fk-or]/gi, '')
 		let t = lineTime(line, base)
 		if (t === null) continue
 		// Time-only logs: wrap past midnight.
@@ -258,9 +258,7 @@ export function parseLogDetailed(text: string, baseDate: Date): { events: LogEve
 		} else if (RE.crash.test(msg)) {
 			events.push({ t, kind: 'crash' })
 		} else {
-			// Death messages: "<player> <vanilla death phrase>". The player must be someone
-			// seen on the server (in any log), or at least look like a player name; the
-			// online check alone misses players whose session started in an older log.
+			// Death messages: the player must be known from the logs or look like a player name.
 			const dm = msg.match(DEATH_RE)
 			if (dm && (online.has(dm[1]) || known.has(dm[1]) || /^\.?[A-Za-z0-9_]{3,16}$/.test(dm[1]))) {
 				events.push({ t, kind: 'death', player: dm[1] })
@@ -299,10 +297,7 @@ async function listLogs(client: Client): Promise<LogFile[]> {
 	return files
 }
 
-/**
- * Reads and parses the logs covering the last `days` days.
- * `onProgress` gets (done, total) as files are read.
- */
+/** Reads the logs of the last `days` days. `onProgress` gets (done, total). */
 export async function readLogAnalytics(
 	client: Client,
 	serverId: string,
@@ -329,9 +324,7 @@ export async function readLogAnalytics(
 	let done = 0
 	onProgress?.(0, relevant.length)
 
-	// Log timestamps are in the *server's* timezone (often UTC in a container),
-	// but get parsed as local time. Work out the difference from latest.log:
-	// its last line was written at (about) the file's modification time.
+	// Log timestamps are in the server's timezone; work out the offset from latest.log's modification time.
 	let tzOffset = 0
 	const day = 86_400_000
 	const latest = relevant.find((f) => f.name === 'latest.log')
@@ -596,7 +589,21 @@ export function summarize(
 	}
 	if (filled[filled.length - 1]?.day !== dayKey(to)) {
 		const k = dayKey(to)
-		filled.push(dayList.find((d) => d.day === k) ?? { ...filled[0], day: k, unique: 0, joins: 0, peak: 0, playtimeMs: 0, chat: 0, deaths: 0, lagSpikes: 0, errors: 0, restarts: 0 })
+		filled.push(
+			dayList.find((d) => d.day === k) ?? {
+				...filled[0],
+				day: k,
+				unique: 0,
+				joins: 0,
+				peak: 0,
+				playtimeMs: 0,
+				chat: 0,
+				deaths: 0,
+				lagSpikes: 0,
+				errors: 0,
+				restarts: 0,
+			},
+		)
 	}
 
 	const playerList = [...players.values()]

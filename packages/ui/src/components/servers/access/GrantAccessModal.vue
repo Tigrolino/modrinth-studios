@@ -174,7 +174,7 @@ const props = withDefaults(
 		searchUsers?: (query: string) => Promise<ServerAccessInviteSuggestion[]>
 		canGrant?: boolean
 		permissionDeniedMessage?: string
-		/** Modrinth Studios: overrides for non-Modrinth servers (e.g. Pterodactyl subusers by email). */
+		/** Sylvite: overrides for non-Modrinth servers (e.g. Pterodactyl subusers by email). */
 		targetLabel?: string
 		targetPlaceholder?: string
 		targetHelp?: string

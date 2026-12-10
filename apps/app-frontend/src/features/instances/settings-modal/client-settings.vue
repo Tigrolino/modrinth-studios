@@ -1,9 +1,5 @@
 <script setup lang="ts">
-/**
- * Modrinth Studios: the "Client" tab of a client installation's settings.
- * The client's own choices (build, module, pack, channel), its files, its
- * account, and copying things over from the client's own launcher.
- */
+/** The "Client" tab of a client installation's settings. */
 import {
 	CheckIcon,
 	CopyIcon,
@@ -20,8 +16,8 @@ import {
 	type ComboboxOption,
 	injectNotificationManager,
 } from '@modrinth/ui'
-import { homeDir, join } from '@tauri-apps/api/path'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
+import { homeDir, join } from '@tauri-apps/api/path'
 import dayjs from 'dayjs'
 import { computed, ref, watch } from 'vue'
 
@@ -125,7 +121,9 @@ async function updateFiles() {
 	}
 }
 const lastChecked = computed(() =>
-	install.value?.checked_at ? dayjs.unix(install.value.checked_at).format('MMM D, YYYY h:mm A') : null,
+	install.value?.checked_at
+		? dayjs.unix(install.value.checked_at).format('MMM D, YYYY h:mm A')
+		: null,
 )
 
 // ---- account ----
@@ -158,7 +156,11 @@ async function openLunarSettings() {
 
 // ---- copy from the client's own launcher ----
 const sourcesQuery = useQuery({
-	queryKey: computed(() => ['studio-client-import', install.value?.client, install.value?.game_version]),
+	queryKey: computed(() => [
+		'studio-client-import',
+		install.value?.client,
+		install.value?.game_version,
+	]),
 	queryFn: () => clientImportSources(install.value!.client, install.value!.game_version),
 	enabled: computed(() => !!install.value),
 })
@@ -243,7 +245,9 @@ async function copyNow() {
 					:capitalize="false"
 					@update:model-value="(v: string) => switchTo(v)"
 				/>
-				<span v-else class="text-secondary">This version has only one {{ meta.variantLabel?.toLowerCase() }}.</span>
+				<span v-else class="text-secondary"
+					>This version has only one {{ meta.variantLabel?.toLowerCase() }}.</span
+				>
 			</div>
 			<p class="m-0">
 				<template v-if="isHorizon">
@@ -291,7 +295,9 @@ async function copyNow() {
 					<SpinnerIcon v-if="signingIn" class="animate-spin" />
 					<CheckIcon v-else-if="noriskQuery.data.value" class="text-brand" />
 					<LogInIcon v-else />
-					{{ noriskQuery.data.value ? `Signed in as ${noriskQuery.data.value}` : 'Sign in to NoRisk' }}
+					{{
+						noriskQuery.data.value ? `Signed in as ${noriskQuery.data.value}` : 'Sign in to NoRisk'
+					}}
 				</Button>
 			</div>
 			<p class="m-0">
@@ -332,9 +338,11 @@ async function copyNow() {
 				</p>
 			</template>
 			<p v-else class="m-0 mt-2.5">
-				{{ sourcesQuery.isPending.value
-					? 'Looking for it…'
-					: `${meta.name}'s own launcher wasn't found on this computer.` }}
+				{{
+					sourcesQuery.isPending.value
+						? 'Looking for it…'
+						: `${meta.name}'s own launcher wasn't found on this computer.`
+				}}
 			</p>
 		</div>
 	</div>

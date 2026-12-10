@@ -1,9 +1,4 @@
-<!--
-	Modrinth Studios addition: new file. Deliberately mirrors WorldItem.vue's
-	card markup/classes (grid layout, TagItem usage, action button column)
-	as closely as the different data shape allows, instead of inventing a
-	new row style, so the Replays tab looks consistent with the Worlds tab.
--->
+<!-- A replay row, styled like WorldItem.vue. -->
 <script setup lang="ts">
 import {
 	CheckIcon,
@@ -26,13 +21,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { getReplayThumbnail, type Replay } from '@/helpers/replays'
 
-// Modrinth Studios addition: how long a press has to be held before it
-// counts as "hold to select" rather than a plain click. Matches the
-// mobile/file-manager convention of a long-press entering selection mode.
 const LONG_PRESS_MS = 450
-// A real long-press involves some hand tremor; anything past this many CSS
-// pixels of movement while still holding is treated as an intentional drag
-// (e.g. starting a scroll) rather than a hold, and cancels the timer.
 const LONG_PRESS_MOVE_TOLERANCE_PX = 8
 
 const props = withDefaults(
@@ -40,13 +29,6 @@ const props = withDefaults(
 		replay: Replay
 		instanceId: string
 		selected?: boolean
-		// Modrinth Studios addition: whether *any* replay is currently
-		// selected across the whole list. While this is false, rows have no
-		// checkbox at all (no permanently-reserved layout space for one
-		// either — see the row's `grid-cols-*` toggle in the template) and
-		// the only way to select anything is a press-and-hold. Once it's
-		// true, every row gets a checkbox and starts responding to plain
-		// clicks too.
 		selectionActive?: boolean
 	}>(),
 	{
@@ -65,13 +47,7 @@ const emit = defineEmits<{
 const { formatMessage } = useVIntl()
 const formatDateTime = useFormatDateTime({ timeStyle: 'short', dateStyle: 'medium' })
 
-// Modrinth Studios addition: fetched lazily per-row instead of coming back
-// with the rest of the replay's fields from `listReplays` — see the comment
-// on `get_replay_thumbnail` in replays.rs for why bundling image bytes into
-// that bulk call isn't a good idea with hundreds of replays. `undefined`
-// while loading (shows the fallback icon), `null` once confirmed the replay
-// has no embedded thumbnail (also shows the fallback icon, just without
-// retrying), a data: URL once loaded.
+// Loaded per row; `null` means the replay has no thumbnail.
 const thumbnail = ref<string | null | undefined>(undefined)
 
 onMounted(async () => {
@@ -82,12 +58,7 @@ onMounted(async () => {
 	).catch(() => null)
 })
 
-// Modrinth Studios addition: press-and-hold anywhere on the row to select
-// it (entering selection mode), then — once at least one replay is
-// selected — a plain click anywhere on the row (not just a small checkbox
-// target) toggles it too. `suppressClick` swallows the click event a
-// browser fires right after the pointerup that ends a long press, so
-// finishing a hold doesn't immediately toggle the row back off again.
+// Hold a row to start selecting; after that a click anywhere on the row toggles it.
 let pressTimer: ReturnType<typeof setTimeout> | undefined
 let pressOrigin: { x: number; y: number } | undefined
 let suppressClick = false
@@ -189,16 +160,7 @@ function formatFileSize(bytes: number): string {
 		@pointercancel="clearPressTimer"
 		@click="onRowClick"
 	>
-		<!--
-			Modrinth Studios addition: bulk-selection checkbox — mirrors the
-			Library instance card's circular selection toggle (same visual
-			language). Only shown once selection mode is actually active
-			(hold-to-select on any row starts it — see `onRowPointerDown`);
-			it's a discrete, still-clickable target for precision/keyboard
-			use, but once selection is active a plain click anywhere else on
-			the row toggles it too (`onRowClick`), so this is a convenience,
-			not the only way in.
-		-->
+		<!-- Selection checkbox, shown once selection mode is on. -->
 		<button
 			v-if="selectionActive"
 			type="button"
@@ -258,25 +220,10 @@ function formatFileSize(bytes: number): string {
 			</div>
 		</div>
 		<div class="font-semibold flex items-center gap-1 justify-center text-center text-secondary">
-			<!--
-				Modrinth Studios: this used to default to "Singleplayer" any time
-				`replay.singleplayer` wasn't explicitly `false` — which included
-				`undefined`/`null`, i.e. every replay whose metadata just didn't
-				have that field at all. That was *always* the case for Flashback
-				replays: confirmed against Flashback's own `FlashbackMeta.java`,
-				its metadata.json has no `singleplayer`/`serverName` fields at
-				all — it never records that distinction, it's not just sometimes
-				missing. So "unknown" was rendering as "confirmed singleplayer"
-				for every single Flashback replay, which is exactly backwards for
-				anyone who mostly plays on servers.
-
-				What Flashback's metadata does have is `world_name` (the
-				recorded world/server's own display name) — show that instead of
-				guessing. For ReplayMod, `serverName`/`singleplayer` are real,
-				confirmed fields (via ReplayStudio's `ReplayMetaData.java`), so
-				that guess is legitimate there and is kept as a fallback.
-			-->
-			<template v-if="replay.serverName || replay.worldName || typeof replay.singleplayer === 'boolean'">
+			<!-- Flashback doesn't record singleplayer vs server, so show its world name instead of guessing. -->
+			<template
+				v-if="replay.serverName || replay.worldName || typeof replay.singleplayer === 'boolean'"
+			>
 				<span class="truncate">
 					{{
 						replay.serverName ??
@@ -295,20 +242,6 @@ function formatFileSize(bytes: number): string {
 			<span class="shrink-0 font-normal">{{ formatFileSize(replay.size) }}</span>
 		</div>
 		<div class="flex gap-1 justify-end" @pointerdown.stop @click.stop>
-			<!--
-				Modrinth Studios addition: `@pointerdown.stop`/`@click.stop`
-				above keep the row's hold-to-select / click-to-toggle
-				handlers from firing when someone's actually just trying to
-				open this menu.
-			-->
-			<!--
-				Modrinth Studios: deliberately no Play/Launch button here. Neither
-				ReplayMod nor Flashback expose any way to launch Minecraft
-				pre-loaded into a specific replay file, so a button here could only
-				ever start the instance normally — which would look like it should
-				open this replay and not do that. Open the replay from the mod's
-				own in-game screen after launching the instance instead.
-			-->
 			<TeleportOverflowMenu
 				type="quiet"
 				:label="formatMessage(messages.moreOptions)"

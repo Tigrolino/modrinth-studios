@@ -58,7 +58,7 @@ export function setupFilePickerProvider() {
 		async pickModpackFile(options) {
 			const result = await open({
 				multiple: false,
-				// Modrinth Studios: CurseForge exports (.zip) too, see features/curseforge-import.
+				// Sylvite: CurseForge exports (.zip) too, see features/curseforge-import.
 				filters: [{ name: 'Modpack', extensions: ['mrpack', 'zip'] }],
 			})
 			if (!result) return null

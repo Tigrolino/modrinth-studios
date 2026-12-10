@@ -1,10 +1,5 @@
 <script setup lang="ts">
-/**
- * Modrinth Studios: reads a news article inside the app, laid out like an
- * article on modrinth.com/news (banner, title, summary, date, body). Works
- * for Studios' own articles and Modrinth's. Also opens a big update's
- * article once, the first time that version starts.
- */
+/** Reads a news article inside the app, laid out like modrinth.com/news. Also opens a big update's article once. */
 import { ExternalIcon, SpinnerIcon } from '@modrinth/assets'
 import { ArticleBody, Button, NewModal, useFormatDateTime } from '@modrinth/ui'
 import { useQuery } from '@tanstack/vue-query'

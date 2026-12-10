@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Modrinth Studios addition: asked when Sylvite is closed while servers on
+ * Sylvite addition: asked when Sylvite is closed while servers on
  * this PC are running. Keep them running from the tray, or stop them and close.
  */
 import { MonitorIcon, StopCircleIcon } from '@modrinth/assets'

@@ -7,12 +7,7 @@ export interface ScrollViewportOptions {
 }
 
 export interface VirtualScrollOptions<T = unknown> {
-	// Modrinth Studios addition: `itemHeight` may also be a per-item function
-	// so a list can mix item types of different heights (e.g. the Replays
-	// tab's compact group headers alongside its taller replay cards) without
-	// every item being forced into the same fixed slot. The numeric form is
-	// unchanged and stays the fast path for every existing (uniform-height)
-	// caller.
+	// Sylvite addition: `itemHeight` may be a per-item function for mixed heights.
 	itemHeight: number | Ref<number> | ((item: T, index: number) => number)
 	bufferSize?: number
 	initialItemCount?: number
@@ -75,24 +70,8 @@ export function useScrollViewport(options: ScrollViewportOptions = {}) {
 		viewportHeight.value = getViewportHeight(container)
 		updateContainerOffset()
 
-		// Modrinth Studios addition: this is the real scroll-anchoring fix —
-		// setting `overflow-anchor: none` on a virtualized list's own content
-		// div (as screenshots-page/index.vue did on its own) doesn't disable
-		// scroll anchoring for the page, because that div isn't the scrolling
-		// element; it's just tall content sitting inside one (found here via
-		// `findScrollableAncestor`, often several components up — e.g.
-		// `pages/instance/layout.vue`'s `overflow-y-auto` wrapper). The
-		// browser's native scroll anchoring is still fully active on that real
-		// container, and it does exactly what it's designed to do: nudge
-		// `scrollTop` to compensate whenever content mutates above the fold —
-		// which is continuously true here, since virtualization means rows and
-		// groups are mounting/unmounting above the viewport on every scroll.
-		// That compensation is what looked like "the scroll position itself
-		// snapping/jerking" and why it was worse scrolling down: anchoring
-		// corrects for content appearing above the anchor point, which is more
-		// active while scrolling toward not-yet-rendered content. Disabling it
-		// on the actual scroll container (not the inner content div) is the
-		// standard fix for this well-known class of virtualized-list jank.
+		// Sylvite addition: turn off scroll anchoring on the real scroll container, which otherwise jerks
+		// while rows mount above the viewport.
 		if (!(container instanceof Window)) {
 			container.style.overflowAnchor = 'none'
 		}
@@ -104,20 +83,7 @@ export function useScrollViewport(options: ScrollViewportOptions = {}) {
 		containerOffset.value = 0
 	}
 
-	// Modrinth Studios addition: the native `scroll` event can fire far more
-	// often than once per animation frame (many times per frame during a fast
-	// trackpad/wheel fling, especially on Windows) — and every firing used to
-	// synchronously write two refs (`scrollTop`, `containerOffset`, the
-	// latter via a layout-forcing `getBoundingClientRect()` read) and run
-	// `onScroll` (which recomputes the virtualizer's visible range). Vue
-	// batches the *reactive re-render* from ref writes into a microtask, but
-	// it doesn't stop this handler's own synchronous work — the layout read
-	// chief among it — from running many more times than the screen can ever
-	// present, which is exactly what shows up as stutter during a scroll
-	// gesture regardless of how fast the rows themselves are to render.
-	// Coalescing to at most once per animation frame (last-value-wins if
-	// several `scroll` events land in the same frame) matches the browser's
-	// own paint cadence and is the standard fix for this class of jank.
+	// Sylvite addition: handle scroll at most once per animation frame.
 	let pendingScrollFrame: number | null = null
 
 	function flushScroll() {
@@ -213,13 +179,7 @@ export function useVirtualScroll<T>(items: Ref<T[]>, options: VirtualScrollOptio
 		onScroll: checkNearEnd,
 	})
 
-	// Modrinth Studios addition: variable-height support. `offsets` holds the
-	// cumulative top offset of every item plus one trailing entry for the
-	// total height (so `offsets[i+1] - offsets[i]` is item i's own height);
-	// it's only computed at all when `itemHeight` is a function, so the
-	// original fixed-height callers (every one before this addition) pay
-	// nothing extra — they keep the plain `index * itemHeight` arithmetic
-	// below.
+	// Sylvite addition: cumulative offsets for variable heights, only computed when `itemHeight` is a function.
 	const offsets = computed<number[] | null>(() => {
 		if (typeof itemHeight !== 'function') return null
 		const heights = items.value
@@ -303,17 +263,15 @@ export function useVirtualScroll<T>(items: Ref<T[]>, options: VirtualScrollOptio
 		items.value.slice(visibleRange.value.start, visibleRange.value.end),
 	)
 
-	// Modrinth Studios addition: per-visible-item offset (relative to
-	// `visibleTop`) and height, for variable-height lists — a fixed-height
-	// list can keep deriving position from `index * itemHeight` directly, so
-	// this is only meaningful (non-null entries) when `itemHeight` is a
-	// function.
+	// Sylvite addition: per-item offset and height for variable-height lists.
 	const visibleItemLayout = computed(() => {
 		const { start, end } = visibleRange.value
 		const top = visibleTop.value
 		const result: { offset: number; height: number }[] = []
 		for (let i = start; i < end; i++) {
-			const itemTop = offsets.value ? offsets.value[i] - top : (i - start) * resolvedItemHeight.value
+			const itemTop = offsets.value
+				? offsets.value[i] - top
+				: (i - start) * resolvedItemHeight.value
 			result.push({ offset: itemTop, height: heightOf(i) })
 		}
 		return result

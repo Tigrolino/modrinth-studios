@@ -152,18 +152,6 @@
   "button.upload-image": {
     "defaultMessage": "I-upload ang imahe"
   },
-  "changelog.justNow": {
-    "defaultMessage": "Ngayon lang"
-  },
-  "changelog.product.app": {
-    "defaultMessage": "App"
-  },
-  "changelog.product.hosting": {
-    "defaultMessage": "Hosting"
-  },
-  "changelog.product.web": {
-    "defaultMessage": "Plataporma"
-  },
   "collections.label.private": {
     "defaultMessage": "Pribado"
   },
@@ -1985,9 +1973,6 @@
   "servers.backups.item.auto": {
     "defaultMessage": "Auto"
   },
-  "servers.list-empty.already-have-server-label": {
-    "defaultMessage": "Mayroon ka nang server?"
-  },
   "servers.listing.copied-label": {
     "defaultMessage": "Kopyado"
   },
@@ -2658,4 +2643,3 @@
     "defaultMessage": "Uri"
   }
 }
-

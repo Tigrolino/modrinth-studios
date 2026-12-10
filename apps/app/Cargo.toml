@@ -10,7 +10,7 @@ license = "GPL-3.0-only"
 [dependencies]
 aes-gcm = { workspace = true }
 anyhow = { workspace = true }
-# Modrinth Studios addition: Pterodactyl bridge (src/api/pterodactyl.rs)
+# Sylvite addition: Pterodactyl bridge (src/api/pterodactyl.rs)
 async-tungstenite = { workspace = true, features = ["tokio-runtime", "tokio-rustls-webpki-roots"] }
 futures = { workspace = true }
 
@@ -56,7 +56,7 @@ zip = { workspace = true }
 
 [dependencies.tauri]
 workspace = true
-# image-png/image-ico added by Modrinth Studios for the runtime window icon
+# image-png/image-ico added by Sylvite for the runtime window icon
 # changer (Window.setIcon from the frontend needs one of these enabled).
 # tray-icon: Sylvite stays in the tray while local servers run.
 features = ["devtools", "macos-private-api", "protocol-asset", "image-png", "image-ico", "tray-icon"]

@@ -4,7 +4,25 @@ use sqlx::{ConnectOptions, Connection};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-const CURRENT_APP_VERSION: &str = env!("CARGO_PKG_VERSION");
+/// Sylvite: its own version record, so switching between Sylvite and the Modrinth app (which records
+/// `app_version`) doesn't look like an update and copy the whole database.
+pub(crate) const STUDIO_VERSION_KEY: &str = "studio_app_version";
+
+/// What Sylvite records under [`STUDIO_VERSION_KEY`]: its version plus the
+/// newest migration it knows, so a schema change always gets a backup first,
+/// even when the version number itself hasn't changed.
+pub(crate) fn studio_schema_version() -> String {
+    let upstream = sqlx::migrate!()
+        .iter()
+        .map(|migration| migration.version)
+        .max()
+        .unwrap_or(0);
+    format!(
+        "sylvite-{}-{upstream}-{}",
+        env!("CARGO_PKG_VERSION"),
+        super::studio_migrations::latest_version()
+    )
+}
 
 pub(crate) async fn maybe_backup_existing_app_db(
     db_path: &Path,
@@ -59,9 +77,10 @@ pub(crate) async fn maybe_backup_existing_app_db(
             return Err(err);
         }
     };
-    if stored_version.as_deref() == Some(CURRENT_APP_VERSION) {
+    let current_version = studio_schema_version();
+    if stored_version.as_deref() == Some(current_version.as_str()) {
         tracing::debug!(
-            "Skipping pre-migration app database backup because app version is already recorded as {CURRENT_APP_VERSION}"
+            "Skipping pre-migration app database backup because app version is already recorded as {current_version}"
         );
         return Ok(());
     }
@@ -79,7 +98,7 @@ pub(crate) async fn maybe_backup_existing_app_db(
     let backup_path = match next_backup_path(
         &backup_dir,
         stored_version,
-        CURRENT_APP_VERSION,
+        &current_version,
     )
     .await
     {
@@ -94,7 +113,7 @@ pub(crate) async fn maybe_backup_existing_app_db(
     };
 
     tracing::info!(
-        "Creating pre-migration app database backup from version {stored_version} before opening with version {CURRENT_APP_VERSION} at {}",
+        "Creating pre-migration app database backup from version {stored_version} before opening with version {current_version} at {}",
         backup_path.display()
     );
 
@@ -208,11 +227,12 @@ async fn read_stored_app_version(
         return Ok(None);
     }
 
-    Ok(sqlx::query_scalar!(
-        "SELECT value FROM app_metadata WHERE key = 'app_version'"
+    Ok(
+        sqlx::query_scalar("SELECT value FROM app_metadata WHERE key = ?")
+            .bind(STUDIO_VERSION_KEY)
+            .fetch_optional(&mut *conn)
+            .await?,
     )
-    .fetch_optional(&mut *conn)
-    .await?)
 }
 
 async fn has_table(

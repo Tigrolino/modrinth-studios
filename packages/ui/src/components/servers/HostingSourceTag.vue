@@ -14,11 +14,7 @@
 </template>
 
 <script setup lang="ts">
-/**
- * Modrinth Studios addition: says where a server comes from, so Modrinth's
- * paid hosting and a person's own Pterodactyl panel are never mixed up.
- * Modrinth keeps its own green and logo whatever accent color is picked.
- */
+/** Sylvite addition: says where a server comes from. Modrinth keeps its own green and logo whatever the accent. */
 import { ModrinthLogoIcon, MonitorIcon, ServerIcon } from '@modrinth/assets'
 
 defineProps<{

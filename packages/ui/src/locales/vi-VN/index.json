@@ -278,18 +278,6 @@
   "button.upload-image": {
     "defaultMessage": "Tải ảnh lên"
   },
-  "changelog.justNow": {
-    "defaultMessage": "Vừa xong"
-  },
-  "changelog.product.app": {
-    "defaultMessage": "Ứng dụng"
-  },
-  "changelog.product.hosting": {
-    "defaultMessage": "Hosting"
-  },
-  "changelog.product.web": {
-    "defaultMessage": "Nền tảng"
-  },
   "collection-widget.empty-collection": {
     "defaultMessage": "Bộ sưu tập này đang trống."
   },
@@ -5234,42 +5222,6 @@
   "servers.installing-banner.preparing.header": {
     "defaultMessage": "Đang chuẩn bị máy chủ"
   },
-  "servers.list-empty.already-have-server-label": {
-    "defaultMessage": "Đã có máy chủ rồi?"
-  },
-  "servers.list-empty.learn-more-link": {
-    "defaultMessage": "Tìm hiểu thêm"
-  },
-  "servers.list-empty.modrinth-hosting-label": {
-    "defaultMessage": "Modrinth Hosting"
-  },
-  "servers.list-empty.new-server-button": {
-    "defaultMessage": "Máy chủ mới"
-  },
-  "servers.list-empty.no-servers-description": {
-    "defaultMessage": "Cài mod, mời bạn bè, và chơi cùng nhau mà chỉ cần Ứng dụng Modrinth."
-  },
-  "servers.list-empty.one-click-mod-installs-description": {
-    "defaultMessage": "Chọn bản mod mà bạn yêu thích và chúng tôi sẽ làm tất cả phần còn lại."
-  },
-  "servers.list-empty.one-click-mod-installs-title": {
-    "defaultMessage": "Cài mod với một cú nhấp"
-  },
-  "servers.list-empty.play-with-friends-description": {
-    "defaultMessage": "Mời bạn bè chơi trên máy chủ của bạn với tính năng vào chơi chỉ bằng một cú nhấp từ Ứng dụng Modrinth."
-  },
-  "servers.list-empty.play-with-friends-title": {
-    "defaultMessage": "Chơi với bạn bè"
-  },
-  "servers.list-empty.sign-in-button": {
-    "defaultMessage": "Đăng nhập vào Modrinth"
-  },
-  "servers.list-empty.simple-setup-description": {
-    "defaultMessage": "Thiết lập máy chủ giống như thế giới chơi đơn."
-  },
-  "servers.list-empty.simple-setup-title": {
-    "defaultMessage": "Thiết lập đơn giản"
-  },
   "servers.listing.copied-label": {
     "defaultMessage": "Đã sao chép"
   },
@@ -7011,4 +6963,3 @@
     "defaultMessage": "Loại"
   }
 }
-

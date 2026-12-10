@@ -15,7 +15,7 @@ const props = withDefaults(
 		availableProducts: Labrinth.Billing.Internal.Product[]
 		currency: string
 		loggedIn?: boolean
-		/** Modrinth Studios: offer connecting a self-hosted Pterodactyl panel instead. */
+		/** Sylvite: offer connecting a self-hosted Pterodactyl panel instead. */
 		selfHosted?: boolean
 	}>(),
 	{
@@ -126,7 +126,7 @@ defineExpose({
 					@choose-custom="chooseCustom"
 					@proceed="continueWithSelection"
 				/>
-				<!-- Modrinth Studios: your own Pterodactyl server as a real alternative, not a footnote. -->
+				<!-- Sylvite: your own Pterodactyl server as a real alternative, not a footnote. -->
 				<div
 					v-if="selfHosted"
 					class="self-hosted-card mt-4 flex items-center gap-3.5 rounded-2xl border border-solid px-4 py-3.5"

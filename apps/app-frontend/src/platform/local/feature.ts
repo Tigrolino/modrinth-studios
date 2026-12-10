@@ -1,10 +1,6 @@
 /**
- * Modrinth Studios addition: request feature that answers every Archon /
- * Kyros request aimed at a server on this PC (`local-…` id or the fake
- * `….local.studio.invalid` node host) from Sylvite's local engine.
- *
- * Like PterodactylFeature it must sit before NodeAuthFeature in the list, so
- * it sees requests after the node URL is resolved and before the network.
+ * Answers Archon and Kyros requests for servers on this PC from Sylvite's engine.
+ * Must sit before NodeAuthFeature, like PterodactylFeature.
  */
 import { AbstractFeature, type RequestContext } from '@modrinth/api-client'
 

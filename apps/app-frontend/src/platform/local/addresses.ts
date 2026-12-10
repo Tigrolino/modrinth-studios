@@ -1,5 +1,5 @@
 /**
- * Modrinth Studios addition: the join addresses of a server on this PC, shown
+ * Sylvite addition: the join addresses of a server on this PC, shown
  * next to its name (this PC, the home network and Bedrock).
  */
 import { HomeIcon, MonitorIcon, SmartphoneIcon } from '@modrinth/assets'

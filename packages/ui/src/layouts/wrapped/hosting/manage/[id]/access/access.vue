@@ -435,7 +435,7 @@ function findMemberByTarget(target: string) {
 	)
 }
 
-// Modrinth Studios: Pterodactyl subusers are invited by email, not Modrinth account.
+// Sylvite: Pterodactyl subusers are invited by email, not Modrinth account.
 const isPteroServer = String(serverId ?? '').startsWith('ptero-')
 
 async function searchInviteUsers(query: string): Promise<ServerAccessInviteSuggestion[]> {

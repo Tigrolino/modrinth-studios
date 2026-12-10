@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Modrinth Studios addition: servers hosted on this PC, listed on the Hosting
+ * Sylvite addition: servers hosted on this PC, listed on the Hosting
  * page in their own "This PC" group with quick Start / Stop buttons.
  */
 import { PlayIcon, SpinnerIcon, StopCircleIcon } from '@modrinth/assets'

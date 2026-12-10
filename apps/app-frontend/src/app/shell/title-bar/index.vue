@@ -21,7 +21,7 @@ defineProps<{
 	sidebarToggled: boolean
 }>()
 
-// Modrinth Studios: the Minecraft account switcher lives here (not in the sidebar).
+// Sylvite: the Minecraft account switcher lives here (not in the sidebar).
 const accounts = ref<InstanceType<typeof AccountsCard> | null>(null)
 const minecraftAccounts = computed<MinecraftAccountsActions | null>(() => {
 	const card = accounts.value

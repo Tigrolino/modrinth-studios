@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Modrinth Studios addition: a server software's logo, as in the setup mockups. */
+/** Sylvite addition: a server software's logo, as in the setup mockups. */
 import grassBlock from '@modrinth/assets/illustrations/instance-icons/grass-block.png'
 import { computed } from 'vue'
 

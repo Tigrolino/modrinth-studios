@@ -329,6 +329,14 @@ pub enum LoadingBarType {
         version: String,
         current_version: String,
     },
+    InstanceArchive {
+        instance_id: String,
+        instance_name: String,
+    },
+    InstanceRestore {
+        instance_id: String,
+        instance_name: String,
+    },
 }
 
 #[derive(Serialize, Deserialize, Clone)]

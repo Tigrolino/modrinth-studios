@@ -1,16 +1,8 @@
 import type { LogLine } from '../types'
 
 /**
- * Collapses log entries that repeat back to back (the same error and stack
- * trace every tick, for example) into the first copy plus one
- * "↳ Repeated N more times" line, which is updated in place as more copies
- * arrive.
- *
- * An entry is a timestamped line plus the lines that continue it (stack
- * frames, "Caused by", wrapped messages). Two entries count as the same when
- * they only differ in timestamps and object ids (`Foo@1a2b3c`); for warnings
- * and errors numbers are ignored too, so a trace that alternates between
- * line numbers still collapses.
+ * Collapses log entries that repeat back to back into the first copy plus one "↳ Repeated N more times" line.
+ * Entries match when they only differ in timestamps and object ids; for warnings and errors, numbers too.
  */
 
 const ENTRY_START_RE = /^\[\d{2}:\d{2}:\d{2}\]/

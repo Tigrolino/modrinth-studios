@@ -1,7 +1,4 @@
-// Modrinth Studios addition: backs the Settings > Storage page and the
-// optional per-instance size shown next to playtime (see
-// use-studio-appearance.ts's `showInstanceStorageUsage` setting). New file —
-// purely additive, doesn't touch any shared/upstream composable.
+// Instance sizes for Settings → Storage and the optional size next to playtime.
 import { invoke } from '@tauri-apps/api/core'
 
 export interface StorageBreakdown {
@@ -32,45 +29,22 @@ export interface SystemStorageOverview {
 	non_modrinth_bytes: number
 }
 
-/** Every instance's on-disk size, largest first — a full recursive walk of
- * every instance folder on the Rust side (see `instance_storage_usage()` in
- * `packages/app-lib/src/api/instance/storage.rs`), so this is worth caching
- * by the caller rather than calling repeatedly in a tight loop. */
+/** Every instance's size, largest first. Walks every instance folder, so cache the result. */
 export async function fetchInstanceStorageUsage(): Promise<InstanceStorageUsage[]> {
 	const usage = await invoke<InstanceStorageUsage[]>('plugin:studio|studio_instance_storage_usage')
 	for (const entry of usage) singleUsageCache.set(entry.instance_id, entry.size_bytes)
 	return [...usage].sort((a, b) => b.size_bytes - a.size_bytes)
 }
 
-// Modrinth Studios addition: the instance page header's "storage next to
-// playtime" display used to call fetchInstanceStorageUsage() above — a full
-// walk of *every* instance — just to read off the one it needed, which is
-// why it felt slow and inconsistent (its timing depended on how big your
-// whole library was, not just the one instance you had open). A small
-// in-memory cache, keyed by instance id and shared across every component
-// that asks, fixes the "appears late/randomly" complaint two ways: a second
-// visit to the same instance in this session shows its size immediately
-// (no re-walk), and the Storage settings page's full-list fetch above
-// populates this same cache, so opening an instance page after having
-// looked at Settings > Storage already also shows instantly. Lives only for
-// the running session (module-level, not persisted) — sizes change as you
-// play/install things, so there's no "correct" long-lived TTL; a stale
-// number for one session is an acceptable tradeoff for not re-walking a
-// multi-GB folder on every navigation.
+// Sizes seen this session, shared by every component, so a revisited instance shows its size at once.
 const singleUsageCache = new Map<string, number>()
 
-/** Synchronous cache read — use this to show a previously-seen size
- * immediately while `fetchInstanceStorageUsageSingle()` refreshes it in the
- * background, rather than leaving the display blank until that resolves. */
+/** A previously seen size, to show while a fresh one loads. */
 export function getCachedInstanceStorageUsage(instanceId: string): number | undefined {
 	return singleUsageCache.get(instanceId)
 }
 
-/** Walks just one instance's folder (see `instance_storage_usage_single()`
- * on the Rust side) instead of the whole library. Returns `null` if the
- * instance no longer exists. Updates the shared cache above as a side
- * effect, so `getCachedInstanceStorageUsage()` reflects the fresh value
- * immediately after this resolves. */
+/** Measures one instance and updates the cache. `null` if the instance is gone. */
 export async function fetchInstanceStorageUsageSingle(instanceId: string): Promise<number | null> {
 	const entry = await invoke<InstanceStorageUsage | null>(
 		'plugin:studio|studio_instance_storage_usage_single',
@@ -83,19 +57,32 @@ export async function fetchInstanceStorageUsageSingle(instanceId: string): Promi
 	return null
 }
 
-/** The Steam-style overview bar's segments — see
- * `system_storage_overview()` in `packages/app-lib/src/api/instance/storage.rs`
- * for how each one is computed. */
+/** Segments of the storage overview bar (see `system_storage_overview()` in storage.rs). */
 export async function fetchSystemStorageOverview(): Promise<SystemStorageOverview> {
 	return await invoke<SystemStorageOverview>('plugin:studio|studio_system_storage_overview')
 }
 
+export interface DatabaseBackups {
+	count: number
+	total_bytes: number
+	removable_count: number
+	removable_bytes: number
+	folder: string
+}
+
+/** Copies of the app database made before updates (see `database_backups()` in storage.rs). */
+export async function fetchDatabaseBackups(): Promise<DatabaseBackups> {
+	return await invoke<DatabaseBackups>('plugin:studio|studio_database_backups')
+}
+
+/** Deletes every database backup except the newest. Returns the bytes freed. */
+export async function cleanDatabaseBackups(): Promise<number> {
+	return await invoke<number>('plugin:studio|studio_clean_database_backups')
+}
+
 const SIZE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const
 
-/** Formats a byte count the way the rest of the app's file-size displays do
- * (binary/1024-based units, e.g. "1.4 GB") — kept local rather than
- * imported from elsewhere since nothing else in this app currently exposes
- * a shared byte-formatting helper. */
+/** Formats bytes in binary units, e.g. "1.4 GB". */
 export function formatStorageSize(bytes: number): string {
 	if (!Number.isFinite(bytes) || bytes <= 0) return '0 B'
 

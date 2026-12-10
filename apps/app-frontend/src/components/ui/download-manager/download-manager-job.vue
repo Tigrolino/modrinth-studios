@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+	ArchiveIcon,
 	BoxIcon,
 	CheckIcon,
 	DownloadIcon,
@@ -142,7 +143,9 @@ const instanceLink = computed(() =>
 									? DownloadIcon
 									: job.kind === 'local-server'
 										? ServerIcon
-										: BoxIcon
+										: job.kind === 'instance-archive'
+											? ArchiveIcon
+											: BoxIcon
 						"
 						class="size-6 text-primary"
 						aria-hidden="true"

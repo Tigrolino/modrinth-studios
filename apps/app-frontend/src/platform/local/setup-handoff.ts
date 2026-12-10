@@ -1,9 +1,4 @@
-/**
- * Modrinth Studios addition: lets the Browse page hand a modpack back to the
- * "New server on this PC" setup. The setup sends people to
- * `/browse/modpack?localSetup=1`; "Use for server" stores the pick here and
- * returns to the Hosting page, where the setup opens again with it.
- */
+/** Hands a modpack picked on Browse (`?localSetup=1`) back to the "New server on this PC" setup. */
 import { ref } from 'vue'
 
 export const LOCAL_SETUP_QUERY = 'localSetup'

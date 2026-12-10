@@ -224,11 +224,7 @@ impl DirectoryInfo {
         self.config_dir.join(CACHES_FOLDER_NAME)
     }
 
-    /// Modrinth Studios: root folder the old (now-removed) shared Minecraft
-    /// folders feature used to keep its data in. Kept only so
-    /// `state::shared_folder_reversion` can find and clean up any leftover
-    /// data from before the feature was removed — nothing else should ever
-    /// write here again.
+    /// Sylvite: where the removed shared folders feature kept its data, only for cleanup.
     #[inline]
     pub fn shared_profiles_dir(&self) -> PathBuf {
         self.config_dir.join("shared_profiles")

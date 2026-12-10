@@ -99,6 +99,8 @@
 					</p>
 				</div>
 			</div>
+
+			<component :is="section.content" v-for="section in extraSections" :key="section.id" />
 		</div>
 
 		<SaveBanner
@@ -129,6 +131,7 @@ import {
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
 import { useServerBackupsQueue } from '#ui/composables/server-backups-queue'
 import { useServerPermissions } from '#ui/composables/server-permissions'
+import { injectExtraServerSettingsSections } from '#ui/layouts/shared/server-settings/providers/extra-tabs'
 import {
 	injectModrinthClient,
 	injectModrinthServerContext,
@@ -138,7 +141,7 @@ import { isLocalServerId, isPterodactylServerId } from '#ui/utils/servers'
 
 const DEFAULT_AUTO_SLOTS = 5
 const MAX_BACKUP_SLOTS = 15
-/** Modrinth Studios: servers on this PC choose their own number of slots. */
+/** Sylvite: servers on this PC choose their own number of slots. */
 const LOCAL_MAX_SLOTS = 100
 
 const messages = defineMessages({
@@ -176,6 +179,7 @@ const { addNotification } = injectNotificationManager()
 const { serverId, worldId } = injectModrinthServerContext()
 const isPtero = isPterodactylServerId(serverId)
 const isLocal = isLocalServerId(serverId)
+const extraSections = injectExtraServerSettingsSections('backups', serverId)
 const { canManageBackups, permissionDeniedMessage } = useServerPermissions()
 const { backups, options, invalidate } = useServerBackupsQueue(
 	computed(() => serverId),

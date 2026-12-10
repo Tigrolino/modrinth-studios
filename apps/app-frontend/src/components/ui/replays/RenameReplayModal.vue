@@ -1,4 +1,4 @@
-<!-- Modrinth Studios addition: new file, not touching any upstream modal. -->
+<!-- Sylvite addition: new file, not touching any upstream modal. -->
 <script setup lang="ts">
 import { SaveIcon, XIcon } from '@modrinth/assets'
 import {

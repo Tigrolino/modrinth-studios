@@ -10,6 +10,7 @@ import { computed } from 'vue'
 
 import { useLibrary } from '@/components/ui/library/use-library'
 import {
+	isArchivedInstance,
 	isSharedLibraryInstance,
 	isUninstalledSharedInstance,
 } from '@/features/library/library-instance'
@@ -30,6 +31,7 @@ const messages = defineMessages({
 		id: 'app.library.filter.install-state.not-installed',
 		defaultMessage: 'Not installed',
 	},
+	archived: { id: 'app.library.filter.install-state.archived', defaultMessage: 'Archived' },
 	sharing: { id: 'app.library.filter.sharing', defaultMessage: 'Sharing' },
 	shared: { id: 'app.library.filter.sharing.shared', defaultMessage: 'Shared' },
 	notShared: { id: 'app.library.filter.sharing.not-shared', defaultMessage: 'Not shared' },
@@ -44,6 +46,7 @@ const messages = defineMessages({
 const hasUninstalledInstances = computed(() =>
 	libraryInstances.value.some(isUninstalledSharedInstance),
 )
+const hasArchivedInstances = computed(() => libraryInstances.value.some(isArchivedInstance))
 const hasSharedInstances = computed(() => libraryInstances.value.some(isSharedLibraryInstance))
 
 const filterCategories = computed<DropdownFilterBarCategory[]>(() => [
@@ -74,14 +77,22 @@ const filterCategories = computed<DropdownFilterBarCategory[]>(() => [
 			}))
 			.sort((a, b) => a.label.localeCompare(b.label)),
 	},
-	...(hasUninstalledInstances.value || filters.value.installState.length > 0
+	...(hasUninstalledInstances.value ||
+	hasArchivedInstances.value ||
+	filters.value.installState.length > 0
 		? [
 				{
 					key: 'installState',
 					label: formatMessage(messages.installState),
 					options: [
 						{ value: 'installed', label: formatMessage(messages.installed) },
-						{ value: 'not_installed', label: formatMessage(messages.notInstalled) },
+						...(hasUninstalledInstances.value ||
+						filters.value.installState.includes('not_installed')
+							? [{ value: 'not_installed', label: formatMessage(messages.notInstalled) }]
+							: []),
+						...(hasArchivedInstances.value || filters.value.installState.includes('archived')
+							? [{ value: 'archived', label: formatMessage(messages.archived) }]
+							: []),
 					],
 				},
 			]

@@ -324,6 +324,11 @@ fn main() {
                         "instance_share_cache_library",
                         "instance_get_hidden_ids",
                         "instance_set_hidden",
+                        "instance_archive",
+                        "instance_restore_archived",
+                        "instance_delete_archived",
+                        "instance_list_archived",
+                        "instance_archive_stats",
                         "instance_share_dismiss_restored_notice",
                         "instance_share_refresh_lock",
                         "instance_share_refresh_locks",
@@ -480,7 +485,7 @@ fn main() {
                     ),
             )
             .plugin(
-                // Modrinth Studios addition
+                // Sylvite addition
                 "studio",
                 InlinedPlugin::new()
                     .commands(&[
@@ -495,13 +500,15 @@ fn main() {
                         "studio_instance_storage_usage",
                         "studio_instance_storage_usage_single",
                         "studio_system_storage_overview",
+                        "studio_database_backups",
+                        "studio_clean_database_backups",
                     ])
                     .default_permission(
                         DefaultPermissionRule::AllowAllCommands,
                     ),
             )
             .plugin(
-                // Modrinth Studios addition
+                // Sylvite addition
                 "pterodactyl",
                 InlinedPlugin::new()
                     .commands(&[
@@ -522,7 +529,7 @@ fn main() {
                     ),
             )
             .plugin(
-                // Modrinth Studios addition
+                // Sylvite addition
                 "local-servers",
                 InlinedPlugin::new()
                     .commands(&[
@@ -539,6 +546,10 @@ fn main() {
                         "local_servers_send_command",
                         "local_servers_console",
                         "local_servers_edit",
+                        "local_servers_default_locations",
+                        "local_servers_detect_existing",
+                        "local_servers_move_server_folder",
+                        "local_servers_move_backups_folder",
                         "local_servers_get_properties",
                         "local_servers_set_properties",
                         "local_servers_delete",
@@ -580,7 +591,7 @@ fn main() {
                     ),
             )
             .plugin(
-                // Modrinth Studios addition
+                // Sylvite addition
                 "studio-clients",
                 InlinedPlugin::new()
                     .commands(&[
@@ -614,7 +625,7 @@ fn main() {
                     ),
             )
             .plugin(
-                // Modrinth Studios addition
+                // Sylvite addition
                 "replays",
                 InlinedPlugin::new()
                     .commands(&[
@@ -630,7 +641,7 @@ fn main() {
                     ),
             )
             .plugin(
-                // Modrinth Studios addition
+                // Sylvite addition
                 "playtime-correction",
                 InlinedPlugin::new()
                     .commands(&[
@@ -642,7 +653,7 @@ fn main() {
                     ),
             )
             .plugin(
-                // Modrinth Studios addition
+                // Sylvite addition
                 "discord-rpc",
                 InlinedPlugin::new()
                     .commands(&[

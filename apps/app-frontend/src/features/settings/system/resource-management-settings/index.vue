@@ -7,6 +7,7 @@ import { appSettingsKeys, get, set } from '@/helpers/settings.ts'
 
 import AppDirectorySettings from './app-directory/index.vue'
 import ContentStorageSettings from './content-storage.vue'
+import DatabaseBackupsSettings from './database-backups.vue'
 
 const { formatMessage } = useVIntl()
 const { handleError } = injectNotificationManager()
@@ -88,5 +89,7 @@ watch(
 				{{ formatMessage(messages.maximumConcurrentWritesDescription) }}
 			</p>
 		</div>
+
+		<DatabaseBackupsSettings />
 	</div>
 </template>

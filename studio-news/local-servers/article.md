@@ -69,9 +69,18 @@ Pumpkin is a server written from scratch in Rust, made to be very fast. It has i
 
 ## Good to know
 
-- Each server has its own folder and its own Java, so servers never mix with your instances or with each other.
+- Each server has its own folder, named after it, and its own Java, so servers never mix with your instances or with each other.
+- The setup has a **Storage** step: pick where the server is kept, for example on a second disk, and turn on automatic backups with their own location. Move them later from the **General** and **Backups** tabs of the server's settings.
+- Give a server a **storage limit** in its General settings. The overview shows how much of it is used and you get a notification when it's full. Turn on **Stop the server when it's full** to enforce it.
 - You can run several servers at once. Each one gets its own port, and if two clash, the one you start second moves to a free port by itself.
 - Friends outside your home network need your router to forward the server's port. Sylvite doesn't do that for you yet.
 - Your PC has to stay on for people to play. Servers use real memory, so give them only what they need.
+
+## Also new in this update
+
+- **Archive instances.** Right-click an instance, select a few, or open its settings and choose **Archive**. Sylvite packs it into one compact file next to your other archived instances. Mods and files that appear in more than one instance are kept only once, and nothing is lost: **Restore** brings the instance back exactly as it was. Filter the library by **Archived** to find them, and see how much space they saved under **Settings → Storage**.
+- **Add a server you already have.** In the setup, **Add an existing server** points Sylvite at a server folder on your PC and fills in what it can recognise.
+- **Tidier console.** Lines that only differ in their numbers, like a download counting up, fold into one line with a **+N** you can click to see the rest.
+- **Faster to open.** Sylvite no longer copies its whole database when you switch between it and the Modrinth app, the Play tab shows up straight away, and its numbers and the Storage page show what they knew last while the rest loads.
 
 Thanks for playing, and let us know what you think!

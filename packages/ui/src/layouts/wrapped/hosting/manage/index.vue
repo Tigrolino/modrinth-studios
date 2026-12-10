@@ -115,7 +115,7 @@
 						:placeholder="formatMessage(messages.searchPlaceholder, { count: filteredData.length })"
 						wrapper-class="w-full md:w-72"
 					/>
-					<!-- Modrinth Studios: one "Add server" menu with your own Pterodactyl server or Modrinth Hosting. -->
+					<!-- Sylvite: one "Add server" menu with your own Pterodactyl server or Modrinth Hosting. -->
 					<template v-if="$slots['header-actions']">
 						<slot name="header-actions" />
 						<div ref="addMenuRoot" class="relative shrink-0">
@@ -227,7 +227,7 @@
 					</Transition>
 
 					<section v-if="ownedServerList.length > 0" class="flex flex-col gap-3">
-						<!-- Modrinth Studios: say clearly that these are Modrinth's servers. -->
+						<!-- Sylvite: say clearly that these are Modrinth's servers. -->
 						<div v-if="$slots['sections']" class="flex flex-wrap items-center gap-2.5">
 							<h2 class="m-0 flex items-center gap-2 text-xl font-semibold text-primary">
 								<ModrinthLogoIcon class="size-5 shrink-0 text-[#1bd96a]" aria-hidden="true" />
@@ -303,7 +303,7 @@
 						</div>
 					</section>
 
-					<!-- Modrinth Studios: extra server sources (e.g. Pterodactyl panels) -->
+					<!-- Sylvite: extra server sources (e.g. Pterodactyl panels) -->
 					<slot name="sections" :search="searchInput" />
 
 					<div
@@ -371,7 +371,7 @@ const props = defineProps<{
 	stripePublishableKey: string
 	siteUrl?: string
 	products: Labrinth.Billing.Internal.Product[]
-	/** Modrinth Studios: servers from other sources are listed, so don't show the empty state. */
+	/** Sylvite: servers from other sources are listed, so don't show the empty state. */
 	hasExternalServers?: boolean
 }>()
 
@@ -775,12 +775,12 @@ function formatFetchError(error: unknown) {
 	return getApiErrorMessage(error, formatMessage(messages.unknownError))
 }
 
-// Modrinth Studios: ask the Pterodactyl section (in the header-actions slot) to open its dialog.
+// Sylvite: ask the Pterodactyl section (in the header-actions slot) to open its dialog.
 function requestSelfHostedConnect() {
 	window.dispatchEvent(new CustomEvent('studio:connect-pterodactyl'))
 }
 
-// Modrinth Studios: the "Add server" menu in the header.
+// Sylvite: the "Add server" menu in the header.
 const addMenuOpen = ref(false)
 const addMenuRoot = ref<HTMLElement | null>(null)
 onClickOutside(addMenuRoot, () => {
@@ -794,12 +794,12 @@ function pickAddOption(option: 'local' | 'self-hosted' | 'modrinth') {
 	else openPurchaseModal()
 }
 
-// Modrinth Studios: ask the app to open its "New server on this PC" setup.
+// Sylvite: ask the app to open its "New server on this PC" setup.
 function requestLocalServer() {
 	window.dispatchEvent(new CustomEvent('studio:create-local-server'))
 }
 
-// Modrinth Studios: cheapest Modrinth Hosting price per month, for the empty page.
+// Sylvite: cheapest Modrinth Hosting price per month, for the empty page.
 const formatPrice = useFormatPrice()
 const startingPriceLabel = computed(() => {
 	let min: number | undefined

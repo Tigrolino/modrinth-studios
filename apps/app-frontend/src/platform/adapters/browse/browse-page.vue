@@ -65,7 +65,7 @@ import {
 	instanceKeys,
 	instanceLinkedProjectQueryOptions,
 } from '@/pages/instance/query-options'
-// Modrinth Studios addition: picking a modpack for a new server on this PC
+// Sylvite addition: picking a modpack for a new server on this PC
 import {
 	isLocalSetupBrowse,
 	LOCAL_SETUP_BROWSE,
@@ -472,12 +472,20 @@ watch(
 		serverEnvironment.value = parseServerContentEnvironment(value)
 	},
 )
+/** Sylvite: a server on this PC can't run modpacks made only for the game. */
+const LOCAL_SETUP_ENVIRONMENT = {
+	mode: 'exclude' as const,
+	values: ['client_only', 'client_only_server_optional'],
+}
+
 const serverEnvironmentOverride = computed(() =>
-	showServerEnvironment.value && projectType.value === 'mod'
-		? getHostingModEnvironmentOverride(serverEnvironment.value)
-		: isSetupServerContext.value
-			? getHostingModEnvironmentOverride(null)
-			: undefined,
+	isLocalSetup.value
+		? LOCAL_SETUP_ENVIRONMENT
+		: showServerEnvironment.value && projectType.value === 'mod'
+			? getHostingModEnvironmentOverride(serverEnvironment.value)
+			: isSetupServerContext.value
+				? getHostingModEnvironmentOverride(null)
+				: undefined,
 )
 const serverHideInstalled = ref(false)
 const hideSelectedServerInstalls = ref(false)

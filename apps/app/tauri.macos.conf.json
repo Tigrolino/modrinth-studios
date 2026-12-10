@@ -1,4 +1,6 @@
 {
+	"productName": "Sylvite",
+	"mainBinaryName": "Sylvite",
 	"app": {
 		"windows": [
 			{

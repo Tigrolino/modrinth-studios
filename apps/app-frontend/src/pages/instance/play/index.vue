@@ -1,12 +1,7 @@
 <script setup lang="ts">
-/**
- * Modrinth Studios: the "Play" tab of an instance, used as the home screen in
- * Play mode (features/play-mode). The big header with the Play button is
- * rendered by the instance layout; this page shows the overview below it and
- * the instance's recent worlds to jump back into.
- */
+/** The Play tab: the overview under the big header, and recent worlds to jump back into. */
 import { useQuery } from '@tanstack/vue-query'
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import RecentWorldsList from '@/components/ui/world/RecentWorldsList.vue'
@@ -36,6 +31,50 @@ const counts = computed(() => {
 		worlds: (worldsQuery.data.value as unknown[] | undefined)?.length ?? null,
 	}
 })
+
+/** The last counts seen per instance, shown while the real ones load. */
+const COUNTS_CACHE_KEY = 'sylvite-play-counts'
+type SavedCounts = { mods?: number; worlds?: number }
+
+function readSavedCounts(): Record<string, SavedCounts> {
+	try {
+		return JSON.parse(localStorage.getItem(COUNTS_CACHE_KEY) ?? '{}') ?? {}
+	} catch {
+		return {}
+	}
+}
+
+function saveCounts(id: string, update: SavedCounts) {
+	const all = readSavedCounts()
+	all[id] = { ...all[id], ...update }
+	try {
+		localStorage.setItem(COUNTS_CACHE_KEY, JSON.stringify(all))
+	} catch {
+		return
+	}
+}
+
+const savedCounts = computed(() => readSavedCounts()[instanceId.value] ?? {})
+
+const modsShown = computed(() =>
+	contentQuery.isSuccess.value ? counts.value.mods : (savedCounts.value.mods ?? '…'),
+)
+const worldsShown = computed(() => counts.value.worlds ?? savedCounts.value.worlds ?? '…')
+
+watch(
+	() => [instanceId.value, contentQuery.isSuccess.value, counts.value.mods] as const,
+	([id, loaded, mods]) => {
+		if (id && loaded) saveCounts(id, { mods })
+	},
+	{ immediate: true },
+)
+watch(
+	() => [instanceId.value, counts.value.worlds] as const,
+	([id, worlds]) => {
+		if (id && worlds !== null) saveCounts(id, { worlds })
+	},
+	{ immediate: true },
+)
 
 // Same total as the header: tracked playtime + the playtime correction.
 const correctionQuery = useQuery(
@@ -71,21 +110,17 @@ const hours = computed(() => Math.floor(totalSeconds.value / 3600))
 </script>
 
 <template>
-	<!--
-		`contents`: these become items of the layout's column, so the layout can put
-		the big header and its notices above them and push everything to the bottom.
-	-->
 	<div class="contents">
 		<!-- Right of the big header: recent screenshots above the highlight numbers -->
 		<Teleport defer to="#studio-play-side">
 			<div class="flex w-[min(28rem,30vw)] flex-col items-end gap-5 pb-3 max-xl:hidden">
 				<div class="flex items-end gap-8">
 					<button class="highlight" @click="router.push(`${base}/content`)">
-						<span class="highlight-value">{{ contentQuery.isPending.value ? '…' : counts.mods }}</span>
+						<span class="highlight-value">{{ modsShown }}</span>
 						<span class="highlight-label">mods</span>
 					</button>
 					<button class="highlight" @click="router.push(`${base}/worlds`)">
-						<span class="highlight-value">{{ counts.worlds ?? '…' }}</span>
+						<span class="highlight-value">{{ worldsShown }}</span>
 						<span class="highlight-label">worlds</span>
 					</button>
 					<div class="highlight">
@@ -133,7 +168,10 @@ const hours = computed(() => Math.floor(totalSeconds.value / 3600))
 				hide-title
 				worlds-only
 			/>
-			<p v-if="worldsQuery.isSuccess.value && !hasPlayedWorld" class="m-0 px-1 py-2 text-sm text-secondary">
+			<p
+				v-if="worldsQuery.isSuccess.value && !hasPlayedWorld"
+				class="m-0 px-1 py-2 text-sm text-secondary"
+			>
 				Worlds and servers you play show up here.
 			</p>
 		</section>

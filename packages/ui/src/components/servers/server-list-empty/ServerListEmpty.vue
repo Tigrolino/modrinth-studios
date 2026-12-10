@@ -1,5 +1,5 @@
 <template>
-	<!-- Modrinth Studios: reworked into two equal choices, your own Pterodactyl server or Modrinth Hosting. -->
+	<!-- Sylvite: reworked into two equal choices, your own Pterodactyl server or Modrinth Hosting. -->
 	<div class="mx-auto flex w-full max-w-[56rem] flex-col gap-7 py-8">
 		<div class="flex flex-col gap-1.5">
 			<h1 class="m-0 text-3xl font-extrabold text-contrast">Hosting</h1>
@@ -125,9 +125,9 @@ import HostingSourceTag from '../HostingSourceTag.vue'
 defineProps<{
 	onClickNewServer?: () => void
 	onClickSignIn?: () => void
-	/** Modrinth Studios: opens the "Connect Pterodactyl server" dialog. */
+	/** Sylvite: opens the "Connect Pterodactyl server" dialog. */
 	onClickSelfHosted?: () => void
-	/** Modrinth Studios: opens the "New server on this PC" setup. */
+	/** Sylvite: opens the "New server on this PC" setup. */
 	onClickLocal?: () => void
 	/** Cheapest Modrinth Hosting price per month, already formatted. */
 	startingPrice?: string

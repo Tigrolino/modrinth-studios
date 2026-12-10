@@ -165,7 +165,7 @@ function selectCustom() {
 </script>
 
 <template>
-	<!-- Modrinth Studios: make clear this is Modrinth's paid service, not part of Sylvite. -->
+	<!-- Sylvite: make clear this is Modrinth's paid service, not part of Sylvite. -->
 	<div
 		class="mb-5 flex items-start gap-3 rounded-2xl border border-solid border-surface-4 bg-surface-2 px-4 py-3 text-sm leading-relaxed text-primary"
 	>
@@ -253,7 +253,7 @@ function selectCustom() {
 
 		<!-- Medium (Most Popular) -->
 		<div v-if="plansByRam.medium && mediumPrice" class="flex flex-col items-center relative h-full">
-			<!-- Modrinth Studios: readable dark card with an accent outline instead of upstream's light green one. -->
+			<!-- Sylvite: readable dark card with an accent outline instead of upstream's light green one. -->
 			<div
 				class="popular-chip z-10 absolute -top-3 right-4 rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap"
 			>

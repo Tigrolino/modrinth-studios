@@ -1,4 +1,4 @@
-//! Modrinth Studios addition: downloads a server and runs its installer.
+//! Sylvite addition: downloads a server and runs its installer.
 
 use std::path::{Path, PathBuf};
 

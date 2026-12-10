@@ -1,9 +1,11 @@
-//! Modrinth Studios addition: Minecraft servers hosted on this PC.
+//! Sylvite addition: Minecraft servers hosted on this PC.
 //!
-//! Each server lives in `<config dir>/local_servers/<id>/`:
-//! - `sylvite-server.json`: what Sylvite knows about it (outside the
-//!   sandbox, so the server can't change it)
-//! - `server/`: the server itself, the only folder it can write to
+//! Each server has three folders (see [`folders`]):
+//! - `<config dir>/local_servers/data/<id>/`: what Sylvite knows about it,
+//!   like `sylvite-server.json` (outside the sandbox, so the server can't
+//!   change it)
+//! - the server itself, named after it, the only folder it can write to
+//! - its backups, also named after it
 //!
 //! [`software`] knows where to download each server software, [`install`]
 //! downloads and installs it, and [`runner`] runs it in the sandbox.
@@ -11,8 +13,10 @@
 pub mod analytics;
 pub mod automation;
 pub mod backups;
+pub mod detect;
 pub mod extras;
 pub mod files;
+pub mod folders;
 pub mod install;
 pub mod players;
 pub mod properties;
@@ -36,7 +40,6 @@ use crate::util::fetch::REQWEST_CLIENT;
 
 const META_FILE: &str = "sylvite-server.json";
 const PACK_FILE: &str = "modpack.mrpack";
-const SERVER_FOLDER: &str = "server";
 /// How long a server gets to save and stop before it is closed.
 pub const STOP_TIMEOUT: Duration = Duration::from_secs(45);
 
@@ -86,6 +89,7 @@ pub struct LocalServerInfo {
     /// work on this computer.
     pub sandboxed: bool,
     pub folder: PathBuf,
+    pub backups_folder: PathBuf,
     /// This PC's address on the home network.
     pub lan_ip: Option<String>,
 }
@@ -122,6 +126,17 @@ pub struct CreateLocalServer {
     /// The exact loader version, for example to match an instance.
     #[serde(default)]
     pub loader_version: Option<String>,
+    /// The folder to put the server's own folder in. Sylvite's default
+    /// when missing.
+    #[serde(default)]
+    pub location: Option<PathBuf>,
+    /// The folder to put the server's backups folder in.
+    #[serde(default)]
+    pub backups_location: Option<PathBuf>,
+    /// A server folder that already exists on this PC, used where it is
+    /// instead of making a new one.
+    #[serde(default)]
+    pub existing: Option<PathBuf>,
 }
 
 /// Changes from the server's settings page. Missing fields stay the same.
@@ -134,28 +149,25 @@ pub struct EditLocalServer {
 }
 
 pub async fn servers_root() -> crate::Result<PathBuf> {
-    let state = State::get().await?;
-    Ok(state.directories.config_dir.join("local_servers"))
+    folders::servers_root().await
 }
 
-async fn server_root(id: &str) -> crate::Result<PathBuf> {
-    if id.is_empty()
-        || !id
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
-    {
-        bail!("Unknown server");
-    }
-    Ok(servers_root().await?.join(id))
+async fn data_dir(id: &str) -> crate::Result<PathBuf> {
+    folders::data_dir(id).await
 }
 
 /// The server's own folder, for opening it in the file explorer.
 pub async fn server_folder(id: &str) -> crate::Result<PathBuf> {
-    Ok(server_root(id).await?.join(SERVER_FOLDER))
+    Ok(folders::get(id).await?.server)
+}
+
+/// Where the server's backups are kept.
+pub async fn backups_folder(id: &str) -> crate::Result<PathBuf> {
+    Ok(folders::get(id).await?.backups)
 }
 
 async fn read_meta(id: &str) -> crate::Result<LocalServer> {
-    let path = server_root(id).await?.join(META_FILE);
+    let path = data_dir(id).await?.join(META_FILE);
     let text = tokio::fs::read_to_string(&path)
         .await
         .context("This server doesn't exist anymore")?;
@@ -163,7 +175,7 @@ async fn read_meta(id: &str) -> crate::Result<LocalServer> {
 }
 
 async fn write_meta(server: &LocalServer) -> crate::Result<()> {
-    let root = server_root(&server.id).await?;
+    let root = data_dir(&server.id).await?;
     tokio::fs::create_dir_all(&root).await?;
     let tmp = root.join(format!("{META_FILE}.tmp"));
     tokio::fs::write(&tmp, serde_json::to_vec_pretty(server)?).await?;
@@ -196,7 +208,8 @@ async fn sandbox() -> crate::Result<(SandboxEnv, bool)> {
 }
 
 async fn info(server: LocalServer) -> crate::Result<LocalServerInfo> {
-    let folder = server_folder(&server.id).await?;
+    let places = folders::get(&server.id).await?;
+    let folder = places.server;
     extras::migrate_data_dir(&folder).await;
     let sandboxed = use_sandbox(&*State::get().await?);
     Ok(LocalServerInfo {
@@ -204,6 +217,7 @@ async fn info(server: LocalServer) -> crate::Result<LocalServerInfo> {
         installed: server.launch.is_some(),
         sandboxed,
         folder,
+        backups_folder: places.backups,
         server,
         lan_ip: extras::lan_ip(),
     })
@@ -211,7 +225,8 @@ async fn info(server: LocalServer) -> crate::Result<LocalServerInfo> {
 
 /// Every local server, oldest first.
 pub async fn list() -> crate::Result<Vec<LocalServerInfo>> {
-    let root = servers_root().await?;
+    folders::migrate().await;
+    let root = folders::data_root().await?;
     let mut out = Vec::new();
     let mut entries = match tokio::fs::read_dir(&root).await {
         Ok(entries) => entries,
@@ -329,19 +344,54 @@ pub async fn create(
         modpack: request.modpack.clone(),
         options: automation::ServerOptions::default(),
     };
+    let server_parent = match &request.location {
+        Some(path) => path.clone(),
+        None => folders::default_server_parent().await?,
+    };
+    let backups_parent = match &request.backups_location {
+        Some(path) => path.clone(),
+        None => folders::default_backups_parent().await?,
+    };
+    let dir = match &request.existing {
+        Some(existing) => {
+            check_existing_folder(existing).await?;
+            existing.clone()
+        }
+        None => {
+            let dir = folders::free_child(&server_parent, name).await;
+            tokio::fs::create_dir_all(&dir).await.with_context(|| {
+                format!("Couldn't make a folder in {}", server_parent.display())
+            })?;
+            dir
+        }
+    };
+    let backups_dir = folders::free_child(&backups_parent, name).await;
+    folders::set(
+        &server.id,
+        Some(folders::ServerFolders {
+            server: dir.clone(),
+            backups: backups_dir,
+            existing: request.existing.is_some(),
+        }),
+    )
+    .await?;
     write_meta(&server).await?;
 
-    let dir = server_folder(&server.id).await?;
-    tokio::fs::create_dir_all(&dir).await?;
     if request.software.needs_eula() {
         properties::accept_eula(&dir).await?;
     }
     if request.software.uses_server_properties() {
-        let mut props = request.properties.clone();
+        let mut props = if request.existing.is_some() {
+            BTreeMap::new()
+        } else {
+            request.properties.clone()
+        };
         props.insert("server-port".into(), port.to_string());
-        props
-            .entry("motd".into())
-            .or_insert_with(|| format!("{name} (Sylvite)"));
+        if request.existing.is_none() {
+            props
+                .entry("motd".into())
+                .or_insert_with(|| format!("{name} (Sylvite)"));
+        }
         properties::write(&dir, &props).await?;
     }
     if request.software == ServerSoftware::Pumpkin {
@@ -389,7 +439,7 @@ async fn prepare(
         server.software = target.software;
         server.game_version = target.game_version;
         server.loader_version = target.loader_version;
-        tokio::fs::write(server_root(&server.id).await?.join(PACK_FILE), bytes)
+        tokio::fs::write(data_dir(&server.id).await?.join(PACK_FILE), bytes)
             .await?;
         write_meta(server).await?;
     }
@@ -499,8 +549,7 @@ async fn install_server(mut server: LocalServer) -> crate::Result<()> {
         &plan,
     )
     .await?;
-    let root = server_root(&server.id).await?;
-    let pack_path = root.join(PACK_FILE);
+    let pack_path = data_dir(&server.id).await?.join(PACK_FILE);
     if let Ok(bytes) = tokio::fs::read(&pack_path).await {
         let (index, _) = extras::read_pack(&bytes)?;
         let source = server.modpack.clone().unwrap_or(extras::ModpackSource {
@@ -557,6 +606,15 @@ pub async fn start(id: &str) -> crate::Result<()> {
         spawn_install(server);
         return Ok(());
     };
+    if let Some(limit_mb) = server.options.storage_limit_mb
+        && server.options.storage_enforce
+        && files::folder_size(id).await.unwrap_or(0) >= limit_mb * 1024 * 1024
+    {
+        bail!(
+            "This server used all of its {} of storage. Raise the limit in its General settings or delete some files",
+            automation::storage_text(limit_mb)
+        );
+    }
     move_off_busy_ports(&mut server).await?;
     let java_major = server.options.java_major.or(server.java_major);
     let mut java = match (java_major, server.java_major) {
@@ -619,7 +677,7 @@ pub async fn start(id: &str) -> crate::Result<()> {
         automation::spawn_watch(id.to_string(), server.port);
         backups::spawn_auto(
             id.to_string(),
-            server_root(id).await?,
+            backups_folder(id).await?,
             server_folder(id).await?,
         );
     }
@@ -717,7 +775,7 @@ pub async fn bedrock_support(
 }
 
 pub async fn backups_list(id: &str) -> crate::Result<backups::BackupList> {
-    Ok(backups::list(id, &server_root(id).await?).await)
+    Ok(backups::list(id, &backups_folder(id).await?).await)
 }
 
 pub async fn backup_create(
@@ -727,7 +785,7 @@ pub async fn backup_create(
     read_meta(id).await?;
     backups::create(
         id,
-        &server_root(id).await?,
+        &backups_folder(id).await?,
         &server_folder(id).await?,
         name,
         false,
@@ -736,7 +794,7 @@ pub async fn backup_create(
 }
 
 pub async fn backup_delete(id: &str, backup_id: &str) -> crate::Result<()> {
-    backups::delete(&server_root(id).await?, backup_id).await
+    backups::delete(&backups_folder(id).await?, backup_id).await
 }
 
 pub async fn backup_edit(
@@ -745,13 +803,13 @@ pub async fn backup_edit(
     name: Option<String>,
     locked: Option<bool>,
 ) -> crate::Result<()> {
-    backups::edit(&server_root(id).await?, backup_id, name, locked).await
+    backups::edit(&backups_folder(id).await?, backup_id, name, locked).await
 }
 
 pub async fn backup_restore(id: &str, backup_id: &str) -> crate::Result<()> {
     backups::restore(
         id,
-        &server_root(id).await?,
+        &backups_folder(id).await?,
         &server_folder(id).await?,
         backup_id,
     )
@@ -759,7 +817,7 @@ pub async fn backup_restore(id: &str, backup_id: &str) -> crate::Result<()> {
 }
 
 pub async fn backup_path(id: &str, backup_id: &str) -> crate::Result<PathBuf> {
-    backups::path(&server_root(id).await?, backup_id).await
+    backups::path(&backups_folder(id).await?, backup_id).await
 }
 
 pub async fn backup_set_auto(
@@ -768,7 +826,7 @@ pub async fn backup_set_auto(
     interval_hours: Option<u32>,
     limit: Option<usize>,
 ) -> crate::Result<()> {
-    backups::set_auto(&server_root(id).await?, keep, interval_hours, limit)
+    backups::set_auto(&backups_folder(id).await?, keep, interval_hours, limit)
         .await
 }
 
@@ -808,6 +866,7 @@ pub async fn edit(
     edit: EditLocalServer,
 ) -> crate::Result<LocalServerInfo> {
     let mut server = read_meta(id).await?;
+    let old_name = server.name.clone();
     if let Some(name) = edit.name {
         let name = name.trim();
         if name.is_empty() {
@@ -842,6 +901,7 @@ pub async fn edit(
         false
     };
     write_meta(&server).await?;
+    rename_folders(id, &old_name, &server.name).await;
     if boot_changed {
         let any = list().await?.iter().any(|s| s.server.options.boot_start);
         automation::set_launch_at_boot(any)?;
@@ -907,6 +967,136 @@ pub async fn repair_pack_content(id: &str) -> crate::Result<bool> {
         &source,
     )
     .await
+}
+
+/// Looks at a server folder that already exists, for adding it to Sylvite.
+pub async fn detect_existing(
+    folder: PathBuf,
+) -> crate::Result<detect::DetectedServer> {
+    check_existing_folder(&folder).await?;
+    let found =
+        tokio::task::spawn_blocking(move || detect::detect(&folder)).await??;
+    Ok(found)
+}
+
+/// Refuses a folder that's already one of Sylvite's servers, or holds them.
+async fn check_existing_folder(folder: &std::path::Path) -> crate::Result<()> {
+    let same = |a: &std::path::Path, b: &std::path::Path| {
+        let a = std::fs::canonicalize(a).unwrap_or_else(|_| a.to_path_buf());
+        let b = std::fs::canonicalize(b).unwrap_or_else(|_| b.to_path_buf());
+        (a.starts_with(&b) || b.starts_with(&a), a == b)
+    };
+    for server in list().await? {
+        let (overlaps, equal) = same(folder, &server.folder);
+        if equal {
+            bail!(
+                "This folder is already in Sylvite as {}",
+                server.server.name
+            );
+        }
+        if overlaps {
+            bail!("This folder overlaps {}'s folder", server.server.name);
+        }
+    }
+    if let Ok(root) = folders::servers_root().await
+        && same(folder, &root).0
+    {
+        bail!("Pick the server's own folder");
+    }
+    Ok(())
+}
+
+/// Where new servers and their backups go unless another place is picked.
+#[derive(Serialize, Clone, Debug)]
+pub struct DefaultLocations {
+    pub servers: PathBuf,
+    pub backups: PathBuf,
+}
+
+pub async fn default_locations() -> crate::Result<DefaultLocations> {
+    Ok(DefaultLocations {
+        servers: folders::default_server_parent().await?,
+        backups: folders::default_backups_parent().await?,
+    })
+}
+
+/// Moves a server's own folder into `parent`. The server has to be stopped.
+pub async fn move_server_folder(
+    id: &str,
+    parent: PathBuf,
+) -> crate::Result<LocalServerInfo> {
+    if runner::supervisor().is_busy(id) {
+        bail!("Stop the server before moving it");
+    }
+    let server = read_meta(id).await?;
+    let mut places = folders::get(id).await?;
+    if places.server.parent() == Some(parent.as_path()) {
+        return get(id).await;
+    }
+    let target = folders::free_child(&parent, &server.name).await;
+    folders::move_dir(&places.server, &target).await?;
+    places.server = target;
+    folders::set(id, Some(places)).await?;
+    get(id).await
+}
+
+/// Moves a server's backups folder into `parent`.
+pub async fn move_backups_folder(
+    id: &str,
+    parent: PathBuf,
+) -> crate::Result<LocalServerInfo> {
+    if !backups::active_for(id).is_empty() {
+        bail!("Wait for the backup to finish first");
+    }
+    let server = read_meta(id).await?;
+    let mut places = folders::get(id).await?;
+    if places.backups.parent() == Some(parent.as_path()) {
+        return get(id).await;
+    }
+    let target = folders::free_child(&parent, &server.name).await;
+    folders::move_dir(&places.backups, &target).await?;
+    places.backups = target;
+    folders::set(id, Some(places)).await?;
+    get(id).await
+}
+
+/// Renames a server's folders to match its new name, when they were named
+/// after the old one and nothing is using them.
+async fn rename_folders(id: &str, old_name: &str, new_name: &str) {
+    if folders::folder_name(old_name) == folders::folder_name(new_name)
+        || runner::supervisor().is_busy(id)
+        || !backups::active_for(id).is_empty()
+    {
+        return;
+    }
+    let Ok(mut places) = folders::get(id).await else {
+        return;
+    };
+    let existing = places.existing;
+    let old_base = folders::folder_name(old_name);
+    let named_after = |path: &std::path::Path| {
+        path.file_name()
+            .map(|n| n.to_string_lossy().starts_with(&old_base))
+            .unwrap_or(false)
+    };
+    for (slot, kept) in
+        [(&mut places.server, existing), (&mut places.backups, false)]
+    {
+        if kept || !named_after(slot) {
+            continue;
+        }
+        let Some(parent) = slot.parent().map(std::path::Path::to_path_buf)
+        else {
+            continue;
+        };
+        let target = folders::free_child(&parent, new_name).await;
+        if tokio::fs::rename(&*slot, &target).await.is_ok()
+            || !tokio::fs::try_exists(&*slot).await.unwrap_or(true)
+        {
+            *slot = target;
+        }
+    }
+    let _ = folders::set(id, Some(places)).await;
 }
 
 /// Gets Paper and Spigot plugins on a Pumpkin server ready for
@@ -1045,29 +1235,13 @@ pub async fn delete(id: &str) -> crate::Result<()> {
         .await
         .map(|server| server.options.boot_start)
         .unwrap_or(false);
-    let root = server_root(id).await?;
-    let trash = servers_root()
-        .await?
-        .with_file_name("local_servers_trash")
-        .join(format!("{id}-{}", Utc::now().timestamp()));
-    let moved = match trash.parent() {
-        Some(parent) => {
-            tokio::fs::create_dir_all(parent).await.is_ok()
-                && tokio::fs::rename(&root, &trash).await.is_ok()
-        }
-        None => false,
-    };
-    if moved {
-        tokio::spawn(async move {
-            if let Err(error) = tokio::fs::remove_dir_all(&trash).await {
-                tracing::warn!("Couldn't clear {}: {error}", trash.display());
-            }
-        });
-    } else {
-        tokio::fs::remove_dir_all(&root)
-            .await
-            .context("Couldn't delete the server's files")?;
-    }
+    let places = folders::get(id).await?;
+    folders::remove_dir_soon(&places.server)
+        .await
+        .context("Couldn't delete the server's files")?;
+    folders::remove_dir_soon(&places.backups).await?;
+    folders::remove_dir_soon(&data_dir(id).await?).await?;
+    folders::set(id, None).await?;
     runner::supervisor().forget(id);
     if had_boot_start {
         let any = list().await?.iter().any(|s| s.server.options.boot_start);
@@ -1083,6 +1257,8 @@ pub struct ServerStats {
     pub process: Option<ProcessStats>,
     pub memory_limit_bytes: u64,
     pub disk_bytes: u64,
+    /// The storage limit; no limit when missing.
+    pub disk_limit_bytes: Option<u64>,
 }
 
 pub async fn stats(id: &str) -> crate::Result<ServerStats> {
@@ -1091,6 +1267,10 @@ pub async fn stats(id: &str) -> crate::Result<ServerStats> {
         process: runner::supervisor().stats(id),
         memory_limit_bytes: u64::from(server.memory_mb) * 1024 * 1024,
         disk_bytes: files::folder_size(id).await.unwrap_or(0),
+        disk_limit_bytes: server
+            .options
+            .storage_limit_mb
+            .map(|mb| mb * 1024 * 1024),
     })
 }
 
@@ -1165,10 +1345,10 @@ pub async fn set_close_behavior(behavior: CloseBehavior) -> crate::Result<()> {
 pub async fn analytics(
     id: &str,
 ) -> crate::Result<Vec<analytics::AnalyticsSample>> {
-    Ok(analytics::load(&server_root(id).await?).await)
+    Ok(analytics::load(&data_dir(id).await?).await)
 }
 
 pub async fn clear_analytics(id: &str) -> crate::Result<()> {
-    analytics::clear(&server_root(id).await?).await;
+    analytics::clear(&data_dir(id).await?).await;
     Ok(())
 }

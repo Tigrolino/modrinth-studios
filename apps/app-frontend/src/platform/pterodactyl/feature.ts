@@ -1,11 +1,6 @@
 /**
- * Modrinth Studios addition: request feature that intercepts every Archon /
- * Kyros request aimed at a Pterodactyl server (`ptero-…` id or the fake
- * `….ptero.studio.invalid` node host) and answers it from the panel instead.
- *
- * It must be the *first* feature in the client's list: features run from the
- * last to the first, so this one sees the request after NodeAuthFeature has
- * resolved the node URL, and before anything hits the network.
+ * Answers every Archon and Kyros request for a Pterodactyl server from the panel.
+ * Must be first in the feature list, so it runs after NodeAuthFeature resolves the node URL.
  */
 import { AbstractFeature, type RequestContext } from '@modrinth/api-client'
 

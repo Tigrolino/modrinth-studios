@@ -3,6 +3,7 @@ import { type Ref, ref, shallowRef, triggerRef } from 'vue'
 
 import { detectLogLevel } from '../layouts/shared/console/composables/log-level'
 import { createRepeatCollapser } from '../layouts/shared/console/composables/repeat-collapse'
+import { canFold, fold } from '../layouts/shared/console/composables/similar-collapse'
 import type { Log4jEvent, LogLevel, LogLine } from '../layouts/shared/console/types'
 
 // Flip to true during development to enable console perf logging.
@@ -275,22 +276,39 @@ export function createConsoleState() {
 	// updated a counter line that was already shown.
 	let toAppend: LogLine[] = []
 	let counterChanged = false
-	const collapser = createRepeatCollapser(
-		(line) => toAppend.push(line),
-		(previous, next) => {
-			const i = toAppend.lastIndexOf(previous)
-			if (i !== -1) {
-				toAppend[i] = next
+	const replaceShownLast = (previous: LogLine, next: LogLine): boolean => {
+		const arr = output.value
+		if (arr[arr.length - 1] !== previous) return false
+		arr[arr.length - 1] = next
+		archive.replaceLast(next.text, next.level)
+		counterChanged = true
+		return true
+	}
+	const appendLine = (line: LogLine) => {
+		const last = toAppend[toAppend.length - 1] ?? output.value[output.value.length - 1]
+		if (canFold(last, line)) {
+			const folded = fold(last, line)
+			if (toAppend.length > 0) {
+				toAppend[toAppend.length - 1] = folded
 				return
 			}
-			const arr = output.value
-			if (arr[arr.length - 1] === previous) {
-				arr[arr.length - 1] = next
-				archive.replaceLast(next.text, next.level)
-				counterChanged = true
-			}
-		},
-	)
+			if (replaceShownLast(last, folded)) return
+		}
+		toAppend.push(line)
+	}
+	const collapser = createRepeatCollapser(appendLine, (previous, next) => {
+		const i = toAppend.lastIndexOf(previous)
+		if (i !== -1) {
+			toAppend[i] = next
+			return
+		}
+		const arr = output.value
+		if (arr[arr.length - 1] === previous) {
+			arr[arr.length - 1] = next
+			archive.replaceLast(next.text, next.level)
+			counterChanged = true
+		}
+	})
 
 	const flushBuffer = (): void => {
 		if (lineBuffer.length === 0 && !collapser.hasPending()) return

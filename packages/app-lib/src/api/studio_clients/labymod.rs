@@ -1,14 +1,5 @@
-//! LabyMod 4, launched without the Laby launcher.
-//!
-//! LabyMod publishes a release manifest per channel
-//! (`/api/v1/manifest/<channel>/latest.json`) listing the Minecraft versions
-//! it supports, the LabyMod jar, its asset jars, and for each Minecraft
-//! version a launcher version file (`customManifestUrl`) in Mojang's format.
-//! We download all of that and start it like any Mojang-style version file,
-//! reusing the vanilla files Modrinth already downloaded for the instance.
-//!
-//! This is unofficial: LabyMod only supports its own launcher, and other
-//! launchers have reported crashes with this kind of setup on some versions.
+//! LabyMod 4 without the Laby launcher: its release manifest per channel lists the jars and a Mojang-style
+//! version file per Minecraft version. Unofficial; some versions may crash.
 
 use super::{
     ClientInstall, ClientVersion, LaunchSettings, Progress, client_root,
@@ -288,7 +279,7 @@ pub(super) async fn command(
             .replace("${natives_directory}", &natives_dir.to_string_lossy())
             .replace("${library_directory}", &libraries_dir.to_string_lossy())
             .replace("${classpath_separator}", super::classpath_separator())
-            .replace("${launcher_name}", "modrinth-studios")
+            .replace("${launcher_name}", "sylvite")
             .replace("${launcher_version}", env!("CARGO_PKG_VERSION"))
             .replace("${classpath}", &class_path)
             .replace("${resolution_width}", &settings.resolution.0.to_string())

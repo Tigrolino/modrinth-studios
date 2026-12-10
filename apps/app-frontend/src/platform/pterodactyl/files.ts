@@ -1,5 +1,5 @@
 /**
- * Modrinth Studios addition: Kyros (node filesystem) emulation on top of the
+ * Sylvite addition: Kyros (node filesystem) emulation on top of the
  * Pterodactyl file manager API.
  */
 import type { Kyros } from '@modrinth/api-client'

@@ -1,5 +1,5 @@
 /**
- * Modrinth Studios addition: live install progress of servers on this PC, for
+ * Sylvite addition: live install progress of servers on this PC, for
  * the Hosting list and the app's download manager.
  */
 import { listen } from '@tauri-apps/api/event'

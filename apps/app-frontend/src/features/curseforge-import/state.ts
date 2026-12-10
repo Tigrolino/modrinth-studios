@@ -1,8 +1,4 @@
-/**
- * Modrinth Studios: installing CurseForge modpack exports (.zip). The pack's
- * mods are found on Modrinth (see packages/app-lib/src/api/studio_clients/
- * curseforge_pack.rs); this shows what was found before installing.
- */
+/** Installing CurseForge modpack exports (.zip): shows which mods were found on Modrinth before installing. */
 import { ref } from 'vue'
 
 import { install_create_modpack_instance } from '@/helpers/install'

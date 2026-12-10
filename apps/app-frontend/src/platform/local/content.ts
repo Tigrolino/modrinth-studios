@@ -1,12 +1,6 @@
 /**
- * Modrinth Studios addition: content (mods, plugins, datapacks) on a server
- * hosted on this PC. A copy of the Pterodactyl connector's content code
- * (platform/pterodactyl/content.ts) reading files from this PC instead.
- *
- * Sylvite keeps a small manifest in the server folder
- * (`/.sylvite/content.json`) recording which Modrinth project and
- * version each file it installed came from. Files added some other way still
- * show up, and are looked up on Modrinth by their hash.
+ * Content on a server hosted on this PC, adapted from the Pterodactyl connector. `/.sylvite/content.json`
+ * records where each installed file came from; other files are looked up on Modrinth by hash.
  */
 import type { Archon } from '@modrinth/api-client'
 
@@ -450,12 +444,7 @@ async function sha1Hex(buffer: ArrayBuffer): Promise<string> {
 	return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-/**
- * Hashes jars that have no manifest entry and asks Modrinth what they are,
- * so mods/plugins added by hand (or before Studio) get names, icons and
- * update checks too. Runs in the background; results are cached in the
- * manifest so each file is only hashed once.
- */
+/** Identifies jars without a manifest entry on Modrinth in the background, caching the result. */
 async function identifyUnknownFiles(
 	info: LocalContentInfo,
 	found: { kind: Archon.Content.v1.AddonKind; file: LocalFileAttributes }[],

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Modrinth Studios addition: what closing Sylvite does while servers on this
+ * Sylvite addition: what closing Sylvite does while servers on this
  * PC are running (also set by "Don't ask me again" in the close pop-up).
  */
 import { Chips, injectNotificationManager } from '@modrinth/ui'

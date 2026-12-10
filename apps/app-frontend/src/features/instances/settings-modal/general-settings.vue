@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { IconConfig } from '@modrinth/api-client'
 import {
+	ArchiveIcon,
 	ClockIcon,
 	CopyIcon,
 	EditIcon,
@@ -27,11 +28,13 @@ import { useRouter } from 'vue-router'
 import IconEditorModal from '@/components/ui/instance_settings/InstanceIconEditorModal.vue'
 import PlaytimeCorrectionModal from '@/components/ui/instance_settings/PlaytimeCorrectionModal.vue'
 import ConfirmDeleteInstanceModal from '@/components/ui/modal/ConfirmDeleteInstanceModal.vue'
+import { useArchivedInstances } from '@/features/library/archived-instances/use-archived-instances'
+import { archiveMessages } from '@/features/library/messages'
 import { install_duplicate_instance } from '@/helpers/install'
 import { edit, edit_icon, getInstanceIconUrl, remove } from '@/helpers/instance'
 import type { GameInstance } from '@/helpers/types'
-
 import { instancePlaytimeCorrectionQueryOptions } from '@/pages/instance/query-options'
+
 import { injectInstanceSettings } from './instance-settings-context'
 
 const { handleError } = injectNotificationManager()
@@ -45,13 +48,7 @@ const playtimeCorrectionModal = ref<InstanceType<typeof PlaytimeCorrectionModal>
 
 const { instance } = injectInstanceSettings()
 
-// Modrinth Studios addition: manual playtime correction (see
-// PlaytimeCorrectionModal.vue). Kept as a separate value from
-// `submitted_time_played`/`recent_time_played` — the real Modrinth-tracked
-// total — and only combined with it for display. Read through the shared
-// vue-query cache (rather than fetching independently) so saving a new value
-// in the modal updates this display immediately, instead of only on the next
-// time this component happens to mount.
+// Sylvite addition: manual playtime correction, kept apart from Modrinth's own total and added only for display.
 const playtimeCorrectionQuery = useQuery(
 	computed(() => instancePlaytimeCorrectionQueryOptions(instance.value.id)),
 )
@@ -196,12 +193,7 @@ const editInstanceObject = computed(() => ({
 	name: title.value.trim().substring(0, 80) ?? 'Instance',
 }))
 
-// Modrinth Studios addition: renaming an instance here now also renames its
-// on-disk folder to match (see rename_instance_folder.rs) — that's a real
-// filesystem rename, not just a DB write, so it needs debouncing now in a
-// way the old plain-DB-name-update never did (this used to fire on every
-// single keystroke, which was harmless for a DB column but would otherwise
-// rename the folder dozens of times while someone is mid-typing a new name).
+// Sylvite addition: renaming also renames the folder, so it's debounced.
 let saveNameTimeout: ReturnType<typeof setTimeout> | null = null
 function saveName() {
 	if (saveNameTimeout) clearTimeout(saveNameTimeout)
@@ -225,6 +217,18 @@ onBeforeUnmount(() => {
 })
 
 const removing = ref(false)
+const { archive, isBusy: isArchiveBusy } = useArchivedInstances()
+const archiving = computed(() => isArchiveBusy(instance.value.id))
+
+async function archiveThisInstance() {
+	const target = {
+		id: instance.value.id,
+		name: instance.value.name,
+		icon_path: instance.value.icon_path,
+	}
+	await router.push({ path: '/' })
+	await archive([target])
+}
 async function removeInstance() {
 	removing.value = true
 	const path = instance.value.id
@@ -317,6 +321,15 @@ const messages = defineMessages({
 	selectUpdateChannelAriaLabel: {
 		id: 'instance.settings.tabs.general.update-channel.select',
 		defaultMessage: 'Select update channel',
+	},
+	archiveInstance: {
+		id: 'instance.settings.tabs.general.archive',
+		defaultMessage: 'Archive instance',
+	},
+	archiveInstanceDescription: {
+		id: 'instance.settings.tabs.general.archive.description',
+		defaultMessage:
+			'Packs this instance into the archive to save space. Files shared with other archived instances, like the same mod in two of them, are only stored once. Nothing is lost: restore it from the library any time and it comes back exactly as it was.',
 	},
 	deleteInstance: {
 		id: 'instance.settings.tabs.general.delete',
@@ -504,6 +517,30 @@ const messages = defineMessages({
 			</Button>
 			<p class="m-0">
 				{{ formatMessage(messages.playtimeCorrectionSectionDescription) }}
+			</p>
+		</div>
+
+		<div class="flex flex-col gap-2.5 mt-6">
+			<h2 id="archive-instance-label" class="m-0 text-lg font-semibold text-contrast block">
+				{{ formatMessage(messages.archiveInstance) }}
+			</h2>
+			<Button
+				type="outlined"
+				aria-labelledby="archive-instance-label"
+				:disabled="archiving || removing"
+				class="w-fit"
+				@click="archiveThisInstance"
+			>
+				<SpinnerIcon v-if="archiving" class="animate-spin" />
+				<ArchiveIcon v-else />
+				{{
+					archiving
+						? formatMessage(archiveMessages.archiving)
+						: formatMessage(messages.archiveInstance)
+				}}
+			</Button>
+			<p class="m-0">
+				{{ formatMessage(messages.archiveInstanceDescription) }}
 			</p>
 		</div>
 

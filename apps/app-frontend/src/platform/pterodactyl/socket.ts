@@ -1,12 +1,4 @@
-/**
- * Modrinth Studios addition: a WebSocket look-alike that speaks Archon's
- * console protocol to the hosting UI while actually talking to Wings through
- * the Rust proxy (which takes care of Wings auth and token refreshes).
- *
- * Also hosts a tiny in-memory bus feeding the fake Archon `/sync` stream, so
- * events like "backup finished" refresh the UI the same way they do on
- * Modrinth Hosting.
- */
+/** A WebSocket look-alike speaking Archon's console protocol over Wings, via the Rust proxy. Also feeds `/sync`. */
 import type { Archon } from '@modrinth/api-client'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 
@@ -52,7 +44,7 @@ export function createPteroSyncStream(serverId: string): ReadableStream<Uint8Arr
 	})
 }
 
-// --- live socket registry (for events produced by Studio itself) ------------
+// --- live socket registry (for events produced by Sylvite itself) ------------
 
 const liveSockets = new Map<string, Set<PteroConsoleSocket>>()
 const installProgress = new Map<string, Archon.Websocket.v0.InstallProgressItem[]>()
@@ -62,7 +54,9 @@ export function emitPteroSocketEvent(serverId: string, event: Archon.Websocket.v
 	for (const socket of liveSockets.get(serverId) ?? []) socket.deliver(event)
 }
 
-export function getPteroInstallProgress(serverId: string): Archon.Websocket.v0.InstallProgressItem[] {
+export function getPteroInstallProgress(
+	serverId: string,
+): Archon.Websocket.v0.InstallProgressItem[] {
 	return installProgress.get(serverId) ?? []
 }
 
@@ -154,12 +148,7 @@ export class PteroConsoleSocket {
 		}
 	}
 
-	/**
-	 * Fallback when Wings' console socket is unreachable (TLS, firewall,
-	 * origin rules…): keep the panel usable by polling the Client API for
-	 * state/stats and sending commands over HTTP. Live console output isn't
-	 * available in this mode.
-	 */
+	/** Fallback when Wings' socket can't be reached: polls the Client API, without live console output. */
 	private startPolling(reason: string) {
 		if (this.readyState !== PteroConsoleSocket.CONNECTING) return
 		const ref = parsePteroServerId(this.serverId)
@@ -251,9 +240,7 @@ export class PteroConsoleSocket {
 		this.pollTimer = null
 		for (const unlisten of this.unlisteners) unlisten()
 		this.unlisteners = []
-		this.onclose?.(
-			new CloseEvent('close', { code, reason: '', wasClean: code === 1000 }),
-		)
+		this.onclose?.(new CloseEvent('close', { code, reason: '', wasClean: code === 1000 }))
 	}
 
 	private maybeSendAuthOk() {

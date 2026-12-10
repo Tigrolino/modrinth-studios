@@ -192,9 +192,9 @@ async function inspectDebugInfo(text) {
 					<template v-if="metadata.network">
 						<h3>Network issues</h3>
 						<p>
-							It looks like there were issues with Sylvite connecting to Microsoft's
-							servers. This is often the result of a poor connection, so we recommend trying again
-							to see if it works. If issues continue to persist, follow the steps in
+							It looks like there were issues with Sylvite connecting to Microsoft's servers. This
+							is often the result of a poor connection, so we recommend trying again to see if it
+							works. If issues continue to persist, follow the steps in
 							<a
 								href="https://support.modrinth.com/en/articles/9038231-minecraft-sign-in-issues#h_e71a5f805f"
 							>
@@ -206,9 +206,9 @@ async function inspectDebugInfo(text) {
 					<template v-else-if="metadata.hostsFile">
 						<h3>Network issues</h3>
 						<p>
-							Sylvite tried to connect to Microsoft / Xbox / Minecraft services, but the
-							remote server rejected the connection. This may indicate that these services are
-							blocked by the hosts file. Please visit
+							Sylvite tried to connect to Microsoft / Xbox / Minecraft services, but the remote
+							server rejected the connection. This may indicate that these services are blocked by
+							the hosts file. Please visit
 							<a
 								href="https://support.modrinth.com/en/articles/9038231-minecraft-sign-in-issues#h_d694a29256"
 							>
@@ -245,9 +245,8 @@ async function inspectDebugInfo(text) {
 					<template v-if="metadata.readOnly">
 						<h3>Change directory permissions</h3>
 						<p>
-							It looks like Sylvite is unable to write to the directory you selected.
-							Please adjust the permissions of the directory and try again or cancel the directory
-							change.
+							It looks like Sylvite is unable to write to the directory you selected. Please adjust
+							the permissions of the directory and try again or cancel the directory change.
 						</p>
 					</template>
 					<template v-else-if="metadata.notEnoughSpace">
@@ -259,8 +258,8 @@ async function inspectDebugInfo(text) {
 					</template>
 					<template v-else>
 						<p>
-							Sylvite is unable to migrate to the new directory you selected. Please
-							contact support for help or cancel the directory change.
+							Sylvite is unable to migrate to the new directory you selected. Please contact support
+							for help or cancel the directory change.
 						</p>
 					</template>
 
@@ -275,8 +274,8 @@ async function inspectDebugInfo(text) {
 				</template>
 				<template v-else-if="errorType === 'state_init'">
 					<p>
-						Sylvite failed to load correctly. This may be because of a corrupted file, or
-						because the app is missing crucial files.
+						Sylvite failed to load correctly. This may be because of a corrupted file, or because
+						the app is missing crucial files.
 					</p>
 					<p>You may be able to fix it through one of the following ways:</p>
 					<ul>

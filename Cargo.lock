@@ -8292,6 +8292,7 @@ dependencies = [
  "quartz_nbt",
  "quick-xml 0.42.0",
  "rand 0.10.3",
+ "rayon",
  "regex",
  "reqwest 0.13.5",
  "rgb",
@@ -8328,6 +8329,7 @@ dependencies = [
  "winreg",
  "zbus 6.0.0",
  "zip",
+ "zstd",
 ]
 
 [[package]]

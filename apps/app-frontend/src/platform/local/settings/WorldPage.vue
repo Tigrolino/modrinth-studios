@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Modrinth Studios addition: resetting or replacing the world of a server on this PC. */
+/** Sylvite addition: resetting or replacing the world of a server on this PC. */
 import { RefreshCwIcon, TrashIcon, XIcon } from '@modrinth/assets'
 import { Button, Combobox, type ComboboxOption, Input } from '@modrinth/ui'
 import { computed, onMounted, ref } from 'vue'

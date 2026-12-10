@@ -569,7 +569,7 @@ provideInstallationSettings({
 	currentGameVersion: computed(() => server.value?.mc_version ?? ''),
 	currentLoaderVersion: computed(() => server.value?.loader_version ?? ''),
 	requiresInstallation,
-	// Modrinth Studios: Pterodactyl servers only offer loaders Studio can actually install.
+	// Sylvite: Pterodactyl servers only offer loaders Sylvite can actually install.
 	availablePlatforms: computed(() =>
 		isPterodactylServerId(serverId)
 			? pterodactylLoaders(server.value)

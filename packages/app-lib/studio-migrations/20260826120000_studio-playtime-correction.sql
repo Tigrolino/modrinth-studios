@@ -1,4 +1,4 @@
--- Modrinth Studios addition: manual per-instance playtime correction.
+-- Sylvite addition: manual per-instance playtime correction.
 --
 -- Kept in its own table rather than a new column on `instances` so this stays
 -- fully isolated from upstream's `instances` table and the compile-time-

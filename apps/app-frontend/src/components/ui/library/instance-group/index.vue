@@ -36,6 +36,7 @@ import {
 	watch,
 } from 'vue'
 
+import ArchivedInstanceCard from '@/components/ui/library/instance-group/archived-instance-card.vue'
 import GroupActionButtons from '@/components/ui/library/instance-group/group-action-buttons.vue'
 import InstanceCard from '@/components/ui/library/instance-group/instance-card.vue'
 import UninstalledSharedInstanceCard from '@/components/ui/library/instance-group/uninstalled-shared-instance-card.vue'
@@ -45,7 +46,10 @@ import type {
 } from '@/components/ui/library/use-library'
 import { useLibrary } from '@/components/ui/library/use-library'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
-import { isUninstalledSharedInstance } from '@/features/library/library-instance'
+import {
+	isArchivedInstance,
+	isUninstalledSharedInstance,
+} from '@/features/library/library-instance'
 import { FAVORITES_GROUP_ID, MAX_INSTANCE_GROUP_NAME_LENGTH } from '@/helpers/instance-groups'
 
 const INSTANCE_GRID_OBSERVER_ACTIVATION_DELAY = 500
@@ -154,19 +158,7 @@ const minCardWidth = computed(
 const columnCount = computed(() =>
 	Math.max(1, Math.floor((gridWidth.value + gap.value) / (minCardWidth.value + gap.value))),
 )
-// Modrinth Studios addition: upstream's virtualized rewrite of this grid
-// (v0.20.0) computed card width by evenly dividing the row's available
-// width among however many columns currently fit — that's continuous
-// (it changes on every resize tick) and produces exactly the
-// "grow-then-snap" wobble this fork already fixed once before, back when
-// this was a plain CSS grid (see the old `1fr` writeup in git history):
-// cards visibly grow while you drag-resize the window or open/close the
-// sidebar, then snap smaller the instant a new column fits. Pinning card
-// width to the same fixed minimum used to decide the column count means
-// width only ever changes at an actual column-count breakpoint, not
-// continuously — nothing left to visibly grow. Trade-off, same as before:
-// a row can end with empty space on the right instead of always filling
-// edge to edge.
+// Sylvite addition: cards keep a fixed width so they don't grow and snap while resizing.
 const cardWidth = computed(() => minCardWidth.value)
 const cardHeight = computed(() =>
 	compactMode.value
@@ -497,36 +489,7 @@ function stopInstanceGridResizeObserver() {
 	instanceGridResizeObserver?.disconnect()
 }
 
-// Modrinth Studios addition: this ResizeObserver (pre-existing — it drives
-// the accordion's open/close height animation) used to write to
-// `instanceGridHeight` — a reactive ref — on *every single* callback,
-// including every intermediate frame of a window drag-resize or our
-// sidebar's push animation. Each of those writes re-renders this component,
-// and the card grid below is a `<TransitionGroup>`, which re-measures every
-// tracked child's position on every one of this component's re-renders (not
-// just when the v-for list itself changes) and replays its `move-class`
-// transition toward wherever a child's position currently is. Since the
-// grid's responsive `auto-fill` columns really are shifting position
-// throughout an active resize, that kept re-triggering the move-transition
-// many times a second — each restart interrupting the last, which is the
-// "wobble" — on both the sidebar push *and* plain window resize (neither has
-// anything to do with the other; both just reflow this same grid).
-//
-// An earlier version of this fix tried to suppress just the `move-class`
-// itself while resizing, by swapping it to an empty string — that doesn't
-// actually work: Vue's TransitionGroup still runs its full FLIP cycle
-// (snapshotting a `transform` on each moved element and expecting a
-// `transitionend` to clean it back up) regardless of whether `move-class`
-// resolves to a real class, and `classList.add('')` on an empty class name
-// either no-ops or throws depending on the browser — either way there's
-// often no transition left to actually *end*, so the cleanup that removes
-// the class and clears the snapshot transform never runs, which can leave
-// cards stuck with a stale offset. Fixing it at the actual source instead:
-// only *commit* the measured height into the reactive ref once resizing has
-// gone quiet for a bit, so this component doesn't re-render — and
-// TransitionGroup doesn't re-measure anything — at all while a resize is
-// still actively happening. `move-class` goes back to being a plain,
-// unconditional string; there's nothing left for it to fight.
+// Sylvite addition: only commit the measured height once resizing settles, so TransitionGroup doesn't wobble the cards.
 let instanceGridResizeSettleTimeout: ReturnType<typeof setTimeout> | undefined
 
 function startInstanceGridResizeObserver() {
@@ -728,6 +691,15 @@ watch([gridHeight, () => props.instanceGroup.instances], () => {
 						>
 							<UninstalledSharedInstanceCard
 								v-if="isUninstalledSharedInstance(instance)"
+								:instance="instance"
+								:instance-group-id="instanceGroup.id"
+								:is-selection-anchor="selectionAnchorInstanceId === instance.id"
+								@toggle-selection="
+									(shiftKey: boolean) => emit('toggle-selection', instance.id, shiftKey)
+								"
+							/>
+							<ArchivedInstanceCard
+								v-else-if="isArchivedInstance(instance)"
 								:instance="instance"
 								:instance-group-id="instanceGroup.id"
 								:is-selection-anchor="selectionAnchorInstanceId === instance.id"

@@ -1,10 +1,5 @@
 <script setup lang="ts">
-/**
- * Modrinth Studios: artwork behind the Play mode screen. Cycles through the
- * instance's screenshots (or all screenshots when it has none) with a slow
- * crossfade; falls back to a blown-up blurred icon. Only used when no custom
- * app background is set (see layout.vue).
- */
+/** Artwork behind Play mode: the instance's screenshots crossfading, or its blurred icon. */
 import { useQuery } from '@tanstack/vue-query'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
@@ -20,7 +15,9 @@ const allShots = useQuery({
 	queryKey: ['screenshots', 'all-for-play-backdrop'],
 	queryFn: list_all_screenshots,
 	staleTime: 60_000,
-	enabled: computed(() => instanceShots.isFetched.value && !(instanceShots.data.value ?? []).length),
+	enabled: computed(
+		() => instanceShots.isFetched.value && !(instanceShots.data.value ?? []).length,
+	),
 })
 
 const urls = computed(() => {

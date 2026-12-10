@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Modrinth Studios addition: the "are you sure" step before deleting a server on this PC. */
+/** Sylvite addition: the "are you sure" step before deleting a server on this PC. */
 import { TrashIcon, XIcon } from '@modrinth/assets'
 import { Admonition, Button, NewModal } from '@modrinth/ui'
 import { ref } from 'vue'

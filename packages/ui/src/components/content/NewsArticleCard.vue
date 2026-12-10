@@ -36,8 +36,8 @@ watch(
 				v-if="article.thumbnail && !imageFailed"
 				:src="article.thumbnail"
 				alt=""
-				@error="imageFailed = true"
 				class="aspect-video w-full rounded-xl border-[1px] border-solid border-button-border object-cover"
+				@error="imageFailed = true"
 			/>
 			<div class="flex grow flex-col gap-2">
 				<h3 class="m-0 text-base leading-tight group-hover:underline">

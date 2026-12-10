@@ -1,5 +1,5 @@
 /**
- * Modrinth Studios addition: the server software offered in the "New server
+ * Sylvite addition: the server software offered in the "New server
  * on this PC" setup, with the texts and logos from the approved mockups.
  */
 import arclightLogo from '@/assets/local-servers/arclight.jpg'

@@ -1715,7 +1715,7 @@ async fn apply_post_install_edit(
         edit.icon_path = Some(icon_path);
     }
 
-    // Modrinth Studios: don't rename the folder mid-install (see
+    // Sylvite: don't rename the folder mid-install (see
     // edit_keep_folder).
     crate::api::instance::edit_keep_folder(
         instance_id,

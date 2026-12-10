@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineMessages, useScrollIndicator, useVIntl } from '@modrinth/ui'
+import { useScrollIndicator } from '@modrinth/ui'
 import { OverlayScrollbars } from 'overlayscrollbars'
 import { computed, onBeforeUnmount, onMounted, onScopeDispose, ref } from 'vue'
 
@@ -28,7 +28,6 @@ const emit = defineEmits<{
 	'login-modrinth': []
 }>()
 
-const { formatMessage } = useVIntl()
 const appTheme = useTheme()
 const { hasLoggedIntoModrinth, showChecklist } = injectOnboardingChecklist()
 const showFriendsList = computed(() => !showChecklist.value || hasLoggedIntoModrinth.value)
@@ -43,10 +42,7 @@ const { showTopFade, showBottomFade, checkScrollState } = useScrollIndicator(scr
 
 let removeScrollbarListener: (() => void) | undefined
 
-// Modrinth Studios addition: show the default panel (news/friends) only when
-// the page-teleported sidebar content is genuinely absent. Between route
-// changes the teleport target is briefly empty, so we debounce and also
-// suppress while Suspense reports a page is loading.
+// Sylvite addition: show the default panel only when the page has no sidebar content.
 const teleportTarget = ref<HTMLElement | null>(null)
 const teleportEmpty = ref(false)
 const teleportSuppressed = ref(false)
@@ -104,7 +100,7 @@ onMounted(() => {
 
 onScopeDispose(() => removeScrollbarListener?.())
 
-// Modrinth Studios: provided by the title bar's account pill (App.vue).
+// Sylvite: provided by the title bar's account pill (App.vue).
 const minecraftAccountsRef = injectMinecraftAccounts()
 const minecraftAccounts = computed(() => minecraftAccountsRef.value)
 
@@ -123,13 +119,6 @@ const scrollbarOptions = Object.freeze({
 	overflow: {
 		x: 'hidden',
 		y: 'scroll',
-	},
-})
-
-const messages = defineMessages({
-	playingAs: {
-		id: 'app.sidebar.playing-as',
-		defaultMessage: 'Playing as',
 	},
 })
 </script>
@@ -166,7 +155,7 @@ const messages = defineMessages({
 						'sidebar-default-content--shown': showDefaultContent,
 					}"
 				>
-					<!-- Modrinth Studios: the Minecraft account lives in the title bar now -->
+					<!-- Sylvite: the Minecraft account lives in the title bar now -->
 					<div
 						v-show="showFriendsList"
 						class="p-4 border-0 border-b-[1px] border-[--brand-gradient-border] border-solid"

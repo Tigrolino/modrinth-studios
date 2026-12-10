@@ -94,15 +94,8 @@ pub async fn edit(
     edit_inner(instance_id, patch, true).await
 }
 
-/// Modrinth Studios addition: same as `edit()` but never renames the
-/// instance's folder, even if `patch.name` is set. Used by the install
-/// pipeline's post-install edit, which applies the pack's real title right
-/// after extraction: the folder is still busy then (watcher handle, the
-/// extraction itself, antivirus scanning the new files), so Windows refuses
-/// the rename with "Access is denied" and the whole install used to fail and
-/// roll back. The display name still updates; the folder just keeps the name
-/// it was created with, which is harmless (the path is tracked in the
-/// database, and a later rename from Settings still moves it).
+/// Sylvite addition: `edit()` without renaming the folder, for right after an install when Windows
+/// still holds the folder and refuses the rename.
 pub(crate) async fn edit_keep_folder(
     instance_id: &str,
     patch: EditInstance,
@@ -130,13 +123,7 @@ async fn edit_inner(
         )?;
     }
 
-    // Modrinth Studios addition: keep the on-disk folder name following the
-    // instance's display name — see rename_instance_folder.rs. Deliberately
-    // done *before* edit_instance() below, and its error (if any, e.g. the
-    // instance is running, or Windows refuses the rename) is propagated
-    // immediately without ever touching the database — so a failed folder
-    // rename can never leave the display name and the folder disagreeing
-    // with each other.
+    // Sylvite addition: rename the folder to match the name first, so a failed rename leaves nothing changed.
     if rename_folder && let Some(new_name) = &patch.name {
         crate::state::rename_instance_folder_for_name_change(
             instance_id,

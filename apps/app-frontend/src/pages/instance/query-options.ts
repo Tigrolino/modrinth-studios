@@ -41,7 +41,7 @@ export const instanceKeys = {
 		[...instanceKeys.detail(instanceId), 'installed-project-ids', source] as const,
 	linkedContent: (instanceId: string) => ['linkedModpackContent', instanceId] as const,
 	worlds: (instanceId: string) => ['worlds', instanceId] as const,
-	// Modrinth Studios addition
+	// Sylvite addition
 	replays: (instanceId: string) => ['replays', instanceId] as const,
 	hasReplays: (instanceId: string) => ['replays-exist', instanceId] as const,
 	playtimeCorrection: (instanceId: string) => ['playtime-correction', instanceId] as const,
@@ -196,7 +196,7 @@ export function instanceWorldsQueryOptions(instanceId: string) {
 	})
 }
 
-// Modrinth Studios addition
+// Sylvite addition
 export function instanceHasReplaysQueryOptions(instanceId: string) {
 	return queryOptions({
 		queryKey: instanceKeys.hasReplays(instanceId),
@@ -213,12 +213,7 @@ export function instanceReplaysQueryOptions(instanceId: string) {
 	})
 }
 
-// Modrinth Studios addition. A shared vue-query cache entry (rather than each
-// component fetching independently) so saving a correction in
-// PlaytimeCorrectionModal.vue can push the new value straight into every
-// place that shows it (the settings page and the instance header's playtime
-// badge) via `setQueryData`, instead of each one only refreshing on its own
-// next mount.
+// Sylvite addition: shared so saving a correction updates every place that shows playtime.
 export function instancePlaytimeCorrectionQueryOptions(instanceId: string) {
 	return queryOptions({
 		queryKey: instanceKeys.playtimeCorrection(instanceId),

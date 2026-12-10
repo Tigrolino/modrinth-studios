@@ -1,9 +1,9 @@
 <template>
-	<!-- Modrinth Studios: compact title-bar variant (shown while the sidebar is closed) -->
+	<!-- Sylvite: compact title-bar variant (shown while the sidebar is closed) -->
 	<div v-if="compact" ref="compactRoot" class="relative">
 		<button
-			type="button"
 			v-tooltip="selectedAccount ? selectedAccount.profile.name : undefined"
+			type="button"
 			class="flex h-8 cursor-pointer items-center gap-2 rounded-full border border-solid border-surface-4 bg-button-bg py-0 pl-1 pr-2.5 text-contrast hover:brightness-110 max-lg:gap-1 max-lg:pr-1.5"
 			:aria-expanded="compactOpen"
 			@click="accounts.length === 0 ? login() : (compactOpen = !compactOpen)"
@@ -162,7 +162,6 @@
 </template>
 
 <script setup lang="ts">
-import { useQueryClient } from '@tanstack/vue-query'
 import {
 	ChevronDownIcon,
 	LogInIcon,
@@ -181,8 +180,9 @@ import {
 	injectNotificationManager,
 	useVIntl,
 } from '@modrinth/ui'
-import type { Ref } from 'vue'
+import { useQueryClient } from '@tanstack/vue-query'
 import { onClickOutside } from '@vueuse/core'
+import type { Ref } from 'vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 import { useAppEvent } from '@/composables/use-app-event'
@@ -205,7 +205,7 @@ const emit = defineEmits<{
 	change: []
 }>()
 
-/** Modrinth Studios: compact pill + dropdown for the title bar. */
+/** Sylvite: compact pill + dropdown for the title bar. */
 const props = withDefaults(defineProps<{ compact?: boolean }>(), { compact: false })
 const compactOpen = ref(false)
 const compactRoot = ref<HTMLElement | null>(null)

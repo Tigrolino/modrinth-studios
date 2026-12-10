@@ -26,7 +26,10 @@ export const CLIENTS: ClientMeta[] = [
 		name: 'Lunar Client',
 		tagline: 'PvP client with built-in mods, from 1.8.9 to the newest versions.',
 		site: 'lunarclient.com',
-		notes: ["Unofficial launch via Lunar's own servers.", 'Pick Lunar + Fabric or Forge to add mods.'],
+		notes: [
+			"Unofficial launch via Lunar's own servers.",
+			'Pick Lunar + Fabric or Forge to add mods.',
+		],
 		modrinthContent: false,
 		stability: 'Experimental',
 		color: '#6a5cff',

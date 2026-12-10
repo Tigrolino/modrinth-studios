@@ -1,11 +1,7 @@
 <script setup lang="ts">
 /**
- * Modrinth Studios: the Capes / Cosmetics tab of a client installation,
- * laid out like Modrinth's Skins page (3D preview on the left).
- * - NoRisk: its cape library (browse, your capes, equip, upload), through
- *   NoRisk's cosmetics API like their launcher.
- * - Lunar, LabyMod, Horizon: their cosmetics are owned through their own
- *   accounts and worn in game, so this shows your skin and their stores.
+ * The Capes / Cosmetics tab of a client installation. NoRisk gets its cape library;
+ * Lunar, LabyMod and Horizon show your skin and their stores.
  */
 import { CheckIcon, ExternalIcon, SpinnerIcon, UploadIcon, XIcon } from '@modrinth/assets'
 import {
@@ -16,7 +12,6 @@ import {
 	SkinPreviewRenderer,
 } from '@modrinth/ui'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
-import { open, openUrl } from '@/platform/studio-client-desktop'
 import { computedAsync, useIntersectionObserver } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 
@@ -34,6 +29,7 @@ import {
 	noriskCapeUpload,
 	noriskCapeUrl,
 } from '@/helpers/studio-clients'
+import { open, openUrl } from '@/platform/studio-client-desktop'
 
 const props = defineProps<{ kind: ClientKind; clientName: string }>()
 const { handleError, addNotification } = injectNotificationManager()
@@ -64,9 +60,7 @@ const capeError = ref<string | null>(null)
 const selected = ref<NoRiskCape | null>(null)
 let capeRequest = 0
 
-// NoRisk's API has no "which cape am I wearing" call, so the cape equipped
-// from here is remembered per account and shown (and previewed) again the
-// next time this tab opens.
+// NoRisk can't report the equipped cape, so it's remembered per account.
 const equippedKey = computed(() => `studio-norisk-equipped-cape:${account.value?.id ?? ''}`)
 function readEquipped(): string | null {
 	try {
@@ -365,13 +359,13 @@ defineExpose({ refresh })
 						}"
 					/>
 					<span
-							v-if="cape.hash === equippedHash"
-							class="rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-brand-inverted"
-						>
-							Equipped
-						</span>
+						v-if="cape.hash === equippedHash"
+						class="rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-brand-inverted"
+					>
+						Equipped
+					</span>
 					<span v-else class="text-xs font-semibold text-secondary">
-							{{ cape.accepted ? `${cape.uses.toLocaleString()} uses` : 'In review' }}
+						{{ cape.accepted ? `${cape.uses.toLocaleString()} uses` : 'In review' }}
 					</span>
 				</button>
 			</div>

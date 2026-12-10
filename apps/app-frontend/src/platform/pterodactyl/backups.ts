@@ -1,5 +1,5 @@
 /**
- * Modrinth Studios addition: Archon backup queue emulation on top of
+ * Sylvite addition: Archon backup queue emulation on top of
  * Pterodactyl backups.
  */
 import type { Archon } from '@modrinth/api-client'
@@ -45,7 +45,8 @@ export async function listBackupsQueue(
 	info: PteroServerInfo,
 	withOptions: boolean,
 ): Promise<
-	Archon.BackupsQueue.v1.BackupsQueueResponse | Archon.BackupsQueue.v1.BackupsQueueWithOptionsResponse
+	| Archon.BackupsQueue.v1.BackupsQueueResponse
+	| Archon.BackupsQueue.v1.BackupsQueueWithOptionsResponse
 > {
 	const backups = await listPteroBackups(info.ref)
 	const active: Archon.BackupsQueue.v1.ActiveOperation[] = backups
@@ -77,7 +78,7 @@ export async function listBackupsQueue(
 	const schedule = withOptions ? await findAutoBackupSchedule(info.ref).catch(() => null) : null
 	const manualIds = new Set(info.settings.manual_backup_ids ?? [])
 	const names = info.settings.backup_names ?? {}
-	// Backups Studio didn't create by hand are treated as scheduled while an
+	// Backups Sylvite didn't create by hand are treated as scheduled while an
 	// automatic-backup schedule exists.
 	const isAuto = (b: PteroBackup) => !!schedule && !manualIds.has(b.uuid)
 
@@ -134,7 +135,9 @@ export async function listBackupsQueue(
 
 // --- automatic backups (Pterodactyl schedules) ----------------------------------
 
-const AUTO_SCHEDULE_NAME = 'Modrinth Studio automatic backups'
+const AUTO_SCHEDULE_NAME = 'Sylvite automatic backups'
+/** Schedules made before the rename are still recognised, and renamed on the next save. */
+const OLD_AUTO_SCHEDULE_NAMES = ['Modrinth Studio automatic backups']
 
 type PteroSchedule = {
 	id: number
@@ -150,7 +153,12 @@ async function findAutoBackupSchedule(ref: PteroServerRef): Promise<PteroSchedul
 		'GET',
 		`/servers/${ref.identifier}/schedules`,
 	)
-	return response.data.map((d) => d.attributes).find((s) => s.name === AUTO_SCHEDULE_NAME) ?? null
+	return (
+		response.data
+			.map((d) => d.attributes)
+			.find((s) => s.name === AUTO_SCHEDULE_NAME || OLD_AUTO_SCHEDULE_NAMES.includes(s.name)) ??
+		null
+	)
 }
 
 /** Cron fields for "every `hours` hours". */
@@ -173,7 +181,11 @@ export async function patchBackupOptions(
 
 	if (!enable) {
 		if (existing) {
-			await pteroRequest(ref.panelId, 'DELETE', `/servers/${ref.identifier}/schedules/${existing.id}`)
+			await pteroRequest(
+				ref.panelId,
+				'DELETE',
+				`/servers/${ref.identifier}/schedules/${existing.id}`,
+			)
 		}
 		await saveSettings({ split_automatic: 0, interval })
 		return { applied: true }

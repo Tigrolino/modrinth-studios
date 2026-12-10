@@ -84,7 +84,7 @@ defineProps<{
 	minecraftServer?: Labrinth.Projects.v3.Project['minecraft_server']
 	showInstancePlayTime?: boolean
 	playtimeLabel?: string
-	// Modrinth Studios addition, see StorageSettings.vue
+	// Sylvite addition, see StorageSettings.vue
 	showInstanceStorageUsage?: boolean
 	storageSizeLabel?: string
 }>()

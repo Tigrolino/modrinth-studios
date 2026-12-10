@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Modrinth Studios addition: who can join a server on this PC, and Bedrock players. */
+/** Sylvite addition: who can join a server on this PC, and Bedrock players. */
 import { Chips, CopyCode, Input, Toggle } from '@modrinth/ui'
 import { computed, ref, watch } from 'vue'
 

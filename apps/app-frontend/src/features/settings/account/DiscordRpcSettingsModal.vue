@@ -1,10 +1,4 @@
-<!--
-	Modrinth Studios addition: new file, not touching any upstream modal.
-	Lets the person customize what Studio's Discord "Playing" activity shows,
-	instead of the fixed "Playing <instance name>" text upstream always sends.
-	See packages/app-lib/src/api/discord_rpc.rs for the full rationale
-	(especially why there's no custom image option).
--->
+<!-- Lets the person customize what the Discord activity shows (see discord_rpc.rs). -->
 <script setup lang="ts">
 import { SaveIcon, XIcon } from '@modrinth/assets'
 import {
@@ -166,7 +160,7 @@ const messages = defineMessages({
 	placeholderHint: {
 		id: 'app.settings.privacy.discord-rich-presence.customize.placeholder-hint',
 		defaultMessage:
-			'Use {instancePlaceholder}, {loaderPlaceholder}, and {versionPlaceholder} — they\'ll be swapped in automatically.',
+			"Use {instancePlaceholder}, {loaderPlaceholder}, and {versionPlaceholder} — they'll be swapped in automatically.",
 	},
 	buttonsLabel: {
 		id: 'app.settings.privacy.discord-rich-presence.customize.buttons-label',
@@ -174,7 +168,8 @@ const messages = defineMessages({
 	},
 	buttonsDescription: {
 		id: 'app.settings.privacy.discord-rich-presence.customize.buttons-description',
-		defaultMessage: 'Shown on your Discord profile card. Both a label and a URL are needed for a button to appear.',
+		defaultMessage:
+			'Shown on your Discord profile card. Both a label and a URL are needed for a button to appear.',
 	},
 	buttonLabelPlaceholder: {
 		id: 'app.settings.privacy.discord-rich-presence.customize.button-label-placeholder',
@@ -229,7 +224,9 @@ function activityTypeLabel(kind: DiscordActivityKind) {
 	<NewModal ref="modal" :header="formatMessage(titleMessage)" width="520px" max-width="520px">
 		<div class="flex flex-col gap-4">
 			<div class="flex flex-col gap-1.5">
-				<span class="text-sm font-semibold text-contrast">{{ formatMessage(messages.modeLabel) }}</span>
+				<span class="text-sm font-semibold text-contrast">{{
+					formatMessage(messages.modeLabel)
+				}}</span>
 				<Chips
 					v-model="form.mode"
 					:items="modeOptions"
@@ -239,7 +236,10 @@ function activityTypeLabel(kind: DiscordActivityKind) {
 				<p class="m-0 text-sm text-secondary">{{ modeDescription(form.mode) }}</p>
 			</div>
 
-			<div v-if="form.mode === 'custom'" class="flex flex-col gap-3 rounded-xl border border-solid border-surface-5 p-3">
+			<div
+				v-if="form.mode === 'custom'"
+				class="flex flex-col gap-3 rounded-xl border border-solid border-surface-5 p-3"
+			>
 				<p class="m-0 text-sm text-secondary">
 					{{
 						formatMessage(messages.placeholderHint, {
@@ -250,7 +250,9 @@ function activityTypeLabel(kind: DiscordActivityKind) {
 					}}
 				</p>
 				<label class="flex flex-col gap-1">
-					<span class="text-sm font-semibold text-contrast">{{ formatMessage(messages.customStateLabel) }}</span>
+					<span class="text-sm font-semibold text-contrast">{{
+						formatMessage(messages.customStateLabel)
+					}}</span>
 					<Input
 						v-model="form.custom_state_template"
 						:placeholder="`Playing {instance}`"
@@ -259,7 +261,9 @@ function activityTypeLabel(kind: DiscordActivityKind) {
 					/>
 				</label>
 				<label class="flex flex-col gap-1">
-					<span class="text-sm font-semibold text-contrast">{{ formatMessage(messages.customDetailsLabel) }}</span>
+					<span class="text-sm font-semibold text-contrast">{{
+						formatMessage(messages.customDetailsLabel)
+					}}</span>
 					<Input
 						v-model="form.custom_details_template"
 						:placeholder="`{loader} {version}`"
@@ -270,7 +274,9 @@ function activityTypeLabel(kind: DiscordActivityKind) {
 			</div>
 
 			<div class="flex flex-col gap-1.5">
-				<span class="text-sm font-semibold text-contrast">{{ formatMessage(messages.activityTypeLabel) }}</span>
+				<span class="text-sm font-semibold text-contrast">{{
+					formatMessage(messages.activityTypeLabel)
+				}}</span>
 				<Chips
 					v-model="form.activity_type"
 					:items="activityTypeOptions"
@@ -280,18 +286,28 @@ function activityTypeLabel(kind: DiscordActivityKind) {
 			</div>
 
 			<div class="flex items-center justify-between gap-4">
-				<span class="text-sm font-semibold text-contrast">{{ formatMessage(messages.elapsedTimeLabel) }}</span>
-				<Toggle id="discord-rpc-elapsed-time" v-model="form.show_elapsed_time" :disabled="loading" />
+				<span class="text-sm font-semibold text-contrast">{{
+					formatMessage(messages.elapsedTimeLabel)
+				}}</span>
+				<Toggle
+					id="discord-rpc-elapsed-time"
+					v-model="form.show_elapsed_time"
+					:disabled="loading"
+				/>
 			</div>
 
 			<label class="flex flex-col gap-1">
-				<span class="text-sm font-semibold text-contrast">{{ formatMessage(messages.idleTextLabel) }}</span>
+				<span class="text-sm font-semibold text-contrast">{{
+					formatMessage(messages.idleTextLabel)
+				}}</span>
 				<p class="m-0 text-sm text-secondary">{{ formatMessage(messages.idleTextDescription) }}</p>
 				<Input v-model="form.idle_text" autocomplete="off" :disabled="loading" />
 			</label>
 
 			<div class="flex flex-col gap-2">
-				<span class="text-sm font-semibold text-contrast">{{ formatMessage(messages.buttonsLabel) }}</span>
+				<span class="text-sm font-semibold text-contrast">{{
+					formatMessage(messages.buttonsLabel)
+				}}</span>
 				<p class="m-0 text-sm text-secondary">{{ formatMessage(messages.buttonsDescription) }}</p>
 				<div class="flex gap-2">
 					<Input

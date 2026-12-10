@@ -1,4 +1,4 @@
-/** Modrinth Studios: opens a news article in the in-app article popup. */
+/** Sylvite: opens a news article in the in-app article popup. */
 import { ref } from 'vue'
 
 import type { AppArticle } from './articles'

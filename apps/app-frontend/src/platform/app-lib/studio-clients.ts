@@ -1,5 +1,5 @@
 /**
- * Modrinth Studios: client installations (Horizon, NoRisk Client, Lunar
+ * Sylvite: client installations (Horizon, NoRisk Client, Lunar
  * Client, LabyMod). See packages/app-lib/src/api/studio_clients.
  */
 import { invoke } from '@tauri-apps/api/core'
@@ -193,7 +193,7 @@ export async function clientImport(
 	})
 }
 
-/** Modrinth Studios: CurseForge modpack exports, installed with mods from Modrinth. */
+/** Sylvite: CurseForge modpack exports, installed with mods from Modrinth. */
 export interface CurseForgeConversion {
 	mrpackPath: string
 	name: string

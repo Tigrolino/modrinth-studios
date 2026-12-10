@@ -1,9 +1,5 @@
-//! Modrinth Studios addition: commands for Minecraft servers hosted on this
-//! PC. The engine lives in `packages/app-lib/src/api/local_servers/`; this
-//! passes calls through, forwards its events to the window as
-//! `local-server-event`, and keeps servers alive when the window closes:
-//! closing while one runs asks first (`local-servers-close-requested`), or
-//! hides Sylvite to the tray, depending on the saved choice.
+//! Commands for servers hosted on this PC. Forwards engine events as `local-server-event`
+//! and keeps servers running when the window closes.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -64,6 +60,10 @@ pub fn init<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
             local_servers_send_command,
             local_servers_console,
             local_servers_edit,
+            local_servers_default_locations,
+            local_servers_detect_existing,
+            local_servers_move_server_folder,
+            local_servers_move_backups_folder,
             local_servers_get_properties,
             local_servers_set_properties,
             local_servers_delete,
@@ -379,6 +379,35 @@ async fn local_servers_edit(
     edit: EditLocalServer,
 ) -> Result<LocalServerInfo> {
     Ok(local_servers::edit(&id, edit).await?)
+}
+
+#[tauri::command]
+async fn local_servers_default_locations()
+-> Result<local_servers::DefaultLocations> {
+    Ok(local_servers::default_locations().await?)
+}
+
+#[tauri::command]
+async fn local_servers_detect_existing(
+    folder: std::path::PathBuf,
+) -> Result<local_servers::detect::DetectedServer> {
+    Ok(local_servers::detect_existing(folder).await?)
+}
+
+#[tauri::command]
+async fn local_servers_move_server_folder(
+    id: String,
+    parent: std::path::PathBuf,
+) -> Result<LocalServerInfo> {
+    Ok(local_servers::move_server_folder(&id, parent).await?)
+}
+
+#[tauri::command]
+async fn local_servers_move_backups_folder(
+    id: String,
+    parent: std::path::PathBuf,
+) -> Result<LocalServerInfo> {
+    Ok(local_servers::move_backups_folder(&id, parent).await?)
 }
 
 #[tauri::command]

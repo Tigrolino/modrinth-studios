@@ -593,9 +593,7 @@ export async function get_pack_export_candidates(
 export async function run(
 	instanceId: string,
 	serverAddress: string | null = null,
-	// Modrinth Studios addition: pass true to launch a second, independent
-	// process even if this instance already has one running — see
-	// "Launch another instance" in the instance page's overflow menu.
+	// Sylvite addition: `true` launches another copy even if one is running.
 	allowMultiple = false,
 ): Promise<unknown> {
 	return await invoke('plugin:instance|instance_run', {

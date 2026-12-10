@@ -1,4 +1,4 @@
-//! Modrinth Studios addition: analytics for servers on this PC, recorded the
+//! Sylvite addition: analytics for servers on this PC, recorded the
 //! whole time a server runs (window open, closed or in the tray), not only
 //! while its analytics page is open.
 //!

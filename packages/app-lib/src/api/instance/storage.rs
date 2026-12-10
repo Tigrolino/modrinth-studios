@@ -1,29 +1,10 @@
-//! Modrinth Studios addition: backs the Settings > Storage page — measures
-//! how much disk space each instance actually uses, so instances can be
-//! listed by size rather than the person having to go digging through
-//! Explorer themselves.
-//!
-//! Used to also measure Studio's own shared-folder feature separately (an
-//! instance sharing worlds/config/resource packs with others via a
-//! directory junction/symlink), but that feature was removed once Modrinth
-//! shipped their own way to sync content between instances — see
-//! `crate::state::shared_folder_reversion` for how any instance still using
-//! it gets its own private copy back automatically. The symlink/junction
-//! skip in `directory_size()` below is kept anyway: it's a reasonable
-//! defensive default for any directory walk like this one regardless of why
-//! a link might exist under an instance folder.
+//! How much disk space each instance uses, for Settings → Storage.
 
 use crate::state::State;
 use crate::util::link;
 use std::path::Path;
 
-/// Modrinth Studios addition: which part of an instance's own folder its
-/// space is actually going to — shown as a composition bar on the Storage
-/// page instead of every instance just being an opaque total. `other_bytes`
-/// is everything left over (configs, logs, the game jar/libraries/assets
-/// cache, screenshots, crash reports, instance metadata, etc.) — there's no
-/// single upstream folder name for "the base install", so it's whatever
-/// doesn't match one of the named buckets below rather than its own walk.
+/// Where an instance's space goes, for the Storage page. `other_bytes` is everything not in a named bucket.
 #[derive(serde::Serialize, Debug, Clone, Default)]
 pub struct StorageBreakdown {
     pub worlds_bytes: u64,
@@ -53,29 +34,13 @@ pub struct InstanceStorageUsage {
     pub breakdown: StorageBreakdown,
 }
 
-/// Recursively measures every instance's folder. Skips symlinks entirely —
-/// doesn't traverse into them, doesn't count anything toward their target's
-/// size — rather than following them: instance folders can contain
-/// symlinked content, and following a symlink here could either
-/// double-count content shared across instances or, in a pathological
-/// case, loop forever on a circular link. A plain recursive size count is
-/// the norm for most disk-usage tools anyway.
+/// Measures every instance's folder, skipping symlinks so shared or circular links aren't counted.
 pub async fn instance_storage_usage() -> crate::Result<Vec<InstanceStorageUsage>>
 {
     let state = State::get().await?;
     let instances = crate::state::list_instances(&state.pool).await?;
 
-    // Modrinth Studios addition: walk every instance concurrently rather than
-    // one at a time. This was the actual cause of the Storage page taking
-    // ~15s to load with 20-30 instances — each folder's walk is I/O-bound
-    // (lots of small `read_dir`/`metadata` syscalls, not CPU work), so doing
-    // them one after another means the wall-clock time is the *sum* of every
-    // instance's walk time. Running them concurrently overlaps that I/O, so
-    // the whole thing takes roughly as long as the single slowest instance
-    // instead of the sum of all of them. `join_all` (rather than
-    // `tokio::spawn`-ing each one) is enough here since there's no CPU-bound
-    // work to actually spread across cores — just I/O to overlap — and it
-    // avoids the `'static`/`Send` bookkeeping spawning each walk would need.
+    // Walk instances concurrently, since the walks are I/O bound.
     let usage =
         futures::future::join_all(instances.into_iter().map(|metadata| {
             let instances_dir = state.directories.instances_dir();
@@ -97,18 +62,8 @@ pub async fn instance_storage_usage() -> crate::Result<Vec<InstanceStorageUsage>
     Ok(usage)
 }
 
-/// Modrinth Studios addition: the system-wide summary bar at the top of the
-/// Storage page (styled after Steam's own per-drive storage breakdown).
-/// Every field is in bytes and, `total_disk_bytes`/`free_disk_bytes` aside,
-/// they're meant to be read as segments of one bar that sums to
-/// `total_disk_bytes`: `worlds_bytes` through `replays_bytes` are each
-/// category summed across *every* instance, `instances_other_bytes` is
-/// whatever's left of instance folders once those categories are pulled out
-/// (see `StorageBreakdown::other_bytes`), and `non_modrinth_bytes` is
-/// everything else on the drive Studio's data lives on (every other
-/// app/file, the OS itself, etc.) — computed as a remainder rather than
-/// measured directly, since actually walking "everything else on this
-/// drive" isn't something any of this needs to do.
+/// The overview bar at the top of the Storage page, in bytes. The segments add up to
+/// `total_disk_bytes`; `non_modrinth_bytes` is the remainder of the drive.
 #[derive(serde::Serialize, Debug, Clone)]
 pub struct SystemStorageOverview {
     pub total_disk_bytes: u64,
@@ -122,12 +77,7 @@ pub struct SystemStorageOverview {
     pub non_modrinth_bytes: u64,
 }
 
-/// Finds the disk that holds `path` and returns its `(total, available)`
-/// space in bytes — `None` if no mounted disk's mount point is a prefix of
-/// the (canonicalized) path, which shouldn't normally happen for a path that
-/// exists. Mirrors the exact same lookup `state::dirs`'s own
-/// `get_disk_usage` already uses elsewhere in this fork, rather than
-/// introducing a second way of doing the same thing.
+/// The `(total, available)` space of the disk holding `path`, like `state::dirs`' `get_disk_usage`.
 fn disk_totals(path: &Path) -> Option<(u64, u64)> {
     let path = crate::util::io::canonicalize(path).ok()?;
     let disks = sysinfo::Disks::new_with_refreshed_list();
@@ -196,15 +146,7 @@ pub async fn system_storage_overview() -> crate::Result<SystemStorageOverview> {
     })
 }
 
-/// Same measurement as `instance_storage_usage()`, but for a single instance
-/// — used by the instance page header's "storage next to playtime" display
-/// (see `use-studio-instance-storage.ts`) so opening one instance only ever
-/// pays for walking *that* instance's folder, not every instance in the
-/// library. Walking the full list just to read off one entry was the actual
-/// cause of that header value feeling slow and inconsistent to show up: its
-/// timing depended on how many *other*, unrelated instances happened to be
-/// in the library. Returns `None` if the instance id doesn't exist (already
-/// deleted, or a stale id from a closed page) rather than erroring.
+/// `instance_storage_usage()` for one instance. `None` if it doesn't exist.
 pub async fn instance_storage_usage_single(
     instance_id: &str,
 ) -> crate::Result<Option<InstanceStorageUsage>> {
@@ -247,19 +189,7 @@ async fn directory_size(root: &Path) -> u64 {
                 continue;
             }
             if file_type.is_dir() {
-                // `entry.file_type()` above is the fast path (no extra
-                // syscall on either platform) and should already catch a
-                // shared folder's directory junction/symlink via
-                // `is_symlink()` — Windows reports junctions as reparse
-                // points the same way it does real symlinks. This second,
-                // slightly more expensive check (see `link::is_link`'s doc
-                // comment for exactly what it does differently) is a
-                // deliberate backstop rather than the primary check, so a
-                // shared saves/config/resourcepacks folder can never get
-                // walked into and counted as this instance's own storage
-                // even if that fast path ever turns out to miss a case —
-                // see `crate::api::instance::storage`'s module doc comment
-                // for why double-counting shared data matters here.
+                // Backstop for links `file_type()` might miss, so shared folders aren't counted.
                 if link::is_link(entry.path()).await {
                     continue;
                 }
@@ -273,19 +203,8 @@ async fn directory_size(root: &Path) -> u64 {
     total
 }
 
-/// Walks only the top level of an instance's folder, bucketing each
-/// recognized subfolder's *full recursive* size (via `directory_size` above)
-/// into the matching `StorageBreakdown` field — mods/resourcepacks/
-/// shaderpacks/saves are all standard, unambiguous folder names Minecraft and
-/// every mod loader already agree on, and replays live in either
-/// `replay_recordings` (ReplayMod) or `flashback` (Flashback — see
-/// `crate::api::replays::ReplayKind`). Everything else at the top level
-/// (config, logs, screenshots, crash-reports, the instance's own metadata,
-/// the game jar/libraries/assets cache, etc.) has no single name worth
-/// calling out on its own, so it's folded into `other_bytes` instead of
-/// getting its own bucket. Matches the same symlink/junction skip that
-/// `directory_size` uses, for the same reason (never count a shared folder's
-/// data as if it were this instance's own).
+/// Sizes of an instance's top-level folders by bucket (mods, resource packs, shaders, worlds, replays);
+/// everything else goes to `other_bytes`. Links are skipped.
 async fn categorize_instance_dir(root: &Path) -> StorageBreakdown {
     let mut breakdown = StorageBreakdown::default();
 
@@ -325,4 +244,104 @@ async fn categorize_instance_dir(root: &Path) -> StorageBreakdown {
     }
 
     breakdown
+}
+
+/// Copies of the app database made before an update changes it, for Settings → Storage.
+/// The newest one is always kept as a safety copy; the rest can be cleaned up.
+#[derive(serde::Serialize, Debug, Clone, Default)]
+pub struct DatabaseBackups {
+    pub count: u64,
+    pub total_bytes: u64,
+    pub removable_count: u64,
+    pub removable_bytes: u64,
+    pub folder: String,
+}
+
+struct DatabaseBackupFile {
+    path: std::path::PathBuf,
+    bytes: u64,
+    modified: std::time::SystemTime,
+}
+
+fn backup_wal_path(path: &Path) -> std::path::PathBuf {
+    let mut wal = path.as_os_str().to_owned();
+    wal.push("-wal");
+    std::path::PathBuf::from(wal)
+}
+
+/// Every backup in the folder, newest first. Only files the app itself names `app-db-*.db` count.
+async fn list_database_backups()
+-> crate::Result<(std::path::PathBuf, Vec<DatabaseBackupFile>)> {
+    let folder = crate::state::db_backup::app_db_backup_dir()?;
+    let mut backups = Vec::new();
+    let mut entries = match tokio::fs::read_dir(&folder).await {
+        Ok(entries) => entries,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            return Ok((folder, backups));
+        }
+        Err(err) => return Err(err.into()),
+    };
+    while let Some(entry) = entries.next_entry().await? {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if !name.starts_with("app-db-") || !name.ends_with(".db") {
+            continue;
+        }
+        let metadata = entry.metadata().await?;
+        if !metadata.is_file() {
+            continue;
+        }
+        let path = entry.path();
+        let wal_bytes = tokio::fs::metadata(backup_wal_path(&path))
+            .await
+            .map(|m| m.len())
+            .unwrap_or(0);
+        backups.push(DatabaseBackupFile {
+            bytes: metadata.len() + wal_bytes,
+            modified: metadata
+                .modified()
+                .unwrap_or(std::time::SystemTime::UNIX_EPOCH),
+            path,
+        });
+    }
+    backups.sort_by_key(|b| std::cmp::Reverse(b.modified));
+    Ok((folder, backups))
+}
+
+pub async fn database_backups() -> crate::Result<DatabaseBackups> {
+    let (folder, backups) = list_database_backups().await?;
+    let removable = backups.iter().skip(1);
+    Ok(DatabaseBackups {
+        count: backups.len() as u64,
+        total_bytes: backups.iter().map(|b| b.bytes).sum(),
+        removable_count: removable.clone().count() as u64,
+        removable_bytes: removable.map(|b| b.bytes).sum(),
+        folder: folder.to_string_lossy().into_owned(),
+    })
+}
+
+/// Deletes every database backup except the newest. Returns how many bytes were freed.
+pub async fn clean_database_backups() -> crate::Result<u64> {
+    let (_, backups) = list_database_backups().await?;
+    let mut freed = 0;
+    for backup in backups.iter().skip(1) {
+        for path in [backup.path.clone(), backup_wal_path(&backup.path)] {
+            match tokio::fs::remove_file(&path).await {
+                Ok(()) => {}
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+                Err(err) => {
+                    tracing::warn!(
+                        "Couldn't delete old database backup {}: {err}",
+                        path.display()
+                    );
+                    continue;
+                }
+            }
+        }
+        if !backup.path.exists() {
+            freed += backup.bytes;
+        }
+    }
+    tracing::info!("Cleaned up old database backups, freed {freed} bytes");
+    Ok(freed)
 }

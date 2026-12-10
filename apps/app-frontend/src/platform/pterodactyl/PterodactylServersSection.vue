@@ -1,13 +1,5 @@
 <script setup lang="ts">
-/**
- * Modrinth Studios addition: Pterodactyl panels on the Hosting page.
- *
- * Rendered twice through slots of ServersManagePageIndex so it blends in
- * with the Modrinth list:
- *  - part="actions": the "Connect Pterodactyl server" dialog, opened from the
- *    page's "Add server" menu or empty page (see requestSelfHostedConnect)
- *  - part="list":    one section per panel, styled like "Your servers"
- */
+/** Pterodactyl panels on the Hosting page: part="actions" is the connect dialog, part="list" one section per panel. */
 import { RefreshCwIcon, TrashIcon } from '@modrinth/assets'
 import {
 	Button,

@@ -513,12 +513,7 @@ fn watched_subpaths() -> impl Iterator<Item = &'static str> {
     ])
 }
 
-/// Modrinth Studios note: also used by the in-app rename-folder-to-match-name
-/// feature (see `rename_instance_folder.rs`). On Windows, `notify`'s
-/// directory watch holds an open handle on every path it watches, which is
-/// why an instance's folder can't be renamed while it's watched. For a rename
-/// done *through* the app we control both ends: drop the watch here first,
-/// rename the folder, then `watch_instance_folder()` the new location.
+/// Sylvite: also used when renaming an instance's folder, since on Windows a watched folder can't be renamed.
 pub(crate) async fn unwatch_instance_folder(
     instance_id: &str,
     instance_path: &str,

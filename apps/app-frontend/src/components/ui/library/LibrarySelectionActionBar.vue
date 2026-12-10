@@ -20,7 +20,7 @@
 		</div>
 		<div class="ml-auto flex items-center gap-0.5">
 			<Button
-				v-if="displayState.group === 'Group' && !hasUninstalledSelection"
+				v-if="displayState.group === 'Group' && !hasUninstalledSelection && !hasArchivedSelection"
 				type="quiet"
 				:disabled="busy"
 				@click="createGroupFromSelection"
@@ -29,7 +29,9 @@
 				<span class="bar-label">{{ formatMessage(messages.newGroup) }}</span>
 			</Button>
 			<Button
-				v-if="selectedGroupedInstances.length > 0 && !hasUninstalledSelection"
+				v-if="
+					selectedGroupedInstances.length > 0 && !hasUninstalledSelection && !hasArchivedSelection
+				"
 				type="quiet"
 				:disabled="busy"
 				@click="removeSelectedInstancesFromGroups"
@@ -37,7 +39,33 @@
 				<MinusIcon />
 				<span class="bar-label">{{ formatMessage(messages.removeFromGroup) }}</span>
 			</Button>
-			<template v-if="!hasUninstalledSelection">
+			<template v-if="onlyArchivedSelection">
+				<Button type="quiet" :disabled="busy" @click="restoreSelectedInstances">
+					<HistoryIcon />
+					<span class="bar-label">{{ formatMessage(archiveMessages.restore) }}</span>
+				</Button>
+				<div class="mx-1 h-6 w-px bg-surface-5" />
+				<Button
+					type="quiet"
+					color="red"
+					interaction="filled"
+					:disabled="busy"
+					@click="deleteSelectedArchived"
+				>
+					<TrashIcon />
+					<span class="bar-label">{{ formatMessage(commonMessages.deleteLabel) }}</span>
+				</Button>
+			</template>
+			<template v-else-if="!hasUninstalledSelection && !hasArchivedSelection">
+				<Button
+					v-tooltip="archiving ? formatMessage(messages.archiving) : undefined"
+					type="quiet"
+					:disabled="busy"
+					@click="archiveSelectedInstances"
+				>
+					<ArchiveIcon />
+					<span class="bar-label">{{ formatMessage(archiveMessages.archive) }}</span>
+				</Button>
 				<div class="mx-1 h-6 w-px bg-surface-5" />
 				<Button
 					v-tooltip="deleting ? formatMessage(messages.deleting) : undefined"
@@ -52,7 +80,7 @@
 				</Button>
 			</template>
 			<Button
-				v-else
+				v-else-if="!hasArchivedSelection"
 				v-tooltip="removingSharedInstances ? formatMessage(messages.removing) : undefined"
 				type="quiet"
 				color="orange"
@@ -76,7 +104,15 @@
 </template>
 
 <script setup lang="ts">
-import { LogOutIcon, MinusIcon, SquarePlusIcon, TrashIcon, UnlinkIcon } from '@modrinth/assets'
+import {
+	ArchiveIcon,
+	HistoryIcon,
+	LogOutIcon,
+	MinusIcon,
+	SquarePlusIcon,
+	TrashIcon,
+	UnlinkIcon,
+} from '@modrinth/assets'
 import {
 	Button,
 	commonMessages,
@@ -89,7 +125,13 @@ import { computed, ref } from 'vue'
 
 import { getLibraryInstanceSelectionKey, useLibrary } from '@/components/ui/library/use-library'
 import ConfirmDeleteInstanceModal from '@/components/ui/modal/ConfirmDeleteInstanceModal.vue'
-import { isUninstalledSharedInstance } from '@/features/library/library-instance'
+import { injectInstanceActions } from '@/features/instances/instance-actions/context'
+import { useArchivedInstances } from '@/features/library/archived-instances/use-archived-instances'
+import {
+	isArchivedInstance,
+	isUninstalledSharedInstance,
+} from '@/features/library/library-instance'
+import { archiveMessages } from '@/features/library/messages'
 import { injectSharedInstanceActions } from '@/features/library/shared-instances/actions-context'
 import {
 	getSharedInstanceRemovalMode,
@@ -114,6 +156,9 @@ const {
 const { removing: removingSharedInstances, requestRemove: requestRemoveSharedInstances } =
 	injectSharedInstanceActions()
 
+const { archive, restore } = useArchivedInstances()
+const { confirmDeleteArchived } = injectInstanceActions()
+const archiving = ref(false)
 const confirmDeleteModal = ref<InstanceType<typeof ConfirmDeleteInstanceModal>>()
 const deleting = ref(false)
 const removingFromGroup = ref(false)
@@ -137,10 +182,22 @@ const selectedUninstalledInstances = computed(() =>
 		.filter((instance) => selectedInstanceIds.value.has(instance.id)),
 )
 const hasUninstalledSelection = computed(() => selectedUninstalledInstances.value.length > 0)
+const selectedArchivedInstances = computed(() =>
+	libraryInstances.value
+		.filter(isArchivedInstance)
+		.filter((instance) => selectedInstanceIds.value.has(instance.id)),
+)
+const hasArchivedSelection = computed(() => selectedArchivedInstances.value.length > 0)
+const onlyArchivedSelection = computed(
+	() =>
+		hasArchivedSelection.value &&
+		selectedArchivedInstances.value.length === selectedInstanceIds.value.size,
+)
 const removalMode = computed(() => getSharedInstanceRemovalMode(selectedUninstalledInstances.value))
 const busy = computed(
 	() =>
 		deleting.value ||
+		archiving.value ||
 		removingFromGroup.value ||
 		creatingGroup.value ||
 		removingSharedInstances.value,
@@ -166,6 +223,10 @@ const messages = defineMessages({
 	removeFromGroup: {
 		id: 'app.library.selection.remove-from-group',
 		defaultMessage: 'Remove from group',
+	},
+	archiving: {
+		id: 'app.library.selection.archiving',
+		defaultMessage: 'Archiving selected instances',
 	},
 	removing: {
 		id: 'app.library.selection.removing-shared-instances',
@@ -221,6 +282,47 @@ async function removeSelectedInstancesFromGroups() {
 	} finally {
 		removingFromGroup.value = false
 	}
+}
+
+function clearSelectionOf(instanceIds: Set<string>) {
+	setSelectedLibraryInstances(
+		[...selectedLibraryInstances.value.values()].filter(
+			(selection) => !instanceIds.has(selection.instanceId),
+		),
+	)
+}
+
+async function archiveSelectedInstances() {
+	if (busy.value || selectedInstances.value.length === 0) return
+
+	archiving.value = true
+	try {
+		const archived = await archive(selectedInstances.value)
+		clearSelectionOf(new Set(archived))
+	} finally {
+		archiving.value = false
+	}
+}
+
+async function restoreSelectedInstances() {
+	if (busy.value) return
+
+	archiving.value = true
+	const restored = new Set<string>()
+	try {
+		for (const instance of selectedArchivedInstances.value) {
+			if (await restore(instance)) restored.add(instance.id)
+		}
+		clearSelectionOf(restored)
+	} finally {
+		archiving.value = false
+	}
+}
+
+function deleteSelectedArchived() {
+	const ids = new Set(selectedArchivedInstances.value.map((instance) => instance.id))
+	confirmDeleteArchived(selectedArchivedInstances.value)
+	clearSelectionOf(ids)
 }
 
 async function deleteSelectedInstances() {

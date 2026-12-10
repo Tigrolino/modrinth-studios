@@ -1,8 +1,4 @@
-/**
- * Modrinth Studios addition: answers the hosting UI's Archon/Kyros requests
- * for servers on this PC from Sylvite's local engine. Anything not handled
- * throws a clear "not available yet" error instead of reaching Modrinth.
- */
+/** Answers the hosting UI's Archon and Kyros requests for servers on this PC. Unhandled ones throw. */
 import {
 	type Archon,
 	isLocalFile,

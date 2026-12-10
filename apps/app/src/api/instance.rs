@@ -133,6 +133,11 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
             instance_share_cache_library,
             instance_get_hidden_ids,
             instance_set_hidden,
+            instance_archive,
+            instance_restore_archived,
+            instance_delete_archived,
+            instance_list_archived,
+            instance_archive_stats,
             instance_share_dismiss_restored_notice,
             instance_share_refresh_lock,
             instance_share_refresh_locks,
@@ -1359,12 +1364,7 @@ pub async fn instance_get_pack_export_candidates(
 pub async fn instance_run(
     instance_id: &str,
     server_address: Option<String>,
-    // Modrinth Studios addition: "Launch another instance" in the instance
-    // page's overflow menu passes `true` here — see
-    // theseus::launcher::launch_minecraft()'s doc comment on the
-    // same-named parameter. `Option` (rather than a plain `bool`) so the
-    // existing frontend call sites that don't pass this at all keep working
-    // unchanged, defaulting to the normal single-instance behavior.
+    // Sylvite addition: `true` launches another copy ("Launch another instance").
     allow_multiple: Option<bool>,
 ) -> Result<ProcessMetadata> {
     let quick_play = match server_address {
@@ -1636,6 +1636,49 @@ pub async fn instance_set_hidden(
 ) -> Result<()> {
     theseus::instance::set_instance_hidden(instance_id, hidden).await?;
     Ok(())
+}
+
+#[tauri::command]
+pub async fn instance_archive(instance_id: &str) -> Result<u64> {
+    Ok(theseus::instance::archive_instance(instance_id).await?)
+}
+
+#[tauri::command]
+pub async fn instance_restore_archived(
+    instance_id: &str,
+    swap: Option<bool>,
+) -> Result<theseus::instance::RestoreReport> {
+    Ok(
+        theseus::instance::restore_instance(instance_id, swap.unwrap_or(false))
+            .await?,
+    )
+}
+
+#[tauri::command]
+pub async fn instance_delete_archived(instance_id: &str) -> Result<()> {
+    theseus::instance::delete_archived(instance_id).await?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn instance_list_archived()
+-> Result<Vec<theseus::instance::ArchivedSummary>> {
+    let mut archived = theseus::instance::list_archived().await?;
+    for entry in &mut archived {
+        if let Ok(metadata) =
+            serde_json::from_value::<InstanceMetadata>(entry.metadata.clone())
+            && let Ok(flat) = serde_json::to_value(Instance::from(metadata))
+        {
+            entry.metadata = flat;
+        }
+    }
+    Ok(archived)
+}
+
+#[tauri::command]
+pub async fn instance_archive_stats() -> Result<theseus::instance::ArchiveStats>
+{
+    Ok(theseus::instance::archive_stats().await?)
 }
 
 #[tauri::command]

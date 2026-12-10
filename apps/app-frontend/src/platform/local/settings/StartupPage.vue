@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Modrinth Studios addition: when a server on this PC starts and stops by itself. */
+/** Sylvite addition: when a server on this PC starts and stops by itself. */
 import { Input, Toggle } from '@modrinth/ui'
 import { ref, watch } from 'vue'
 

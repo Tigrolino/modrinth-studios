@@ -1,7 +1,4 @@
-// Modrinth Studios addition: bindings for the `playtime_correction` Tauri
-// plugin (packages/app-lib/src/api/playtime_correction.rs +
-// apps/app/src/api/playtime_correction.rs). New file — nothing here touches
-// upstream Modrinth code.
+// Bindings for the `playtime_correction` plugin.
 import { invoke } from '@tauri-apps/api/core'
 
 /** Current correction, in seconds. `0` if none has ever been set. */

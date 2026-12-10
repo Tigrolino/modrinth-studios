@@ -1,5 +1,5 @@
 /**
- * Modrinth Studios addition: the ⋮ menu of a server on this PC, with
+ * Sylvite addition: the ⋮ menu of a server on this PC, with
  * shortcuts to its folders and join address.
  */
 import { BoxesIcon, CopyIcon, FileTextIcon, FolderOpenIcon } from '@modrinth/assets'

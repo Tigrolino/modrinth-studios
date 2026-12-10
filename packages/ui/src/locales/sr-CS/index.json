@@ -278,18 +278,6 @@
   "button.upload-image": {
     "defaultMessage": "Postavi sliku"
   },
-  "changelog.justNow": {
-    "defaultMessage": "Upravo sada"
-  },
-  "changelog.product.app": {
-    "defaultMessage": "Aplikacija"
-  },
-  "changelog.product.hosting": {
-    "defaultMessage": "Hostiranje"
-  },
-  "changelog.product.web": {
-    "defaultMessage": "Platforma"
-  },
   "collection-widget.empty-collection": {
     "defaultMessage": "Ova kolekcija je prazna."
   },
@@ -4940,33 +4928,6 @@
   "servers.installing-banner.error.unknown": {
     "defaultMessage": "Došlo je do neočekivane greške tokom instalacije."
   },
-  "servers.list-empty.already-have-server-label": {
-    "defaultMessage": "Već imaš server?"
-  },
-  "servers.list-empty.modrinth-hosting-label": {
-    "defaultMessage": "Modrinth hostiranje"
-  },
-  "servers.list-empty.new-server-button": {
-    "defaultMessage": "Novi server"
-  },
-  "servers.list-empty.no-servers-description": {
-    "defaultMessage": "Instaliraj modove, pozvi prijatelje, i igraj skupa ave u Modrinth aplikaciji."
-  },
-  "servers.list-empty.one-click-mod-installs-description": {
-    "defaultMessage": "Izaberi svoje omiljene modove, a mi ćemo se pobrinuti za ostalo."
-  },
-  "servers.list-empty.one-click-mod-installs-title": {
-    "defaultMessage": "Instalacija modova jednim klikom"
-  },
-  "servers.list-empty.play-with-friends-title": {
-    "defaultMessage": "Igraj sa prijateljima"
-  },
-  "servers.list-empty.simple-setup-description": {
-    "defaultMessage": "Podesi svoj server baš kao samostalni svet."
-  },
-  "servers.list-empty.simple-setup-title": {
-    "defaultMessage": "Jednostavno podešavanje"
-  },
   "servers.listing.copied-label": {
     "defaultMessage": "Kopirano"
   },
@@ -6174,4 +6135,3 @@
     "defaultMessage": "Tip"
   }
 }
-

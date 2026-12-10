@@ -1,4 +1,4 @@
--- Modrinth Studios addition: cache for the expensive, per-replay metadata
+-- Sylvite addition: cache for the expensive, per-replay metadata
 -- `list_replays` extracts from each recording's embedded zip (duration,
 -- recorded-at, server/world name, etc.). Without this, opening the Replays
 -- tab meant opening and inflating every single replay archive on disk,

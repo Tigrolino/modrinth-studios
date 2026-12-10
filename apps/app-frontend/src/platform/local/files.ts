@@ -1,5 +1,5 @@
 /**
- * Modrinth Studios addition: small file helpers for servers on this PC, in
+ * Sylvite addition: small file helpers for servers on this PC, in
  * the shape the content code (copied from the Pterodactyl connector) uses.
  */
 import { localFiles } from './bridge'

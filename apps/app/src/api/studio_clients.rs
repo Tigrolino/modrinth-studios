@@ -1,4 +1,4 @@
-//! Modrinth Studios addition: client installations (Horizon, NoRisk Client,
+//! Sylvite addition: client installations (Horizon, NoRisk Client,
 //! Lunar Client, LabyMod). See packages/app-lib/src/api/studio_clients.
 
 use crate::api::Result;
@@ -198,7 +198,7 @@ pub async fn studio_news_media(url: String) -> Result<tauri::ipc::Response> {
     ))
 }
 
-/// Modrinth Studios: whether a dropped/picked file is a CurseForge modpack
+/// Sylvite: whether a dropped/picked file is a CurseForge modpack
 /// export (a .zip with a manifest.json).
 #[tauri::command]
 pub async fn studio_is_curseforge_pack(
@@ -207,7 +207,7 @@ pub async fn studio_is_curseforge_pack(
     Ok(studio_clients::is_curseforge_pack(&path).await)
 }
 
-/// Modrinth Studios: turns a CurseForge modpack export into an .mrpack with
+/// Sylvite: turns a CurseForge modpack export into an .mrpack with
 /// its mods found on Modrinth. Install the returned `mrpackPath` like any
 /// .mrpack file.
 #[tauri::command]

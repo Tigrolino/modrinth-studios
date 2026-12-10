@@ -254,18 +254,6 @@
   "button.upload-image": {
     "defaultMessage": "Last opp bilde"
   },
-  "changelog.justNow": {
-    "defaultMessage": "Akkurat nå"
-  },
-  "changelog.product.app": {
-    "defaultMessage": "App"
-  },
-  "changelog.product.hosting": {
-    "defaultMessage": "Hosting"
-  },
-  "changelog.product.web": {
-    "defaultMessage": "Plattform"
-  },
   "collection-widget.empty-collection": {
     "defaultMessage": "Denne samlinga er tom."
   },
@@ -2207,9 +2195,6 @@
   "servers.backups.item.auto": {
     "defaultMessage": "Automatisk"
   },
-  "servers.list-empty.new-server-button": {
-    "defaultMessage": "Ny server"
-  },
   "servers.listing.notice.subscription-cancelled": {
     "defaultMessage": "Ditt abonnement ble kansellert."
   },
@@ -2724,4 +2709,3 @@
     "defaultMessage": "Du har ulagrede endringer."
   }
 }
-

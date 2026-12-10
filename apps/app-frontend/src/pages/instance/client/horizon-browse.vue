@@ -1,11 +1,5 @@
 <script setup lang="ts">
-/**
- * Modrinth Studios: "Browse content" for Horizon instances. Horizon can't run
- * Modrinth's Java mods, so this is Modrinth's own browse page (same layout,
- * cards, install header, sort options and category icons) fed with Horizon's
- * registry instead of Modrinth's search. Everything that differs from
- * Modrinth's page does so only because Horizon's registry has no data for it.
- */
+/** "Browse content" for Horizon: Modrinth's browse page fed with Horizon's registry. */
 import type { Labrinth } from '@modrinth/api-client'
 import { CheckIcon, getCategoryIcon, PlusIcon, SpinnerIcon } from '@modrinth/assets'
 import {
@@ -82,7 +76,10 @@ watch([currentFilters, hideInstalled], () => (currentPage.value = 1), { deep: tr
 
 /** Horizon's categories as Modrinth category ids, so they get Modrinth's icons and names. */
 function categorySlug(c: string) {
-	return c.trim().toLowerCase().replace(/[\s_]+/g, '-')
+	return c
+		.trim()
+		.toLowerCase()
+		.replace(/[\s_]+/g, '-')
 }
 function categoriesOf(p: HorizonProject) {
 	return [...new Set((p.categories ?? []).map(categorySlug))]

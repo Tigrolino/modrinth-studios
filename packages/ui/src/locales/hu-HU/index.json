@@ -326,18 +326,6 @@
   "button.upload-image": {
     "defaultMessage": "Kép feltöltése"
   },
-  "changelog.justNow": {
-    "defaultMessage": "Éppen most"
-  },
-  "changelog.product.app": {
-    "defaultMessage": "Alkalmazás"
-  },
-  "changelog.product.hosting": {
-    "defaultMessage": "Hosting"
-  },
-  "changelog.product.web": {
-    "defaultMessage": "Platform"
-  },
   "collection-widget.empty-collection": {
     "defaultMessage": "Ez a gyűjtemény üres."
   },
@@ -5764,42 +5752,6 @@
   },
   "servers.installing-banner.preparing.header": {
     "defaultMessage": "A szerver előkészítése"
-  },
-  "servers.list-empty.already-have-server-label": {
-    "defaultMessage": "Már van egy szervered?"
-  },
-  "servers.list-empty.learn-more-link": {
-    "defaultMessage": "További információk"
-  },
-  "servers.list-empty.modrinth-hosting-label": {
-    "defaultMessage": "Modrinth Hosting"
-  },
-  "servers.list-empty.new-server-button": {
-    "defaultMessage": "Új szerver"
-  },
-  "servers.list-empty.no-servers-description": {
-    "defaultMessage": "Telepíts modokat, hívd meg a barátaidat, és játsszatok együtt, mindezt a Modrinth Appban."
-  },
-  "servers.list-empty.one-click-mod-installs-description": {
-    "defaultMessage": "Válaszd ki a kedvenc modjaidat, a többit bízd ránk!"
-  },
-  "servers.list-empty.one-click-mod-installs-title": {
-    "defaultMessage": "Modok telepítése egy kattintással"
-  },
-  "servers.list-empty.play-with-friends-description": {
-    "defaultMessage": "Hívd meg barátaidat játszani a szerveredre a Modrinth Appból, egyetlen kattintással."
-  },
-  "servers.list-empty.play-with-friends-title": {
-    "defaultMessage": "Játssz a barátaiddal"
-  },
-  "servers.list-empty.sign-in-button": {
-    "defaultMessage": "Bejelentkezés a Modrinthba"
-  },
-  "servers.list-empty.simple-setup-description": {
-    "defaultMessage": "Állítsd be a szerveredet úgy, mint egy egyjátékos világot."
-  },
-  "servers.list-empty.simple-setup-title": {
-    "defaultMessage": "Egyszerű beállítás"
   },
   "servers.listing.copied-label": {
     "defaultMessage": "Másolva"

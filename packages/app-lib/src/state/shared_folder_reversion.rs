@@ -1,39 +1,7 @@
-//! Modrinth Studios: one-time startup reversion of the old "shared Minecraft
-//! folders" feature (junction/symlink/hard-link based sharing between
-//! instances on the same machine — previously `crate::api::shared_profile`,
-//! removed entirely now that Modrinth's own app has shipped its own,
-//! unrelated way to keep things in sync between instances: an account-based
-//! system, `sync_feature_settings`/`instance_sync_preferences`, upstream).
-//!
-//! This module exists purely so that anyone who had an instance actually
-//! using Studio's old feature gets their real data back automatically the
-//! moment they update — not everyone using this app is the person reading
-//! this comment, and their saves/config/resourcepacks/options.txt/
-//! servers.dat currently only exist as the *shared* copy under
-//! `shared_profiles/<id>/`, linked into their instance via a directory
-//! junction/symlink or (for the two single-file items) a hard link. Deleting
-//! the feature's code without first restoring a private copy to every
-//! instance still linked would leave those instances pointing at nothing.
-//!
-//! Ported from (now-deleted) `api::shared_profile`'s `leave_item`/
-//! `copy_dir_recursive` — this only ever runs that "leave" logic (restore a
-//! real private copy of whatever's currently linked), never joins, creates,
-//! or shares anything. Detection is always based on what's *actually*
-//! currently linked on disk (a directory link, or the
-//! `.studio-shared-links.json` sidecar for the hard-linked files) rather
-//! than trusting the database, so this is safe to call on every single
-//! launch — a fresh install, or one that's already been fully reverted,
-//! costs one cheap `SELECT COUNT(*)` and returns immediately.
-//!
-//! **Safety rule this module builds around**: a shared folder's actual data
-//! directory (`shared_profiles/<id>/`) is only ever deleted once *every*
-//! instance that was linked to it has been confirmed — by re-reading
-//! real, current disk state, not by trusting that an unlink call
-//! "succeeded" — to no longer be linked to it. If restoring even one
-//! instance's one item fails (a locked file, a permissions error, disk
-//! space, anything), that whole shared folder's data and bookkeeping are
-//! left exactly as they are and retried on the next launch, rather than
-//! risking deleting data an instance still depends on.
+//! Sylvite: one-time reversion of the removed shared folders feature. Restores a private copy of everything
+//! still linked to `shared_profiles/<id>/`, judged from what's linked on disk, so it's safe on every launch.
+//! A shared folder's data is only deleted once every member instance is confirmed unlinked; any failure
+//! leaves it for the next launch.
 
 use crate::state::State;
 use crate::util::link;
@@ -104,12 +72,7 @@ async fn remove_link_state(instance_full_path: &Path) {
     .await;
 }
 
-/// Restores a real private copy of `item` into `instance_full_path`,
-/// exactly mirroring what `api::shared_profile::leave_item` used to do.
-/// Returns `Ok(true)` if it was linked and is now genuinely restored,
-/// `Ok(false)` if it was never linked in the first place (nothing to do),
-/// `Err` if it was linked but restoring it failed — the caller treats that
-/// as "this instance isn't safe to fully detach yet."
+/// Restores a private copy of `item`. `Ok(false)` if it wasn't linked, `Err` if restoring failed.
 async fn revert_item(
     instance_full_path: &Path,
     item: &LinkedItem,
@@ -156,11 +119,7 @@ async fn revert_item(
     }
 }
 
-/// Verbatim copy of the same helper from the now-deleted
-/// `api::shared_profile` module — see its own history in STUDIO.md for the
-/// full reasoning (skips symlinks, tolerates a source file vanishing
-/// mid-copy since this app's own content sync can be concurrently touching
-/// mods/resourcepacks in the background).
+/// Copied from the removed `api::shared_profile`. Skips symlinks and tolerates files vanishing mid-copy.
 async fn copy_dir_recursive(
     source: &Path,
     target: &Path,
@@ -204,13 +163,7 @@ async fn copy_dir_recursive(
     Ok(())
 }
 
-/// Reverts one instance: restores a private copy of every item it currently
-/// has linked. Returns `true` only if the instance ends this call with
-/// nothing left linked at all (confirmed by re-checking disk state after,
-/// not by assuming every `revert_item` call above succeeded) — the caller
-/// only deletes this instance's shared-folder bookkeeping row, and only
-/// considers the shared folder itself safe to delete, once every member
-/// instance reports `true` here.
+/// Restores every linked item of one instance. `true` only if nothing is left linked afterwards.
 async fn revert_instance(
     state: &State,
     instance_id: &str,
@@ -274,12 +227,8 @@ async fn revert_instance(
     !still_linked_dir && !still_linked_file
 }
 
-/// Runs once at startup (see `state::mod::init`) — reverts every instance
-/// still linked to one of Studio's old shared folders, then cleans up
-/// whatever shared folders that leaves with no members left. Logs and moves
-/// on past any individual failure rather than panicking; a shared folder
-/// that couldn't be fully reverted this run just gets tried again next
-/// launch; nothing about this ever destroys data, only restores it.
+/// Runs once at startup: reverts every instance still linked to an old shared folder, then removes emptied
+/// shared folders. Failures are logged and retried next launch; nothing is ever deleted unsafely.
 pub(crate) async fn revert_all(state: &State) {
     let has_table: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'studio_shared_profiles'",
@@ -301,7 +250,7 @@ pub(crate) async fn revert_all(state: &State) {
     }
 
     tracing::info!(
-        "Reverting {} Modrinth Studios shared folder(s) back to private per-instance copies (feature removed)",
+        "Reverting {} Sylvite shared folder(s) back to private per-instance copies (feature removed)",
         profile_ids.len()
     );
 

@@ -1,8 +1,5 @@
 <script setup lang="ts">
-/**
- * Modrinth Studios: Horizon's Content tab. This is Modrinth's own content page
- * (ContentPageLayout), fed with what's installed from Horizon's registry.
- */
+/** Horizon's Content tab: Modrinth's content page fed with Horizon's registry. */
 import {
 	type ContentItem,
 	ContentPageLayout,

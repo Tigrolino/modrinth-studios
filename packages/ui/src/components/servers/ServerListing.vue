@@ -44,7 +44,7 @@
 					<h2 class="m-0 text-xl font-bold text-contrast" :class="{ 'opacity-50': isDisabled }">
 						{{ name }}
 					</h2>
-					<!-- Modrinth Studios addition: tell Modrinth Hosting and self-hosted
+					<!-- Sylvite addition: tell Modrinth Hosting and self-hosted
 					     Pterodactyl servers apart at a glance. -->
 					<div
 						class="flex shrink-0 items-center rounded-full border border-solid px-2.5 py-0.5 text-xs font-semibold"
@@ -464,7 +464,7 @@ const router = useRouter()
 const { labrinth } = injectModrinthClient()
 
 const isConfiguring = computed(() => props.flows?.intro)
-// Modrinth Studios addition, see platform/pterodactyl in the app
+// Sylvite addition, see platform/pterodactyl in the app
 const isPterodactyl = computed(() => props.server_id.startsWith('ptero-'))
 const isLocal = computed(() => props.server_id.startsWith('local-'))
 const isUpgrading = computed(

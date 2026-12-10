@@ -1,4 +1,4 @@
-//! Modrinth Studios: end-to-end check for local server hosting.
+//! Sylvite: end-to-end check for local server hosting.
 //!
 //! Installs a server into a folder, starts it in the sandbox, waits until
 //! it's ready, connects to it over localhost, runs a command and stops it.

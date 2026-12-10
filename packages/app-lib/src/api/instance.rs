@@ -1,5 +1,6 @@
 //! Theseus instance management interface
 
+mod archive;
 mod content;
 mod export_mrpack;
 mod files;
@@ -21,12 +22,17 @@ mod run;
 mod screenshot_groups;
 mod screenshots;
 mod shared;
-// Modrinth Studios addition, see storage.rs
+// Sylvite addition, see storage.rs
 mod storage;
 mod synced_options;
 pub(crate) mod synced_packs;
 pub(crate) mod synced_servers;
 
+pub(crate) use self::archive::recover_interrupted_archives;
+pub use self::archive::{
+    ArchiveStats, ArchivedSummary, RestoreReport, archive_instance,
+    archive_stats, delete_archived, list_archived, restore_instance,
+};
 pub use self::content::{
     get_content_items, get_dependencies_as_content_items,
     get_install_candidates, get_installed_project_ids,
@@ -86,7 +92,7 @@ pub(crate) use self::shared::{
     is_supported_config_file, read_bounded_config_bundle_entry,
     shared_instance_update_data, shared_modpack_files,
 };
-// Modrinth Studios addition, see storage.rs
+// Sylvite addition, see storage.rs
 pub use self::shared::{
     SharedInstanceExternalFilePreview, SharedInstanceInstallPreview,
     SharedInstanceInvite, SharedInstanceInviteCreator,
@@ -115,7 +121,8 @@ pub use self::shared::{
     unpublish_shared_instance, update_shared_instance,
 };
 pub use self::storage::{
-    InstanceStorageUsage, StorageBreakdown, SystemStorageOverview,
+    DatabaseBackups, InstanceStorageUsage, StorageBreakdown,
+    SystemStorageOverview, clean_database_backups, database_backups,
     instance_storage_usage, instance_storage_usage_single,
     system_storage_overview,
 };

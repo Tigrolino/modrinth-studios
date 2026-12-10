@@ -1,5 +1,5 @@
 /**
- * Modrinth Studios addition: maps servers on this PC onto the Archon server
+ * Sylvite addition: maps servers on this PC onto the Archon server
  * shapes the hosting UI expects.
  */
 import type { Archon } from '@modrinth/api-client'

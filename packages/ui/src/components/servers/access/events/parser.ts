@@ -338,16 +338,12 @@ export function parseAuditEvent(
 			}
 			case 'studio_event':
 			case 'studio_file_read': {
-				// Modrinth Studios: Pterodactyl panel events, already labelled by the adapter.
+				// Sylvite: Pterodactyl panel events, already labelled by the adapter.
 				const record = metadataRecord(metadata)
 				const label = stringField(record, 'label') ?? action
 				const detail = stringField(record, 'detail')
 				const raw = stringField(record, 'raw') ?? action
-				return parsed(UnknownEvent, base, { rawAction: raw, label, detail }, [
-					label,
-					detail,
-					raw,
-				])
+				return parsed(UnknownEvent, base, { rawAction: raw, label, detail }, [label, detail, raw])
 			}
 			default:
 				return unknown(base, action)

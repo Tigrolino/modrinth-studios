@@ -14,7 +14,7 @@ import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { type ColorTheme, type DarkTheme, isDarkTheme, useTheme } from '@/composables/use-theme.ts'
 import { type AppSettings, appSettingsKeys, get, set } from '@/helpers/settings.ts'
 
-// Modrinth Studios addition
+// Sylvite addition
 import StudioAppearanceSettings from './StudioAppearanceSettings.vue'
 
 const theme = useTheme()
@@ -144,6 +144,6 @@ provideAppearanceSettings({
 
 <template>
 	<AppearanceSettingsLayout />
-	<!-- Modrinth Studios addition -->
+	<!-- Sylvite addition -->
 	<StudioAppearanceSettings />
 </template>

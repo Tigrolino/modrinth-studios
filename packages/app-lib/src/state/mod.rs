@@ -144,6 +144,7 @@ pub struct State {
 impl State {
     pub async fn init(app_identifier: String) -> crate::Result<()> {
         let _startup = STATE_STARTUP_LOCK.lock().await;
+        let started = std::time::Instant::now();
         let result = LAUNCHER_STATE
             .get_or_try_init(|| async {
                 STATE_STARTUP.send_replace(StartupPhase::Pending);
@@ -155,6 +156,10 @@ impl State {
             Err(error) => StartupPhase::Failed(format!("{error:#}")),
         });
         let state = result?;
+        tracing::info!(
+            "[Startup] Backend state ready after {} ms",
+            started.elapsed().as_millis()
+        );
 
         if state
             .startup_complete
@@ -162,12 +167,31 @@ impl State {
         {
             return Ok(());
         }
+        let step = std::time::Instant::now();
         state.content_store.recover(None).await?;
+        tracing::info!(
+            "[Startup] Content store recovery took {} ms",
+            step.elapsed().as_millis()
+        );
+        let step = std::time::Instant::now();
         crate::install::recovery::recover_interrupted_jobs(state).await?;
+        tracing::info!(
+            "[Startup] Interrupted install recovery took {} ms",
+            step.elapsed().as_millis()
+        );
+        let step = std::time::Instant::now();
         content_store::migrate(state).await?;
+        tracing::info!(
+            "[Startup] Content store migration took {} ms",
+            step.elapsed().as_millis()
+        );
         state
             .startup_complete
             .store(true, std::sync::atomic::Ordering::Release);
+        tracing::info!(
+            "[Startup] Backend ready after {} ms",
+            started.elapsed().as_millis()
+        );
         tokio::spawn(async move {
             loop {
                 if let Err(error) =
@@ -208,18 +232,15 @@ impl State {
         });
 
         tokio::task::spawn(async move {
-            // Modrinth Studios addition: must run before
-            // watch_instances_init() below — it can correct an instance's
-            // tracked path (see reconcile_instance_paths.rs), and the
-            // watcher needs to be registered against the corrected path,
-            // not a stale one.
+            crate::api::instance::recover_interrupted_archives(state).await;
+            // Sylvite addition: runs before the watcher, since it can correct instance paths.
             if let Err(e) = instances::reconcile_instance_paths(state).await {
                 tracing::error!(
                     "Error reconciling renamed instance folders: {e}"
                 );
             }
 
-            // Modrinth Studios: one-time reversion of the old shared-folder
+            // Sylvite: one-time reversion of the old shared-folder
             // feature (removed — see shared_folder_reversion.rs), run before
             // watch_instances_init() below so the watcher only ever sees
             // each instance's final, already-reverted folder state.

@@ -189,6 +189,7 @@ import {
 } from '../../composables/modal-stack'
 import { useScrollIndicator } from '../../composables/scroll-indicator'
 import { injectModalBehavior } from '../../providers'
+import { lockBackgroundScroll, unlockBackgroundScroll } from '../../utils/background-scroll-lock'
 import { commonMessages } from '../../utils/common-messages'
 
 const { formatMessage } = useVIntl()
@@ -569,6 +570,7 @@ function show(event?: MouseEvent) {
 	}
 
 	getModalDocument().body.style.overflow = 'hidden'
+	lockBackgroundScroll(getModalDocument())
 	getModalWindow().addEventListener('keydown', handleWindowKeyDown)
 	getModalWindow().addEventListener('mousedown', updateMousePosition)
 	getModalWindow().addEventListener('beforeunload', handleWindowClose)
@@ -631,6 +633,7 @@ function finishHide() {
 
 function releaseModal() {
 	popModal()
+	unlockBackgroundScroll(getModalDocument())
 	if (modalStackSize() === 0) {
 		modalBehavior?.onHide?.()
 		getModalDocument().body.style.overflow = ''

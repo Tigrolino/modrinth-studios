@@ -1,9 +1,4 @@
-//! Modrinth Studios addition: exposes `theseus::replays` to the frontend.
-//! New plugin file — doesn't touch any existing upstream command module.
-//! "Show in folder" doesn't need a command here: the frontend already has
-//! `plugin:utils|highlight_in_folder`, and `Replay::folder` (returned by
-//! `replays_list`) plus the instance's already-known full path is enough to
-//! build the absolute path, same as `showWorldInFolder` does for worlds.
+//! Exposes `theseus::replays` to the frontend.
 
 use crate::api::Result;
 use tauri::Runtime;

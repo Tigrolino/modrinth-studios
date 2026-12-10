@@ -1,17 +1,5 @@
-//! Modrinth Studios addition: bridge to self-hosted Pterodactyl panels.
-//!
-//! The hosting UI talks to Modrinth's own backends (Archon/Kyros). For
-//! servers living on a user's Pterodactyl panel, the frontend translates
-//! those calls into Pterodactyl Client API calls (see
-//! `apps/app-frontend/src/platform/pterodactyl/`). Everything that touches
-//! the network goes through here instead of the webview because:
-//!
-//! - the panel can live on any URL (often plain `http://` on the LAN), which
-//!   the webview's CSP / HTTP-plugin scope would block,
-//! - the API key never has to leave the Rust side once saved,
-//! - Wings only accepts console WebSocket connections whose `Origin` header
-//!   is the panel URL, which a webview can't fake but Rust can.
-//!
+//! Bridge to Pterodactyl panels. Network traffic goes through Rust so the panel can be any URL,
+//! the API key stays here, and Wings gets the `Origin` header it requires.
 //! Panels are stored in `<config>/studio/pterodactyl_panels.json`.
 
 use crate::api::Result;
@@ -73,7 +61,7 @@ impl From<&Panel> for PanelInfo {
 
 static HTTP: LazyLock<reqwest::Client> = LazyLock::new(|| {
     reqwest::Client::builder()
-        .user_agent("ModrinthStudio-Pterodactyl")
+        .user_agent("Sylvite-Pterodactyl")
         .connect_timeout(Duration::from_secs(10))
         .build()
         .expect("failed to build Pterodactyl HTTP client")
@@ -296,11 +284,8 @@ fn header(request: &Request<'_>, name: &str) -> Result<String> {
     Ok(urlencoding::decode(value)?.into_owned())
 }
 
-/// Writes raw bytes to a server file. Headers:
-/// - `x-ptero-panel`, `x-ptero-server`: target server
-/// - `x-ptero-path`: URL-encoded file path (directory + name)
-/// - `x-ptero-mode`: `write` (Client API write endpoint, fine for text) or
-///   `upload` (signed Wings upload, for any size/binary)
+/// Writes bytes to a server file. Headers: `x-ptero-panel`, `x-ptero-server`, `x-ptero-path`
+/// (URL-encoded) and `x-ptero-mode` (`write` or `upload`).
 #[tauri::command]
 async fn ptero_write_bytes<R: Runtime>(
     app: tauri::AppHandle<R>,
@@ -523,12 +508,8 @@ async fn pull_or_upload(
     upload_bytes(panel, server, &format!("/{path}"), bytes).await
 }
 
-/// Installs a `.mrpack` onto a Pterodactyl server: downloads every
-/// server-side file straight onto the node, and unpacks `overrides/` +
-/// `server-overrides/`. Headers: `x-ptero-panel`, `x-ptero-server`,
-/// `x-ptero-event` (progress event name), and optionally `x-ptero-url`
-/// (download the pack from there) — otherwise the raw body is the pack.
-/// Loader/version changes are left to the frontend (egg variables).
+/// Installs a `.mrpack` onto a Pterodactyl server, including `overrides/` and `server-overrides/`.
+/// Headers: `x-ptero-panel`, `x-ptero-server`, `x-ptero-event`, optionally `x-ptero-url`; otherwise the body is the pack.
 #[tauri::command]
 async fn ptero_install_mrpack<R: Runtime>(
     app: tauri::AppHandle<R>,
@@ -742,11 +723,8 @@ fn auth_message(token: &str) -> Message {
     )
 }
 
-/// Opens a console socket to Wings. Wings events are forwarded verbatim
-/// (JSON text) as `ptero-ws:<conn_id>` events; when the socket ends a
-/// `ptero-ws-close:<conn_id>` event is emitted. Authentication and token
-/// refreshes are handled here, so the frontend only ever sees an
-/// authenticated stream.
+/// Opens an authenticated console socket to Wings. Events arrive as `ptero-ws:<conn_id>`,
+/// then `ptero-ws-close:<conn_id>`.
 #[tauri::command]
 async fn ptero_ws_connect<R: Runtime>(
     app: tauri::AppHandle<R>,

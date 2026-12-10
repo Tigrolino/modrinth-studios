@@ -1,12 +1,7 @@
 <script setup lang="ts">
 /**
- * Modrinth Studios: server analytics (Modrinth Hosting and Pterodactyl).
- *
- * Two sources:
- *  - Recorded: CPU, RAM, network and player count sampled every minute while
- *    Studio has this server open (see features/server-analytics/collector.ts).
- *  - Logs: player sessions, joins, chat, deaths, restarts, lag... parsed from
- *    the server's own log files, so it covers time Studio wasn't open.
+ * Server analytics: resources and players sampled while Sylvite has the server open, plus history
+ * parsed from the server's own logs.
  */
 import {
 	ChartSplineIcon,

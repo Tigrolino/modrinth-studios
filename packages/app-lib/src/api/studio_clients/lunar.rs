@@ -1,19 +1,6 @@
-//! Lunar Client, launched without Lunar's own launcher.
-//!
-//! Uses the two endpoints Lunar's launcher uses (no Lunar account needed):
-//! `GET /launcher/metadata/versions/lunar` for the version list and
-//! `POST /launcher/launch` for the files of one version + module. The launch
-//! command follows what Lunar's launcher (and open-source launchers built
-//! around it, like lunar-client-qt and the HMCL lunar-offline plugin) run:
-//! `com.moonsworth.lunar.genesis.Genesis` with Lunar's jars on the class path.
-//!
-//! The game reads the signed-in account from Lunar's own
-//! `~/.lunarclient/settings/game/accounts.json`, so the Minecraft account
-//! that's selected in Modrinth is written there (the same thing Lunar's
-//! launcher does) before every launch.
-//!
-//! Lunar can change any of this at any time, which would break launching
-//! until it's updated here.
+//! Lunar Client without Lunar's launcher, using the same two endpoints it does (version list and launch files).
+//! The selected Minecraft account is written to Lunar's `accounts.json` before each launch, like its launcher
+//! does. Lunar can change this at any time.
 
 use super::{
     ClientInstall, ClientVersion, HTTP, LaunchSettings, Progress, client_root,
@@ -604,11 +591,8 @@ pub(super) async fn command(
         .to_string();
 
     let mut cmd = java_command(&java.path, settings.wrapper)?;
-    // Forge and Fabric mods resolve relative paths ("./config", waypoint
-    // folders and so on) against the process' working directory, like a
-    // normal launch where it's the game folder. Lunar's own files are all
-    // passed as absolute paths below, so the instance folder is safe here.
-    // Plain Lunar keeps its own folder, the way its launcher starts it.
+    // Fabric and Forge mods resolve relative paths against the working directory, so it's the instance folder.
+    // Plain Lunar keeps its own folder.
     if runs_mods {
         cmd.current_dir(instance_dir);
     } else {
@@ -718,11 +702,8 @@ pub(super) async fn command(
     Ok(cmd)
 }
 
-/// Lunar's Fabric and Forge modules read mods from
-/// `<game dir>/mods/<fabric|forge>-<version>/`
-/// (what its launcher's Mods page fills). Modrinth installs them into
-/// `<game dir>/mods/`, so the enabled ones are copied there before each
-/// launch; disabled (`.disabled`) and removed mods are taken out again.
+/// Copies enabled mods into `<game dir>/mods/<fabric|forge>-<version>/`, where Lunar reads them, and removes
+/// disabled or deleted ones.
 async fn sync_mods(
     instance_dir: &Path,
     module: &str,

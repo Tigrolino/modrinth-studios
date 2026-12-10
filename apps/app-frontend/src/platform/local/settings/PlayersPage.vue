@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Modrinth Studios addition: whitelist, operators and bans of a server on this PC. */
+/** Sylvite addition: whitelist, operators and bans of a server on this PC. */
 import { PlusIcon, XIcon } from '@modrinth/assets'
 import { Avatar, Button, Input, Toggle } from '@modrinth/ui'
 import { onMounted, ref } from 'vue'

@@ -1,4 +1,4 @@
-# Modrinth Studios
+# Sylvite
 
 This is a personal fork of the Modrinth App (desktop launcher only — the upstream monorepo also includes Modrinth's website and backend, both of which have been stripped out of this repo since they're not part of what gets built here). See [STUDIO.md](STUDIO.md) for what's actually been changed from upstream and why.
 

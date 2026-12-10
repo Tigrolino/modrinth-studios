@@ -1,4 +1,4 @@
-//! Modrinth Studios addition: file access for the hosting panel's file
+//! Sylvite addition: file access for the hosting panel's file
 //! manager, limited to one server's own folder.
 
 use std::path::{Component, Path, PathBuf};

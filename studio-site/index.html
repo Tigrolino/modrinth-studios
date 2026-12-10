@@ -6,7 +6,7 @@
 		<title>Sylvite — Download</title>
 		<meta
 			name="description"
-			content="Sylvite is an unofficial fork of the Modrinth App with Lunar Client, LabyMod, NoRisk and Horizon as instances, a Play mode home screen and your own servers. Free for Windows, macOS and Linux."
+			content="Sylvite is an unofficial fork of the Modrinth App with Lunar Client, LabyMod, NoRisk and Horizon as instances, a Play mode home screen, servers on your own PC and instance archiving. Free for Windows, macOS and Linux."
 		/>
 		<meta property="og:title" content="Sylvite" />
 		<meta
@@ -943,7 +943,8 @@
 					<h1>Your Minecraft launcher, <span class="accent">with extras.</span></h1>
 					<p class="lead">
 						Everything the Modrinth App does, plus Lunar Client, LabyMod, NoRisk and Horizon as
-						instances, a Play mode home screen and your own servers in one place.
+						instances, a Play mode home screen, servers on your own PC and archiving for instances
+						you rarely play.
 					</p>
 					<div class="actions">
 						<a id="primary" class="btn btn-primary" href="#download">
@@ -1090,31 +1091,6 @@
 
 				<div class="feature-row flip reveal">
 					<div class="text">
-						<h3>Add Modrinth mods to Lunar Client</h3>
-						<p>
-							Lunar + Fabric and Lunar + Forge instances get the normal Content tab. Browse
-							Modrinth, click install, and the mods load inside Lunar.
-						</p>
-						<ul class="checks">
-							<li>
-								<svg><use href="#i-check" /></svg>Turn mods on and off without leaving the app
-							</li>
-							<li>
-								<svg><use href="#i-check" /></svg>Runs on the same Java Lunar's own launcher uses
-							</li>
-						</ul>
-					</div>
-					<img
-						src="img/lunar-content.webp"
-						width="1920"
-						height="1280"
-						loading="lazy"
-						alt="Illustration of a Lunar Client instance with Modrinth mods"
-					/>
-				</div>
-
-				<div class="feature-row reveal">
-					<div class="text">
 						<h3>Play mode: a home for your main instance</h3>
 						<p>
 							Open the launcher and you're one click from playing. Your instance, its stats,
@@ -1127,6 +1103,9 @@
 							<li>
 								<svg><use href="#i-check" /></svg>Jump back into a world or server straight away
 							</li>
+							<li>
+								<svg><use href="#i-check" /></svg>Opens quickly, with your stats shown right away
+							</li>
 						</ul>
 					</div>
 					<img
@@ -1135,6 +1114,64 @@
 						height="1280"
 						loading="lazy"
 						alt="Illustration of Play mode's instance picker"
+					/>
+				</div>
+
+				<div class="feature-row reveal">
+					<div class="text">
+						<h3>Host servers on this PC</h3>
+						<p>
+							Pick Paper, Fabric, NeoForge, a Modrinth modpack or one of your own instances, press
+							Create, and your friends can join a few minutes later. No websites, no command
+							windows, no setting up Java yourself.
+						</p>
+						<ul class="checks">
+							<li>
+								<svg><use href="#i-check" /></svg>Bedrock players on phones and consoles can join
+								too
+							</li>
+							<li>
+								<svg><use href="#i-check" /></svg>Console, content, files, backups and analytics in
+								the app
+							</li>
+							<li>
+								<svg><use href="#i-check" /></svg>Keeps running in the tray after you close the window
+							</li>
+						</ul>
+					</div>
+					<img
+						src="img/servers-on-this-pc.webp"
+						width="1440"
+						height="960"
+						loading="lazy"
+						alt="Illustration of a server running on this PC, with its join addresses and console"
+					/>
+				</div>
+
+				<div class="feature-row flip reveal">
+					<div class="text">
+						<h3>Archive instances you rarely play</h3>
+						<p>
+							Archive an instance from the library or its settings and Sylvite packs it into one
+							compact file with your other archived instances. Mods and files they share are kept
+							only once.
+						</p>
+						<ul class="checks">
+							<li>
+								<svg><use href="#i-check" /></svg>Nothing is lost: Restore brings it back exactly as it
+								was
+							</li>
+							<li>
+								<svg><use href="#i-check" /></svg>See how much space it saved in Settings
+							</li>
+						</ul>
+					</div>
+					<img
+						src="img/archive-instances.webp"
+						width="1440"
+						height="960"
+						loading="lazy"
+						alt="Illustration of the library with archived instances and the space they saved"
 					/>
 				</div>
 
@@ -1282,7 +1319,7 @@
 						<summary>macOS says the app "can't be opened" or "is damaged"</summary>
 						<div class="body">
 							<ol>
-								<li>Open the .dmg and drag Modrinth Studio into Applications.</li>
+								<li>Open the .dmg and drag Sylvite into Applications.</li>
 								<li>
 									Open it once. When macOS refuses, go to
 									<strong>System Settings → Privacy &amp; Security</strong> and click
@@ -1290,7 +1327,7 @@
 								</li>
 								<li>
 									If it says the app is damaged, run this in Terminal and open it again:<br /><code
-										>xattr -cr "/Applications/Modrinth Studio.app"</code
+										>xattr -cr "/Applications/Sylvite.app"</code
 									>
 								</li>
 							</ol>
@@ -1302,9 +1339,9 @@
 							<ol>
 								<li>
 									Make it executable: right-click → Properties → Allow executing, or run
-									<code>chmod +x Modrinth*.AppImage</code>
+									<code>chmod +x Sylvite*.AppImage</code>
 								</li>
-								<li>Double-click it, or run <code>./Modrinth*.AppImage</code></li>
+								<li>Double-click it, or run <code>./Sylvite*.AppImage</code></li>
 								<li>
 									If nothing happens, install FUSE. On Ubuntu:
 									<code>sudo apt install libfuse2</code>

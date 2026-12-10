@@ -350,18 +350,6 @@
   "button.upload-image": {
     "defaultMessage": "画像をアップロード"
   },
-  "changelog.justNow": {
-    "defaultMessage": "今"
-  },
-  "changelog.product.app": {
-    "defaultMessage": "アプリ"
-  },
-  "changelog.product.hosting": {
-    "defaultMessage": "ホスティング"
-  },
-  "changelog.product.web": {
-    "defaultMessage": "プラットフォーム"
-  },
   "collection-widget.empty-collection": {
     "defaultMessage": "このコレクションにはまだ何もありません。"
   },
@@ -6461,42 +6449,6 @@
   "servers.lift-suspension.temporary.header": {
     "defaultMessage": "利用停止は一時的に解除されます"
   },
-  "servers.list-empty.already-have-server-label": {
-    "defaultMessage": "既にサーバーをお持ちですか？"
-  },
-  "servers.list-empty.learn-more-link": {
-    "defaultMessage": "さらに詳しく"
-  },
-  "servers.list-empty.modrinth-hosting-label": {
-    "defaultMessage": "Modrinth Hosting"
-  },
-  "servers.list-empty.new-server-button": {
-    "defaultMessage": "新しいサーバー"
-  },
-  "servers.list-empty.no-servers-description": {
-    "defaultMessage": "Modrinth Appを使えば、Modのインストール、友達の招待、そして一緒にプレイすることなど、すべてが可能です。"
-  },
-  "servers.list-empty.one-click-mod-installs-description": {
-    "defaultMessage": "お好みのModを選んだら、あとはすべて対応いたします。"
-  },
-  "servers.list-empty.one-click-mod-installs-title": {
-    "defaultMessage": "ワンクリックでModをインストール"
-  },
-  "servers.list-empty.play-with-friends-description": {
-    "defaultMessage": "Modrinth アプリからワンクリックでプレイできるので、友達をサーバーに招待できます。"
-  },
-  "servers.list-empty.play-with-friends-title": {
-    "defaultMessage": "フレンドと遊ぶ"
-  },
-  "servers.list-empty.sign-in-button": {
-    "defaultMessage": "Modrinthにサインインする"
-  },
-  "servers.list-empty.simple-setup-description": {
-    "defaultMessage": "サーバーは、シングルプレイワールドと同じように設定できます。"
-  },
-  "servers.list-empty.simple-setup-title": {
-    "defaultMessage": "簡単なセットアップ"
-  },
   "servers.listing.copied-label": {
     "defaultMessage": "コピーしました"
   },
@@ -8694,4 +8646,3 @@
     "defaultMessage": "タイプ"
   }
 }
-

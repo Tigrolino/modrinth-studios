@@ -52,15 +52,11 @@ const messages = defineMessages({
 
 const props = defineProps<{
 	recentInstances: GameInstance[]
-	/** Modrinth Studios: hide the "Jump in" heading (Play mode shows its own). */
+	/** Sylvite: hide the "Jump in" heading (Play mode shows its own). */
 	hideTitle?: boolean
-	/** Modrinth Studios: only worlds/servers, no "launch the instance" entries. */
+	/** Sylvite: only worlds/servers, no "launch the instance" entries. */
 	worldsOnly?: boolean
-	/**
-	 * Modrinth Studios: this instance's own worlds (Play mode). The app-wide
-	 * "recent worlds" list only holds the last few worlds of *any* instance, so
-	 * after playing something else this instance's worlds weren't in it.
-	 */
+	/** Sylvite addition: this instance's own worlds, for Play mode. */
 	instanceWorlds?: WorldWithInstance[]
 }>()
 
@@ -221,11 +217,13 @@ const loading = computed(
 )
 const worldItems = computed<WorldJumpBackInItem[]>(() => {
 	if (!showWorlds.value) return []
-	return (props.instanceWorlds ?? recentWorldsQuery.data.value ?? []).flatMap<WorldJumpBackInItem>((world) => {
-		const instance = props.recentInstances.find((instance) => instance.id === world.instance_id)
-		if (!instance || !world.last_played) return []
-		return [{ type: 'world', sort_time: dayjs(world.last_played), world, instance }]
-	})
+	return (props.instanceWorlds ?? recentWorldsQuery.data.value ?? []).flatMap<WorldJumpBackInItem>(
+		(world) => {
+			const instance = props.recentInstances.find((instance) => instance.id === world.instance_id)
+			if (!instance || !world.last_played) return []
+			return [{ type: 'world', sort_time: dayjs(world.last_played), world, instance }]
+		},
+	)
 })
 
 const jumpBackInItems = computed<JumpBackInItem[]>(() => {

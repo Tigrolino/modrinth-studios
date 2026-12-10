@@ -1,9 +1,5 @@
 <script setup lang="ts">
-/**
- * Modrinth Studios: Horizon's Home tab. What Horizon's own launcher shows on
- * its Home page (the build you're on, the latest patch log, the registry),
- * laid out with Modrinth's cards and colours.
- */
+/** Horizon's Home tab: the current build, latest patch log and the registry. */
 import {
 	BookOpenIcon,
 	BoxesIcon,
@@ -219,7 +215,9 @@ const links = [
 						</template>
 					</span>
 				</div>
-				<ChevronRightIcon class="size-5 text-secondary transition-transform group-hover:translate-x-0.5" />
+				<ChevronRightIcon
+					class="size-5 text-secondary transition-transform group-hover:translate-x-0.5"
+				/>
 			</RouterLink>
 		</section>
 
@@ -229,7 +227,10 @@ const links = [
 				<div class="rounded-2xl border border-solid border-surface-4 bg-surface-3 p-5">
 					<div class="mb-3 flex items-center justify-between">
 						<h2 class="m-0 text-lg font-bold text-contrast">Popular on Horizon</h2>
-						<RouterLink :to="browse('mod')" class="text-sm font-semibold text-brand hover:underline">
+						<RouterLink
+							:to="browse('mod')"
+							class="text-sm font-semibold text-brand hover:underline"
+						>
 							See all
 						</RouterLink>
 					</div>
@@ -324,9 +325,9 @@ const links = [
 						</div>
 						<ul class="m-0 mt-3 flex list-none flex-col gap-2 p-0">
 							<li
-								v-for="(item, i) in latestNotes.sections.flatMap((s) =>
-									s.items.map((it) => ({ ...it, tone: s.tone })),
-								).slice(0, 5)"
+								v-for="(item, i) in latestNotes.sections
+									.flatMap((s) => s.items.map((it) => ({ ...it, tone: s.tone })))
+									.slice(0, 5)"
 								:key="i"
 								class="flex gap-2 text-sm text-primary"
 							>
@@ -352,17 +353,16 @@ const links = [
 					</h2>
 					<ul class="m-0 flex flex-col gap-2 pl-5 text-sm leading-relaxed text-secondary">
 						<li>
-							Java mods (Fabric, Forge, NeoForge) don't run in Horizon. Content mods,
-							resource packs and shader packs from Horizon's registry do.
+							Java mods (Fabric, Forge, NeoForge) don't run in Horizon. Content mods, resource packs
+							and shader packs from Horizon's registry do.
 						</li>
 						<li>
 							Native mods (the ones with code, like Zoom or JEI) are compiled into the game by
 							Horizon's own launcher, so they aren't offered here.
 						</li>
 						<li>
-							You play with your Minecraft account, skin and cape included, on singleplayer,
-							LAN and online servers. Chat on servers that require signed chat doesn't work in
-							Horizon yet.
+							You play with your Minecraft account, skin and cape included, on singleplayer, LAN and
+							online servers. Chat on servers that require signed chat doesn't work in Horizon yet.
 						</li>
 					</ul>
 				</div>

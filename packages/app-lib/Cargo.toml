@@ -85,6 +85,7 @@ serde-binhum = { workspace = true }
 serde_ini = { workspace = true }
 serde_json = { workspace = true }
 serde_with = { workspace = true }
+rayon = { workspace = true }
 sha1_smol = { workspace = true }
 sha2 = { workspace = true }
 shlex = { workspace = true }
@@ -126,6 +127,7 @@ uuid = { workspace = true, features = ["serde", "v4"] }
 whoami = { workspace = true }
 zbus = { workspace = true }
 zip = { workspace = true }
+zstd = { workspace = true }
 
 [build-dependencies]
 dotenvy = { workspace = true }

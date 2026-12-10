@@ -1,10 +1,5 @@
 <script setup lang="ts">
-/**
- * Modrinth Studios: Play mode's instance switcher. Favourites (the same
- * Favorites as the Library) sit at the top as big tiles, so the two or three
- * instances you play are one click away; everything else is listed by when
- * you last played it, with a search.
- */
+/** Play mode's instance switcher: favourites as tiles, everything else by last played, with search. */
 import { CheckIcon, DropdownIcon, SearchIcon, StarIcon } from '@modrinth/assets'
 import { Avatar, injectNotificationManager, Input, TeleportPopoutMenu } from '@modrinth/ui'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
@@ -54,7 +49,8 @@ const results = computed(() => {
 })
 
 function subtitle(i: GameInstance) {
-	const loader = i.loader === 'vanilla' ? 'Vanilla' : i.loader.charAt(0).toUpperCase() + i.loader.slice(1)
+	const loader =
+		i.loader === 'vanilla' ? 'Vanilla' : i.loader.charAt(0).toUpperCase() + i.loader.slice(1)
 	const played = i.last_played ? ` · ${dayjs(i.last_played).fromNow()}` : ''
 	return `${loader} ${i.game_version}${played}`
 }
@@ -139,7 +135,9 @@ async function selectInstance(id: string, close: () => void) {
 											size="56px"
 											:tint-by="i.id"
 										/>
-										<span class="w-full truncate text-sm font-bold text-contrast">{{ i.name }}</span>
+										<span class="w-full truncate text-sm font-bold text-contrast">{{
+											i.name
+										}}</span>
 										<span class="-mt-1.5 w-full truncate text-xs text-secondary">{{
 											i.game_version
 										}}</span>

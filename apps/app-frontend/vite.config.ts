@@ -26,7 +26,7 @@ if (existsSync(envFilePath)) {
 	}
 }
 
-// Modrinth Studios: the repo's `studio-news/` folder (update articles) is
+// Sylvite: the repo's `studio-news/` folder (update articles) is
 // served at `/studio-news/` while developing, and copied into the build, so
 // the app can read articles locally before (or without) them being on GitHub.
 const studioNewsDir = resolve(projectRootDir, '../../studio-news')

@@ -121,7 +121,7 @@ pub(crate) async fn create_instance(
         .await?;
         tx.commit().await?;
 
-        // Modrinth Studios addition: see reconcile_instance_paths.rs — this
+        // Sylvite addition: see reconcile_instance_paths.rs — this
         // is what lets a later external rename of this folder be traced
         // back to this instance instead of just breaking it.
         super::write_instance_marker(&full_path, &instance.id).await;
@@ -156,26 +156,8 @@ pub(crate) async fn create_instance(
     result
 }
 
-// Modrinth Studios addition: visibility widened from private to pub(crate)
-// so rename_instance_folder.rs can reuse the exact same sanitize +
-// collision-avoidance logic for the in-app rename-folder-to-match-name
-// feature, rather than a second, potentially-diverging copy of it.
-//
-// `exclude_instance_id`, if given, is the instance being *renamed* (not one
-// being newly created — `create_instance()` below always passes `None`,
-// since a brand new instance can never collide with itself). Without this,
-// a rename to a name that already resolves to the instance's own current
-// folder would never actually recognize that folder as available to
-// itself — `path_available()` sees the folder physically existing (it does,
-// it's the instance's own) and treats that as "taken," so it kept walking
-// to the next `(N)` and renaming the instance sideways into it for no
-// reason, on every single edit that didn't actually change the effective
-// name (a modpack install applying its resolved title right after creating
-// the instance under that exact same title being the most common trigger).
-// That spurious rename was purely wasteful in the best case, and could fail
-// outright in the worst case (see `rename_instance_folder_for_name_change`'s
-// doc comment on the file-watcher race) — for no reason, since nothing
-// actually needed to move.
+// Sylvite addition: pub(crate) so renaming reuses it. `exclude_instance_id` is the instance being renamed,
+// so its own folder counts as available.
 pub(crate) async fn resolve_instance_path(
     name: &str,
     path: Option<&str>,
@@ -216,12 +198,7 @@ async fn path_available(
     exclude_instance_id: Option<&str>,
     pool: &SqlitePool,
 ) -> crate::Result<bool> {
-    // Check the database first, not the filesystem: a path already owned by
-    // `exclude_instance_id` itself is always available *to that instance*,
-    // regardless of what's physically sitting there (it's that instance's
-    // own current folder) — this is the one case a pure `full_path.exists()`
-    // check can never get right, since the folder existing is exactly what's
-    // supposed to happen when a rename resolves back to a no-op.
+    // Check the database first: a path owned by `exclude_instance_id` is always available to it.
     if let Some(existing) =
         instance_rows::get_instance_by_path(path, pool).await?
     {

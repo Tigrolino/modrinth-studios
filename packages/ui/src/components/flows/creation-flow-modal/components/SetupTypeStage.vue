@@ -82,7 +82,7 @@
 					:description="formatMessage(messages.importInstanceDescription)"
 					@click="ctx.setImportMode()"
 				/>
-				<!-- Modrinth Studios: start a third-party client (Horizon, Lunar, ...) -->
+				<!-- Sylvite: start a third-party client (Horizon, Lunar, ...) -->
 				<BigOptionButton
 					v-if="ctx.openClientInstallation"
 					:disabled="ctx.navigating.value"
@@ -93,9 +93,7 @@
 				>
 					<template #title-suffix>
 						<span
-							v-tooltip="
-								'Experimental'
-							"
+							v-tooltip="'Experimental'"
 							class="inline-flex shrink-0 cursor-help text-secondary transition-colors hover:text-contrast"
 							aria-label="About client installations"
 							@click.stop

@@ -812,11 +812,8 @@ async fn try_get_world_session_lock(
         .truncate(false)
         .open(world.join("session.lock"))
         .await?;
-    // Only checking whether the game has the world open, so take a shared
-    // lock: an exclusive one makes Windows fail the game's own reads of this
-    // file, and Minecraft before 1.13 (no OS lock, it re-reads a timestamp
-    // here before every save) then aborts saving chunks. A game that holds
-    // its own lock still makes this fail with WouldBlock.
+    // A shared lock: an exclusive one makes old Minecraft versions fail to save. A game holding its own lock
+    // still makes this fail with WouldBlock.
     match file.try_lock_shared() {
         Ok(()) => Ok(Some(file)),
         Err(fs4::TryLockError::WouldBlock) => Ok(None),

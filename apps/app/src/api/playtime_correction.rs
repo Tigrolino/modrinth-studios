@@ -1,4 +1,4 @@
-//! Modrinth Studios addition: exposes `theseus::api::playtime_correction` to
+//! Sylvite addition: exposes `theseus::api::playtime_correction` to
 //! the frontend. New plugin file — doesn't touch any existing upstream
 //! command module. See `packages/app-lib/src/api/playtime_correction.rs` for
 //! why this is a separate table/module instead of a new `instances` column.

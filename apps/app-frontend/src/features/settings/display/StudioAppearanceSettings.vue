@@ -1,8 +1,4 @@
-<!--
-	Modrinth Studios addition: sits alongside (not inside) the shared
-	AppearanceSettingsLayout from @modrinth/ui, so upstream theme/appearance
-	work in that shared package never conflicts with this file. New file.
--->
+<!-- Sylvite appearance settings, kept apart from the shared AppearanceSettingsLayout. -->
 <script setup lang="ts">
 import {
 	Button,
@@ -45,13 +41,7 @@ function pillClass(active: boolean) {
 	return [
 		'cursor-pointer rounded-full border border-solid px-3 py-1.5 text-sm font-semibold leading-5 transition-all duration-100 active:scale-[0.97]',
 		active
-			? // Modrinth Studios addition: text color falls back to --color-brand
-				// (unchanged look for a normal accent) but swaps to a safe,
-				// always-readable color when the accent is dark enough that its
-				// own color would be invisible against this translucent
-				// highlight background — see --studio-accent-safe-text in
-				// use-studio-appearance.ts.
-				'border-brand bg-brand-highlight text-[color:var(--studio-accent-safe-text,var(--color-brand))]'
+			? 'border-brand bg-brand-highlight text-[color:var(--studio-accent-safe-text,var(--color-brand))]'
 			: 'border-surface-5 bg-surface-4 text-primary hover:bg-surface-5',
 	]
 }
@@ -69,10 +59,7 @@ function resetAccentColor() {
 
 const BACKGROUND_IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp']
 
-// Modrinth Studios addition: one or more files, or every image in a picked
-// folder — either becomes the background "pool" that rotates over time (see
-// use-studio-appearance.ts). A single picked file still works exactly like
-// before, just via the same plural command under the hood.
+// One or more images, or a whole folder, become the rotating background pool.
 async function pickBackgroundImages() {
 	const result = await open({
 		multiple: true,
@@ -92,12 +79,7 @@ async function pickBackgroundFolder() {
 
 const BACKGROUND_VIDEO_EXTENSIONS = ['mp4', 'webm', 'mov', 'm4v']
 
-// Modrinth Studios addition: one or more background videos — its own pool,
-// entirely separate from the image one above (see the comment on
-// applyNewVideoPool()/fresh_video_batch_dir in use-studio-appearance.ts /
-// studio.rs for why they can't share storage). The actual pixels are
-// rendered by StudioVideoBackground.vue, a real <video> fixed behind the
-// whole app — CSS background-image can't play video.
+// One or more background videos, a pool separate from the images.
 async function pickBackgroundVideos() {
 	const result = await open({
 		multiple: true,
@@ -138,13 +120,7 @@ const rotationIntervalOptions: ComboboxOption<StudioBackgroundRotationInterval>[
 	['session', '5m', '15m', '30m', '1h', '6h', '1d'] as const
 ).map((interval) => ({ value: interval, label: rotationIntervalLabel(interval) }))
 
-// Modrinth Studios addition: lets a custom image, GIF, or video replace the
-// default crystal tunnel artwork shown while the app is loading (SplashScreen.vue),
-// same "choose then reset" pattern as the app icon below. A GIF needs no
-// special handling on top of a still image (an animated GIF used as a CSS
-// background-image already plays/loops on its own) — only video is actually
-// a distinct case, handled by SplashScreen.vue picking a <video> element
-// instead of a background-image once it sees one of these extensions.
+// A custom image, GIF or video for the startup screen.
 const SPLASH_BACKGROUND_EXTENSIONS = [...BACKGROUND_IMAGE_EXTENSIONS, 'mp4', 'webm', 'mov', 'm4v']
 
 async function pickSplashBackground() {
@@ -171,9 +147,7 @@ async function pickAppIcon() {
 
 async function resetAppIcon() {
 	await setStudioWindowIcon(null)
-	// There's no API to "unset" a custom window icon back to the exe's
-	// default at runtime, so this just stops us from re-applying our custom
-	// one on the next launch — a full restart brings back the normal icon.
+	// A custom icon can't be unset at runtime; the default comes back on the next launch.
 }
 </script>
 

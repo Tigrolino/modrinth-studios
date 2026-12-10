@@ -1,19 +1,7 @@
-//! Horizon: Minecraft: Java Edition 26.3 rewritten in Rust
-//! (github.com/horizon-rust/horizon, MIT).
-//!
-//! Horizon ships no game files. Its builds come from the project's GitHub
-//! releases (or, while GitHub hides the project, a few pinned builds from
-//! Horizon's own mirror, see [`MIRROR_BUILDS`]), and `horizon-prepare` (shipped with every build) turns the
-//! player's own 26.3 files into Horizon's resources. Modrinth already
-//! downloads those files for the 26.3 instance this is attached to, so they
-//! are handed to the preparer one by one (`--version-json`, `--client-jar`,
-//! `--libraries-dir`, `--assets-dir`), the way Horizon's docs describe for
-//! "a launcher whose files are laid out its own way". The game is then
-//! `horizon-client --resources <dir>` with the instance folder as its home.
-//!
-//! Horizon has its own mod system (Rust compiled to WebAssembly) and its own
-//! registry, so Java mods from Modrinth don't run in it; [`horizon_store_list`]
-//! and [`horizon_store_install`] read that registry instead.
+//! Horizon, Minecraft: Java Edition 26.3 rewritten in Rust (github.com/horizon-rust/horizon, MIT).
+//! Builds come from its GitHub releases or [`MIRROR_BUILDS`]; `horizon-prepare` turns the instance's 26.3
+//! files into Horizon's resources, then `horizon-client --resources <dir>` runs it. Its mods come from its own
+//! registry ([`horizon_store_list`], [`horizon_store_install`]).
 
 use super::{
     ClientInstall, ClientVersion, LaunchSettings, Progress, client_root,
@@ -37,7 +25,7 @@ const INDEX_URL: &str =
 const MIRROR: &str = "https://dl.playhorizon.dev";
 const MIRROR_INDEX_URL: &str = "https://dl.playhorizon.dev/mods/index.json";
 /// SHA-256 of the mirror's mod list (generated 2026-11-29, 302 projects).
-/// Like Horizon's own mirror launcher, Studio only uses the copy it knows;
+/// Like Horizon's own mirror launcher, Sylvite only uses the copy it knows;
 /// each mod file is then checked against the checksum in that list.
 const MIRROR_INDEX_SHA256: &str =
     "f9c7d4ac547c42293bb9c254685fc22829c3cf098a7e569733d6630accc8bcb9";
@@ -99,7 +87,7 @@ fn asset_name() -> Option<&'static str> {
     }
 }
 
-/// Downloads Studio accepts for Horizon: GitHub, or Horizon's own mirror.
+/// Downloads Sylvite accepts for Horizon: GitHub, or Horizon's own mirror.
 fn trusted_download(url: &str) -> bool {
     url.starts_with("https://github.com/")
         || url.starts_with(&format!("{MIRROR}/"))
@@ -169,7 +157,7 @@ async fn registry() -> crate::Result<Value> {
         .context("Horizon's mod registry isn't reachable")?;
     if !sha256_hex(&bytes).eq_ignore_ascii_case(MIRROR_INDEX_SHA256) {
         bail!(
-            "Horizon's mod registry is unavailable until GitHub shows Horizon again or Studio is updated"
+            "Horizon's mod registry is unavailable until GitHub shows Horizon again or Sylvite is updated"
         );
     }
     let mirror: Value = serde_json::from_slice(&bytes)?;
@@ -178,7 +166,7 @@ async fn registry() -> crate::Result<Value> {
 
 /// The mirror lists one version per project in its own format; this turns it
 /// into the registry's. Content-only mods count as `registries` mods (the only
-/// kind Studio installs), WebAssembly mods keep their runtime as capability.
+/// kind Sylvite installs), WebAssembly mods keep their runtime as capability.
 fn registry_from_mirror(mirror: &Value) -> Value {
     let base = mirror["mirror_base"]
         .as_str()
@@ -524,7 +512,7 @@ pub(super) async fn command(
     }
     .context("this Horizon build has no horizon-client")?;
 
-    // Mods installed from Modrinth Studios start on. One the player switched
+    // Mods installed from Sylvite start on. One the player switched
     // off in Options > Mods already has a line and is left alone.
     if let Ok(mut dir) =
         tokio::fs::read_dir(instance_dir.join("horizon-mods")).await
@@ -558,14 +546,8 @@ pub(super) async fn command(
         settings.memory.maximum.to_string(),
     );
     cmd.arg("--resources").arg(&prepared.resources_dir);
-    // The signed-in account, handed over the way Horizon's own launcher does
-    // (docs/microsoft-account.md, "Handing the session to the game"): a
-    // short-lived session file the game reads and deletes at start, so the
-    // token never shows in the process list. With it Horizon shows your skin
-    // and cape and can join online-mode servers. If the file can't be
-    // written, the game still starts offline under your name.
-    // Passed through HORIZON_SESSION_FILE (same as `--session-file`), so a
-    // build from before session support just ignores it and plays offline.
+    // The signed-in account goes through a short-lived session file (HORIZON_SESSION_FILE), like Horizon's own
+    // launcher, so the token never shows in the process list. Without it the game starts offline.
     match write_session_file(instance_dir, credentials).await {
         Ok(path) => {
             cmd.env("HORIZON_SESSION_FILE", path);

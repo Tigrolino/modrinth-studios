@@ -28,6 +28,11 @@ pub struct ServerOptions {
     /// Aikar's garbage collector flags.
     pub performance_flags: bool,
     pub extra_jvm_args: String,
+    /// The most space the server's folder may use, in MB. No limit when
+    /// missing. Backups don't count, they live in their own folder.
+    pub storage_limit_mb: Option<u64>,
+    /// Stops the server when it's full, instead of only saying so.
+    pub storage_enforce: bool,
 }
 
 impl Default for ServerOptions {
@@ -41,6 +46,8 @@ impl Default for ServerOptions {
             java_major: None,
             performance_flags: true,
             extra_jvm_args: String::new(),
+            storage_limit_mb: None,
+            storage_enforce: false,
         }
     }
 }
@@ -119,6 +126,9 @@ pub fn validate(options: &mut ServerOptions) -> anyhow::Result<()> {
         options.stop_when_empty_minutes = Some(minutes.clamp(1, 24 * 60));
     }
     options.extra_jvm_args = options.extra_jvm_args.trim().to_string();
+    if let Some(limit) = options.storage_limit_mb {
+        options.storage_limit_mb = Some(limit.clamp(1024, 16 * 1024 * 1024));
+    }
     Ok(())
 }
 
@@ -242,7 +252,19 @@ pub async fn start_on_launch(boot: bool) {
     }
 }
 
-/// While a server runs: the daily restart and stopping it when empty.
+/// A storage limit for people, like "10 GB" or "512 MB".
+pub fn storage_text(limit_mb: u64) -> String {
+    if limit_mb >= 1024 && limit_mb.is_multiple_of(1024) {
+        format!("{} GB", limit_mb / 1024)
+    } else if limit_mb >= 1024 {
+        format!("{:.1} GB", limit_mb as f64 / 1024.0)
+    } else {
+        format!("{limit_mb} MB")
+    }
+}
+
+/// While a server runs: the daily restart, stopping it when empty and
+/// stopping it when its storage is full.
 pub fn spawn_watch(id: String, port: u16) {
     {
         let mut watched = WATCHED.lock().unwrap_or_else(|e| e.into_inner());
@@ -254,6 +276,9 @@ pub fn spawn_watch(id: String, port: u16) {
         let started_day = Local::now().date_naive();
         let mut empty_since: Option<Instant> = None;
         let started = Local::now().time();
+        let mut storage_warned = false;
+        let mut storage_full = false;
+        let mut rounds: u64 = 0;
         loop {
             tokio::time::sleep(Duration::from_secs(30)).await;
             let sup = supervisor();
@@ -267,6 +292,51 @@ pub fn spawn_watch(id: String, port: u16) {
                 break;
             };
             let options = server.options;
+            rounds += 1;
+
+            if let Some(limit_mb) = options.storage_limit_mb
+                && rounds.is_multiple_of(2)
+            {
+                let used = super::files::folder_size(&id).await.unwrap_or(0);
+                let limit = limit_mb * 1024 * 1024;
+                if used >= limit && !storage_full {
+                    storage_full = true;
+                    let size = storage_text(limit_mb);
+                    if options.storage_enforce {
+                        sup.push_line(
+                            &id,
+                            format!("[Sylvite] The server used all of its {size} of storage, stopping it"),
+                        );
+                        sup.storage_full(&id, &server.name, size, true);
+                        let _ = sup
+                            .send_command(&id, "say The server is out of storage and stops now")
+                            .await;
+                        let _ = super::stop(&id).await;
+                        break;
+                    }
+                    sup.push_line(
+                        &id,
+                        format!("[Sylvite] The server used all of its {size} of storage"),
+                    );
+                    sup.storage_full(&id, &server.name, size, false);
+                } else if used < limit {
+                    storage_full = false;
+                }
+                if used >= limit / 10 * 9 {
+                    if !storage_warned {
+                        storage_warned = true;
+                        sup.push_line(
+                            &id,
+                            format!(
+                                "[Sylvite] The server used 90% of its {} of storage. It stops when it's full",
+                                storage_text(limit_mb)
+                            ),
+                        );
+                    }
+                } else {
+                    storage_warned = false;
+                }
+            }
 
             if let Some(at) =
                 options.daily_restart.as_deref().and_then(parse_time)

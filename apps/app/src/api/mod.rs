@@ -27,13 +27,13 @@ mod ads_occlusion_macos;
 #[cfg(windows)]
 mod ads_occlusion_windows;
 pub mod cache;
-// Modrinth Studios addition, see apps/app/src/api/discord_rpc.rs
+// Sylvite addition, see apps/app/src/api/discord_rpc.rs
 pub mod discord_rpc;
 pub mod files;
 pub mod friends;
-// Modrinth Studios addition, see apps/app/src/api/local_servers.rs
+// Sylvite addition, see apps/app/src/api/local_servers.rs
 pub mod local_servers;
-// Modrinth Studios additions, see apps/app/src/api/replays.rs and studio.rs
+// Sylvite additions, see apps/app/src/api/replays.rs and studio.rs
 pub mod playtime_correction;
 pub mod pterodactyl;
 pub mod replays;

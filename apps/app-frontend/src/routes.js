@@ -13,7 +13,7 @@ export default new createRouter({
 				manualScroll: true,
 			},
 		},
-		// Modrinth Studios: library on its own (used by Play mode)
+		// Sylvite: library on its own (used by Play mode)
 		{
 			path: '/library',
 			name: 'Library',
@@ -63,7 +63,7 @@ export default new createRouter({
 					name: 'ServerManageAccess',
 					component: () => import('@/platform/adapters/hosting/manage/access-page.vue'),
 				},
-				// Modrinth Studios: analytics for Modrinth Hosting and Pterodactyl servers
+				// Sylvite: analytics for Modrinth Hosting and Pterodactyl servers
 				{
 					path: 'analytics',
 					name: 'ServerManageAnalytics',
@@ -72,7 +72,7 @@ export default new createRouter({
 			],
 		},
 		{
-			// Modrinth Studios: Modrinth's browse page, fed with Horizon's registry
+			// Sylvite: Modrinth's browse page, fed with Horizon's registry
 			path: '/horizon-browse/:id/:type?',
 			name: 'HorizonBrowse',
 			component: () => import('@/pages/instance/client/horizon-browse.vue'),
@@ -137,7 +137,7 @@ export default new createRouter({
 				},
 			],
 		},
-		// Modrinth Studios: Play mode. Same instance pages as below, but under their
+		// Sylvite: Play mode. Same instance pages as below, but under their
 		// own route tree so the play screen and the normal instance page stay separate.
 		{
 			path: '/play/:id',
@@ -163,7 +163,7 @@ export default new createRouter({
 					meta: { saveScroll: true },
 				},
 				{
-					// Modrinth Studios: client installations
+					// Sylvite: client installations
 					path: 'client/:section?',
 					name: 'PlayClient',
 					component: () => import('@/pages/instance/client/index.vue'),
@@ -207,7 +207,7 @@ export default new createRouter({
 			component: () => import('@/pages/instance/layout.vue'),
 			children: [
 				{
-					// Modrinth Studios: client installations (Lunar, LabyMod, NoRisk, Horizon)
+					// Sylvite: client installations (Lunar, LabyMod, NoRisk, Horizon)
 					path: 'client/:section?',
 					name: 'InstanceClient',
 					component: () => import('@/pages/instance/client/index.vue'),
@@ -218,7 +218,7 @@ export default new createRouter({
 					component: () => import('@/pages/instance/worlds/index.vue'),
 				},
 				{
-					// Modrinth Studios addition
+					// Sylvite addition
 					path: 'replays',
 					name: 'InstanceReplays',
 					component: () => import('@/pages/instance/replays/index.vue'),

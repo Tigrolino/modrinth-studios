@@ -1,9 +1,4 @@
-/**
- * Modrinth Studios: keeps a client installation's Modrinth loader in line
- * with what the client runs. Lunar + Fabric is a Fabric instance (so the
- * Content tab and browse filters offer Fabric mods), Lunar + Forge a Forge
- * one; plain Lunar is vanilla.
- */
+/** Keeps a client installation's loader in line with the client: Lunar + Fabric is Fabric, plain Lunar is vanilla. */
 import { install_existing_instance } from '@/helpers/install'
 import { edit } from '@/helpers/instance'
 import type { ClientInstall } from '@/helpers/studio-clients'

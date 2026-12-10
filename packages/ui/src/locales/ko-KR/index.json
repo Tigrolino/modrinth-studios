@@ -350,18 +350,6 @@
   "button.upload-image": {
     "defaultMessage": "이미지 업로드"
   },
-  "changelog.justNow": {
-    "defaultMessage": "최근"
-  },
-  "changelog.product.app": {
-    "defaultMessage": "앱"
-  },
-  "changelog.product.hosting": {
-    "defaultMessage": "호스팅"
-  },
-  "changelog.product.web": {
-    "defaultMessage": "플랫폼"
-  },
   "collection-widget.empty-collection": {
     "defaultMessage": "모음집이 비어 있습니다."
   },
@@ -6419,42 +6407,6 @@
   "servers.lift-suspension.temporary.header": {
     "defaultMessage": "일시적인 해제입니다"
   },
-  "servers.list-empty.already-have-server-label": {
-    "defaultMessage": "서버가 이미 있으신가요?"
-  },
-  "servers.list-empty.learn-more-link": {
-    "defaultMessage": "더 알아보기"
-  },
-  "servers.list-empty.modrinth-hosting-label": {
-    "defaultMessage": "Modrinth Hosting"
-  },
-  "servers.list-empty.new-server-button": {
-    "defaultMessage": "새로운 서버"
-  },
-  "servers.list-empty.no-servers-description": {
-    "defaultMessage": "Modrinth App에서 모드를 설치하고, 친구를 초대해 함께 플레이하세요."
-  },
-  "servers.list-empty.one-click-mod-installs-description": {
-    "defaultMessage": "즐겨찾는 모드들을 선택하고, 나머지는 저희에게 맡겨주세요."
-  },
-  "servers.list-empty.one-click-mod-installs-title": {
-    "defaultMessage": "원클릭 모드 설치"
-  },
-  "servers.list-empty.play-with-friends-description": {
-    "defaultMessage": "Modrinth App에서 한 번의 클릭으로 친구를 초대하고 서버를 플레이하세요."
-  },
-  "servers.list-empty.play-with-friends-title": {
-    "defaultMessage": "친구들과 플레이"
-  },
-  "servers.list-empty.sign-in-button": {
-    "defaultMessage": "Modrinth에 로그인"
-  },
-  "servers.list-empty.simple-setup-description": {
-    "defaultMessage": "싱글 플레이 월드처럼 서버를 설정하세요."
-  },
-  "servers.list-empty.simple-setup-title": {
-    "defaultMessage": "간단한 설정"
-  },
   "servers.listing.copied-label": {
     "defaultMessage": "복사됨"
   },
@@ -8652,4 +8604,3 @@
     "defaultMessage": "유형"
   }
 }
-

@@ -224,9 +224,6 @@
   "button.upload-image": {
     "defaultMessage": "อัพโหลดภาพ"
   },
-  "changelog.justNow": {
-    "defaultMessage": "ตอนนี้"
-  },
   "content.card.synced": {
     "defaultMessage": "ซิงก์ข้ามทุกชุดเซิร์ฟเวอร์แล้ว"
   },
@@ -975,4 +972,3 @@
     "defaultMessage": "ผู้รับ Shader กลุ่มแรก"
   }
 }
-

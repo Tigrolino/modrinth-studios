@@ -1,6 +1,4 @@
-// Modrinth Studios addition: bindings for the `discord-rpc` Tauri plugin
-// (packages/app-lib/src/api/discord_rpc.rs + apps/app/src/api/discord_rpc.rs).
-// New file — nothing here touches upstream Modrinth code.
+// Bindings for the `discord-rpc` plugin.
 import { invoke } from '@tauri-apps/api/core'
 
 export type DiscordActivityMode = 'default' | 'detailed' | 'minimal' | 'custom'

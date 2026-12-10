@@ -350,18 +350,6 @@
   "button.upload-image": {
     "defaultMessage": "Subir imagen"
   },
-  "changelog.justNow": {
-    "defaultMessage": "Ahora mismo"
-  },
-  "changelog.product.app": {
-    "defaultMessage": "Aplicación"
-  },
-  "changelog.product.hosting": {
-    "defaultMessage": "Alojamiento"
-  },
-  "changelog.product.web": {
-    "defaultMessage": "Plataforma"
-  },
   "collection-widget.empty-collection": {
     "defaultMessage": "Esta colección está vacía."
   },
@@ -6457,42 +6445,6 @@
   },
   "servers.lift-suspension.temporary.header": {
     "defaultMessage": "Este levantamiento es temporal"
-  },
-  "servers.list-empty.already-have-server-label": {
-    "defaultMessage": "¿Ya tienes un servidor?"
-  },
-  "servers.list-empty.learn-more-link": {
-    "defaultMessage": "Más información"
-  },
-  "servers.list-empty.modrinth-hosting-label": {
-    "defaultMessage": "Modrinth Hosting"
-  },
-  "servers.list-empty.new-server-button": {
-    "defaultMessage": "Nuevo servidor"
-  },
-  "servers.list-empty.no-servers-description": {
-    "defaultMessage": "Instala mods, invita amigos, y jueguen todos juntos desde la Modrinth App."
-  },
-  "servers.list-empty.one-click-mod-installs-description": {
-    "defaultMessage": "Elige tus mods favoritos y nosotros nos encargamos del resto."
-  },
-  "servers.list-empty.one-click-mod-installs-title": {
-    "defaultMessage": "Instala mod en un clic"
-  },
-  "servers.list-empty.play-with-friends-description": {
-    "defaultMessage": "Invita amigos a jugar a tu servidor con un clic desde la aplicación de Modrinth."
-  },
-  "servers.list-empty.play-with-friends-title": {
-    "defaultMessage": "Juega con amigos"
-  },
-  "servers.list-empty.sign-in-button": {
-    "defaultMessage": "Iniciar sesión en Modrinth"
-  },
-  "servers.list-empty.simple-setup-description": {
-    "defaultMessage": "Prepara tu servidor tal como si fuera un mundo de un solo jugador."
-  },
-  "servers.list-empty.simple-setup-title": {
-    "defaultMessage": "Configuración Simple"
   },
   "servers.listing.copied-label": {
     "defaultMessage": "Copiado"

@@ -1,4 +1,4 @@
-//! Modrinth Studios addition: reading and editing `server.properties` and
+//! Sylvite addition: reading and editing `server.properties` and
 //! `eula.txt` without losing the lines Sylvite doesn't know about.
 
 use std::collections::BTreeMap;

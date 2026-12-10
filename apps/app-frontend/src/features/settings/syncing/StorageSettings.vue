@@ -1,19 +1,7 @@
-<!--
-	Modrinth Studios addition: overview of how much disk space Studio's data
-	uses, styled after Steam's own per-drive storage breakdown — a segmented
-	bar across the whole drive at the top (Modrinth instances / worlds /
-	resource packs / shaders / mods / replays / everything else on the drive /
-	free space), then every instance listed below with its own composition
-	bar (which of *that* instance's own categories its space is going to)
-	instead of a bar that's just relative to the biggest instance. Clicking a
-	row now opens that instance instead of its folder — folder access,
-	instance settings, and delete all moved into a "..." menu, matching how
-	the Library's own instance cards work. See use-studio-instance-storage.ts
-	for the fetch/format helpers and packages/app-lib/src/api/instance/storage.rs
-	for the actual disk walk.
--->
+<!-- Disk usage of Sylvite's data: an overview bar for the whole drive, then every instance with its own bar. -->
 <script setup>
 import {
+	ArchiveIcon,
 	DatabaseIcon,
 	FolderOpenIcon,
 	MoreVerticalIcon,
@@ -23,6 +11,7 @@ import {
 } from '@modrinth/assets'
 import {
 	Avatar,
+	Button,
 	commonMessages,
 	defineMessages,
 	injectNotificationManager,
@@ -41,19 +30,61 @@ import {
 	fetchSystemStorageOverview,
 	formatStorageSize,
 } from '@/composables/use-studio-instance-storage.ts'
-import { getInstanceIconUrl, list as listInstances, remove as removeInstance } from '@/helpers/instance'
-import { showInstanceInFolder } from '@/helpers/utils.js'
+import { useArchivedInstances } from '@/features/library/archived-instances/use-archived-instances'
+import {
+	getInstanceIconUrl,
+	list as listInstances,
+	remove as removeInstance,
+} from '@/helpers/instance'
+import { openPath, showInstanceInFolder } from '@/helpers/utils.js'
+import { getArchiveStats } from '@/platform/app-lib/archived-instances/commands'
 
 const { handleError } = injectNotificationManager()
 const { formatMessage } = useVIntl()
 const appearance = useStudioAppearance()
 const router = useRouter()
 
-const loading = ref(true)
-const usage = ref([])
-const instancesById = ref(new Map())
-const overview = ref(null)
-const overviewLoading = ref(true)
+const CACHE_KEY = 'sylvite-storage-page-cache'
+
+function readCache() {
+	try {
+		return JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null')
+	} catch {
+		return null
+	}
+}
+
+const cached = readCache()
+const loading = ref(!cached?.usage)
+const usage = ref(cached?.usage ?? [])
+const instancesById = ref(new Map(cached?.instances ?? []))
+const overview = ref(cached?.overview ?? null)
+const overviewLoading = ref(!cached?.overview)
+const archiveStats = ref(cached?.archive ?? null)
+const refreshingUsage = ref(true)
+const refreshingOverview = ref(true)
+const refreshing = computed(() => refreshingUsage.value || refreshingOverview.value)
+
+/** Remembers the last numbers so the page can show them right away next
+ * time, while it refreshes in the background. */
+function saveCache() {
+	try {
+		localStorage.setItem(
+			CACHE_KEY,
+			JSON.stringify({
+				usage: usage.value,
+				overview: overview.value,
+				archive: archiveStats.value,
+				instances: [...instancesById.value].map(([id, instance]) => [
+					id,
+					{ id, name: instance.name, icon_path: instance.icon_path },
+				]),
+			}),
+		)
+	} catch {
+		return
+	}
+}
 
 const messages = defineMessages({
 	title: {
@@ -62,7 +93,8 @@ const messages = defineMessages({
 	},
 	description: {
 		id: 'app.settings.storage.description',
-		defaultMessage: "Sorted largest first. Each bar shows what that instance's own space is made up of.",
+		defaultMessage:
+			"Sorted largest first. Each bar shows what that instance's own space is made up of.",
 	},
 	total: {
 		id: 'app.settings.storage.total',
@@ -78,8 +110,7 @@ const messages = defineMessages({
 	},
 	showInFolderListDescription: {
 		id: 'app.settings.storage.show-toggle.description',
-		defaultMessage:
-			"Show each instance's storage size alongside its total playtime on its page.",
+		defaultMessage: "Show each instance's storage size alongside its total playtime on its page.",
 	},
 	moreOptions: {
 		id: 'app.settings.storage.more-options',
@@ -91,7 +122,19 @@ const messages = defineMessages({
 	},
 	overviewDescription: {
 		id: 'app.settings.storage.overview.description',
-		defaultMessage: 'How the drive Sylvite\'s data lives on is being used, system-wide.',
+		defaultMessage: 'Everything on the drive where Sylvite keeps its data, and how much is free.',
+	},
+	categoryArchive: {
+		id: 'app.settings.storage.overview.category.archive',
+		defaultMessage: 'Archive',
+	},
+	archiveAction: {
+		id: 'app.settings.storage.archive-action',
+		defaultMessage: 'Archive',
+	},
+	archiveLocation: {
+		id: 'app.settings.storage.archive.location',
+		defaultMessage: 'Stored in {folder}',
 	},
 	categoryInstances: {
 		id: 'app.settings.storage.overview.category.instances',
@@ -117,34 +160,47 @@ const messages = defineMessages({
 		id: 'app.settings.storage.overview.category.free',
 		defaultMessage: 'Free',
 	},
+	archiveTitle: {
+		id: 'app.settings.storage.archive.title',
+		defaultMessage: 'Archive',
+	},
+	archiveDescription: {
+		id: 'app.settings.storage.archive.description',
+		defaultMessage:
+			'Archived instances are packed together, so files they share are only stored once.',
+	},
+	archiveSaved: {
+		id: 'app.settings.storage.archive.saved',
+		defaultMessage: '{saved} saved',
+	},
+	archiveDetails: {
+		id: 'app.settings.storage.archive.details',
+		defaultMessage:
+			'{count, plural, one {# archived instance} other {# archived instances}} would take {original}, the archive takes {packed} ({percent}% smaller).',
+	},
+	archiveEmpty: {
+		id: 'app.settings.storage.archive.empty',
+		defaultMessage:
+			'Nothing archived yet. Right-click an instance in the library and choose Archive to save space.',
+	},
+	refreshing: {
+		id: 'app.settings.storage.refreshing',
+		defaultMessage: 'Refreshing storage info',
+	},
 	diskUnknown: {
 		id: 'app.settings.storage.overview.disk-unknown',
 		defaultMessage: "Couldn't read this drive's total capacity.",
 	},
 })
 
-// Modrinth Studios addition: one shared flat color per category, reused
-// between the system-wide overview bar and every instance's own composition
-// bar below it, so e.g. "purple" always means "worlds" no matter which bar
-// you're looking at. All straight from this fork's existing theme tokens
-// (--color-green-500/blue/purple/orange/red/gray — see packages/assets's
-// variables.scss) — no blended/mixed hues, on the person's feedback that the
-// original palette (which used two color-mix blends for mods/replays) read
-// as muddy.
-//
-// "Modrinth instances" deliberately uses the raw `--color-green-500` scale
-// token instead of the semantic `--color-brand` (or `--color-green`) it
-// normally aliases to — this fork's accent-color picker
-// (use-studio-appearance.ts's applyAccentVars) overwrites `--color-brand`
-// and `--color-green` with whatever the person picked as their UI accent,
-// so a brown/orange accent choice was turning this category brown too. The
-// numbered scale token isn't touched by that override, so this bar always
-// shows Modrinth's actual green here regardless of accent color.
+// One color per category, shared by every bar. Modrinth instances use `--color-green-500`,
+// which the accent color doesn't override.
 const CATEGORY_COLOR = {
 	other: 'var(--color-green-500)',
 	worlds: 'var(--color-purple)',
 	content: 'var(--color-orange)',
 	replays: 'var(--color-red)',
+	archive: 'var(--color-blue)',
 	nonModrinth: 'var(--color-gray)',
 	free: 'var(--surface-5)',
 }
@@ -153,38 +209,79 @@ const overviewSegments = computed(() => {
 	if (!overview.value) return []
 	const o = overview.value
 	return [
-		{ key: 'other', label: formatMessage(messages.categoryInstances), bytes: o.instances_other_bytes, color: CATEGORY_COLOR.other },
-		{ key: 'worlds', label: formatMessage(messages.categoryWorlds), bytes: o.worlds_bytes, color: CATEGORY_COLOR.worlds },
+		{
+			key: 'other',
+			label: formatMessage(messages.categoryInstances),
+			bytes: o.instances_other_bytes,
+			color: CATEGORY_COLOR.other,
+		},
+		{
+			key: 'worlds',
+			label: formatMessage(messages.categoryWorlds),
+			bytes: o.worlds_bytes,
+			color: CATEGORY_COLOR.worlds,
+		},
 		{
 			key: 'content',
 			label: formatMessage(messages.categoryContent),
-			// Modrinth Studios addition: mods, resource packs, and shaders used
-			// to each get their own segment — on feedback that nine categories
-			// was too many to read at a glance, they're folded into one
-			// "Mods & content" bucket, the same umbrella term the instance
-			// page's own Content tab already uses for these three project
-			// types (see state::instance_types::ProjectType).
+			// Mods, resource packs and shaders are one "Mods & content" segment.
 			bytes: o.resourcepacks_bytes + o.shaderpacks_bytes + o.mods_bytes,
 			color: CATEGORY_COLOR.content,
 		},
-		{ key: 'replays', label: formatMessage(messages.categoryReplays), bytes: o.replays_bytes, color: CATEGORY_COLOR.replays },
-		{ key: 'nonModrinth', label: formatMessage(messages.categoryNonModrinth), bytes: o.non_modrinth_bytes, color: CATEGORY_COLOR.nonModrinth },
-		{ key: 'free', label: formatMessage(messages.categoryFree), bytes: o.free_disk_bytes, color: CATEGORY_COLOR.free },
+		{
+			key: 'replays',
+			label: formatMessage(messages.categoryReplays),
+			bytes: o.replays_bytes,
+			color: CATEGORY_COLOR.replays,
+		},
+		{
+			key: 'archive',
+			label: formatMessage(messages.categoryArchive),
+			bytes: archiveStats.value?.archive_bytes ?? 0,
+			color: CATEGORY_COLOR.archive,
+		},
+		{
+			key: 'nonModrinth',
+			label: formatMessage(messages.categoryNonModrinth),
+			bytes: Math.max(0, o.non_modrinth_bytes - (archiveStats.value?.archive_bytes ?? 0)),
+			color: CATEGORY_COLOR.nonModrinth,
+		},
+		{
+			key: 'free',
+			label: formatMessage(messages.categoryFree),
+			bytes: o.free_disk_bytes,
+			color: CATEGORY_COLOR.free,
+		},
 	]
 })
 
 function instanceSegments(entry) {
 	const b = entry.breakdown
 	return [
-		{ key: 'worlds', label: formatMessage(messages.categoryWorlds), bytes: b.worlds_bytes, color: CATEGORY_COLOR.worlds },
+		{
+			key: 'worlds',
+			label: formatMessage(messages.categoryWorlds),
+			bytes: b.worlds_bytes,
+			color: CATEGORY_COLOR.worlds,
+		},
 		{
 			key: 'content',
 			label: formatMessage(messages.categoryContent),
 			bytes: b.resourcepacks_bytes + b.shaderpacks_bytes + b.mods_bytes,
 			color: CATEGORY_COLOR.content,
 		},
-		{ key: 'replays', label: formatMessage(messages.categoryReplays), bytes: b.replays_bytes, color: CATEGORY_COLOR.replays },
-		{ key: 'other', label: formatMessage(messages.categoryInstances), bytes: b.other_bytes, color: CATEGORY_COLOR.other },
+		{
+			key: 'replays',
+			label: formatMessage(messages.categoryReplays),
+			bytes: b.replays_bytes,
+			color: CATEGORY_COLOR.replays,
+		},
+		{
+			key: 'other',
+			label: formatMessage(messages.categoryInstances),
+			bytes: b.other_bytes,
+			color: CATEGORY_COLOR.other,
+		},
 	]
 }
 
@@ -192,47 +289,63 @@ function segmentTooltip(segment) {
 	return `${segment.label}: ${formatStorageSize(segment.bytes)}`
 }
 
-const totalBytes = ref(0)
+const totalBytes = ref(usage.value.reduce((sum, entry) => sum + entry.size_bytes, 0))
 
 async function load() {
-	loading.value = true
+	refreshingUsage.value = true
 	try {
-		const [usageResult, instances] = await Promise.all([
+		const [usageResult, instances, stats] = await Promise.all([
 			fetchInstanceStorageUsage(),
 			listInstances().catch(() => []),
+			getArchiveStats().catch(() => null),
 		])
 		usage.value = usageResult
 		instancesById.value = new Map(instances.map((instance) => [instance.id, instance]))
 		totalBytes.value = usage.value.reduce((sum, entry) => sum + entry.size_bytes, 0)
+		archiveStats.value = stats
+		saveCache()
 	} catch (err) {
 		handleError(err)
 	} finally {
 		loading.value = false
+		refreshingUsage.value = false
 	}
 }
 
 async function loadOverview() {
-	overviewLoading.value = true
+	refreshingOverview.value = true
 	try {
 		overview.value = await fetchSystemStorageOverview()
+		saveCache()
 	} catch (err) {
 		handleError(err)
 	} finally {
 		overviewLoading.value = false
+		refreshingOverview.value = false
 	}
 }
 
-// Modrinth Studios addition: a stub GameInstance-shaped object for
-// ConfirmDeleteInstanceModal when, for whatever reason, this row's instance
-// isn't in the freshly-fetched instance list (a race with it being deleted
-// elsewhere) — its Avatar/formatLoader calls all tolerate missing
-// icon/loader fields already, they just show the defaults.
+const archiveSavedBytes = computed(() =>
+	archiveStats.value
+		? Math.max(0, archiveStats.value.original_bytes - archiveStats.value.archive_bytes)
+		: 0,
+)
+const archiveSavedPercent = computed(() =>
+	archiveStats.value?.original_bytes
+		? Math.round((archiveSavedBytes.value / archiveStats.value.original_bytes) * 100)
+		: 0,
+)
+
+// Stand-in for ConfirmDeleteInstanceModal when the row's instance was just deleted elsewhere.
 function instanceFor(instanceId, name) {
 	return instancesById.value.get(instanceId) ?? { id: instanceId, name }
 }
 
 function openInstanceSettings(instanceId) {
-	router.push({ path: `/instance/${encodeURIComponent(instanceId)}`, query: { studioOpenSettings: '1' } })
+	router.push({
+		path: `/instance/${encodeURIComponent(instanceId)}`,
+		query: { studioOpenSettings: '1' },
+	})
 }
 
 const deleteConfirmModal = ref()
@@ -243,6 +356,21 @@ function confirmDeleteInstance(entry) {
 	deleteConfirmModal.value?.show()
 }
 
+const { archive, isBusy: isArchiveBusy } = useArchivedInstances()
+
+async function archiveEntry(entry) {
+	const instance = instanceFor(entry.instance_id, entry.name)
+	const archived = await archive([
+		{ id: entry.instance_id, name: entry.name, icon_path: instance.icon_path },
+	])
+	if (archived.length === 0) return
+	usage.value = usage.value.filter((row) => row.instance_id !== entry.instance_id)
+	totalBytes.value = usage.value.reduce((sum, row) => sum + row.size_bytes, 0)
+	saveCache()
+	load()
+	loadOverview()
+}
+
 async function performDeleteInstance() {
 	if (!instanceToDelete.value) return
 	const id = instanceToDelete.value.id
@@ -251,6 +379,7 @@ async function performDeleteInstance() {
 		usage.value = usage.value.filter((entry) => entry.instance_id !== id)
 		instancesById.value.delete(id)
 		totalBytes.value = usage.value.reduce((sum, entry) => sum + entry.size_bytes, 0)
+		saveCache()
 		// Best-effort: the overview bar's totals are now stale, but a failure
 		// refreshing it shouldn't be treated as the delete itself failing.
 		loadOverview()
@@ -266,7 +395,16 @@ onMounted(loadOverview)
 </script>
 
 <template>
-	<div class="flex flex-col gap-6">
+	<div class="relative flex flex-col gap-6">
+		<div
+			class="storage-refresh-bar pointer-events-none absolute -top-3 left-0 right-0 h-0.5 overflow-hidden rounded-full transition-opacity duration-300"
+			:class="refreshing && !loading ? 'opacity-100' : 'opacity-0'"
+			role="progressbar"
+			:aria-hidden="!(refreshing && !loading)"
+			:aria-label="formatMessage(messages.refreshing)"
+		>
+			<div class="storage-refresh-bar__fill h-full w-1/3 rounded-full bg-brand" />
+		</div>
 		<ConfirmDeleteInstanceModal
 			ref="deleteConfirmModal"
 			:instances="instanceToDelete ? [instanceToDelete] : []"
@@ -296,7 +434,12 @@ onMounted(loadOverview)
 						:key="segment.key"
 						v-tooltip="segmentTooltip(segment)"
 						class="h-full"
-						:style="{ flexGrow: segment.bytes, flexBasis: '0%', minWidth: '2px', background: segment.color }"
+						:style="{
+							flexGrow: segment.bytes,
+							flexBasis: '0%',
+							minWidth: '2px',
+							background: segment.color,
+						}"
 					/>
 				</div>
 				<div class="mt-1 flex flex-wrap gap-x-4 gap-y-1.5">
@@ -313,6 +456,57 @@ onMounted(loadOverview)
 			</template>
 		</div>
 
+		<div class="flex flex-col gap-2.5">
+			<h2 class="m-0 text-lg font-semibold text-contrast">
+				{{ formatMessage(messages.archiveTitle) }}
+			</h2>
+			<p class="m-0 leading-tight text-secondary">
+				{{ formatMessage(messages.archiveDescription) }}
+			</p>
+			<div
+				v-if="archiveStats && archiveStats.instances > 0"
+				class="flex items-center gap-3 rounded-lg bg-bg-raised p-3"
+			>
+				<span
+					class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-3 text-brand"
+				>
+					<ArchiveIcon class="size-5" aria-hidden="true" />
+				</span>
+				<div class="flex min-w-0 flex-col gap-0.5">
+					<span class="font-semibold text-contrast">
+						{{
+							formatMessage(messages.archiveSaved, { saved: formatStorageSize(archiveSavedBytes) })
+						}}
+					</span>
+					<span class="text-sm text-secondary">
+						{{
+							formatMessage(messages.archiveDetails, {
+								count: archiveStats.instances,
+								original: formatStorageSize(archiveStats.original_bytes),
+								packed: formatStorageSize(archiveStats.archive_bytes),
+								percent: archiveSavedPercent,
+							})
+						}}
+					</span>
+				</div>
+			</div>
+			<p v-else-if="!loading" class="m-0 text-sm text-secondary">
+				{{ formatMessage(messages.archiveEmpty) }}
+			</p>
+			<div
+				v-if="archiveStats && archiveStats.instances > 0"
+				class="flex items-center justify-between gap-3"
+			>
+				<span v-tooltip="archiveStats.folder" class="min-w-0 truncate text-sm text-secondary">
+					{{ formatMessage(messages.archiveLocation, { folder: archiveStats.folder }) }}
+				</span>
+				<Button class="shrink-0" @click="openPath(archiveStats.folder)">
+					<FolderOpenIcon aria-hidden="true" />
+					{{ formatMessage(commonMessages.openFolderButton) }}
+				</Button>
+			</div>
+		</div>
+
 		<div class="flex items-center justify-between gap-4">
 			<div>
 				<h2 class="m-0 text-lg font-semibold text-contrast">
@@ -322,10 +516,7 @@ onMounted(loadOverview)
 					{{ formatMessage(messages.showInFolderListDescription) }}
 				</p>
 			</div>
-			<Toggle
-				id="show-instance-storage-usage"
-				v-model="appearance.showInstanceStorageUsage"
-			/>
+			<Toggle id="show-instance-storage-usage" v-model="appearance.showInstanceStorageUsage" />
 		</div>
 
 		<div class="flex flex-col gap-2.5">
@@ -355,7 +546,11 @@ onMounted(loadOverview)
 						}}
 					</p>
 					<div class="flex flex-col gap-1.5">
-						<SmartClickable v-for="entry in usage" :key="entry.instance_id" class="[--active-scale:0.99]">
+						<SmartClickable
+							v-for="entry in usage"
+							:key="entry.instance_id"
+							class="[--active-scale:0.99]"
+						>
 							<template #clickable>
 								<router-link
 									class="no-click-animation"
@@ -390,7 +585,12 @@ onMounted(loadOverview)
 											:key="segment.key"
 											v-tooltip="segmentTooltip(segment)"
 											class="h-full"
-											:style="{ flexGrow: segment.bytes, flexBasis: '0%', minWidth: '2px', background: segment.color }"
+											:style="{
+												flexGrow: segment.bytes,
+												flexBasis: '0%',
+												minWidth: '2px',
+												background: segment.color,
+											}"
 										/>
 									</div>
 								</div>
@@ -410,6 +610,12 @@ onMounted(loadOverview)
 												action: () => openInstanceSettings(entry.instance_id),
 											},
 											{
+												id: 'archive',
+												label: formatMessage(messages.archiveAction),
+												disabled: isArchiveBusy(entry.instance_id),
+												action: () => archiveEntry(entry),
+											},
+											{
 												id: 'delete',
 												label: formatMessage(commonMessages.deleteLabel),
 												tone: 'red',
@@ -426,6 +632,10 @@ onMounted(loadOverview)
 											<SettingsIcon aria-hidden="true" />
 											{{ formatMessage(commonMessages.settingsLabel) }}
 										</template>
+										<template #archive>
+											<ArchiveIcon aria-hidden="true" />
+											{{ formatMessage(messages.archiveAction) }}
+										</template>
 										<template #delete>
 											<TrashIcon aria-hidden="true" />
 											{{ formatMessage(commonMessages.deleteLabel) }}
@@ -441,6 +651,27 @@ onMounted(loadOverview)
 	</div>
 </template>
 <style scoped>
+.storage-refresh-bar__fill {
+	animation: storage-refresh-slide 1.1s ease-in-out infinite;
+}
+
+@keyframes storage-refresh-slide {
+	from {
+		transform: translateX(-100%);
+	}
+	to {
+		transform: translateX(300%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.storage-refresh-bar__fill {
+		animation: none;
+		width: 100%;
+		opacity: 0.6;
+	}
+}
+
 .clickable-card:has([data-no-card-click]:hover) {
 	--hover-brightness: 1;
 }

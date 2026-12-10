@@ -1,5 +1,5 @@
 /**
- * Modrinth Studios addition: Pterodactyl activity log → Archon action log.
+ * Sylvite addition: Pterodactyl activity log → Archon action log.
  */
 import type { Archon } from '@modrinth/api-client'
 
@@ -15,7 +15,10 @@ type PteroActivity = {
 	properties: Record<string, unknown>
 	timestamp: string
 	relationships?: {
-		actor?: { object: string; attributes: { uuid: string; username: string; image?: string } } | null
+		actor?: {
+			object: string
+			attributes: { uuid: string; username: string; image?: string }
+		} | null
 	}
 }
 
@@ -83,12 +86,18 @@ export const HIDDEN_BY_DEFAULT = new Set(['server:file.read'])
 function describe(p: Record<string, unknown>): string | null {
 	const files = Array.isArray(p.files)
 		? (p.files as unknown[]).map((f) =>
-				typeof f === 'object' && f ? `${(f as { from?: string }).from} → ${(f as { to?: string }).to}` : String(f),
+				typeof f === 'object' && f
+					? `${(f as { from?: string }).from} → ${(f as { to?: string }).to}`
+					: String(f),
 			)
 		: null
 	const parts = [
 		typeof p.file === 'string' ? p.file : null,
-		files?.length ? (files.length > 3 ? `${files.slice(0, 3).join(', ')} +${files.length - 3}` : files.join(', ')) : null,
+		files?.length
+			? files.length > 3
+				? `${files.slice(0, 3).join(', ')} +${files.length - 3}`
+				: files.join(', ')
+			: null,
 		typeof p.name === 'string' ? p.name : null,
 		typeof p.email === 'string' ? p.email : null,
 		typeof p.variable === 'string' ? `${p.variable}: ${p.old ?? ''} → ${p.new ?? ''}` : null,
@@ -133,7 +142,9 @@ function mapEvent(activity: PteroActivity): Mapped[] {
 		case 'power.kill':
 			return [{ action: 'server_killed' }]
 		case 'console.command':
-			return [{ action: 'console_command_executed', metadata: { command: String(p.command ?? '') } }]
+			return [
+				{ action: 'console_command_executed', metadata: { command: String(p.command ?? '') } },
+			]
 		case 'file.write':
 			return [{ action: 'file_edited', metadata: { path: joinPath('', p.file) } }]
 		case 'file.uploaded':
@@ -246,9 +257,13 @@ export async function listActivity(
 	}
 
 	const filtered = data.filter((entry) => {
-		if (filter?.users?.length && !filter.users.includes((entry.actor as { user_id: string }).user_id))
+		if (
+			filter?.users?.length &&
+			!filter.users.includes((entry.actor as { user_id: string }).user_id)
+		)
 			return false
-		if (filter?.actions?.length && !filter.actions.includes(entry.action.action as never)) return false
+		if (filter?.actions?.length && !filter.actions.includes(entry.action.action as never))
+			return false
 		return true
 	})
 

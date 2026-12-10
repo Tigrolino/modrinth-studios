@@ -58,7 +58,7 @@ async fn spawn(mut command: SandboxCommand) -> Result<crate::SandboxChild> {
     if let Some(directory) = command.working_directory {
         builder.current_dir(directory);
     }
-    // Modrinth Studios: don't open a console window for console programs
+    // Sylvite: don't open a console window for console programs
     // (like local servers) started from the app.
     #[cfg(windows)]
     builder.creation_flags(0x0800_0000);

@@ -3416,9 +3416,6 @@
   "app.shared-instance.lock-notice.title": {
     "message": "共用實例已鎖定"
   },
-  "app.sidebar.playing-as": {
-    "message": "目前遊玩帳號"
-  },
   "app.skins.add-button": {
     "message": "新增外觀"
   },

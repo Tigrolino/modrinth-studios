@@ -1,5 +1,5 @@
 /**
- * Modrinth Studios addition: backups of servers on this PC, in the shapes the
+ * Sylvite addition: backups of servers on this PC, in the shapes the
  * hosting UI's Backups page expects.
  */
 import type { Archon } from '@modrinth/api-client'

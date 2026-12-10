@@ -1,6 +1,6 @@
 import type { Archon } from '@modrinth/api-client'
 
-/** Full address for a hosting domain: Modrinth subdomains get `.modrinth.gg`, custom domains (Studio / Pterodactyl) are used as-is. */
+/** Full address for a hosting domain: Modrinth subdomains get `.modrinth.gg`, custom domains (Sylvite / Pterodactyl) are used as-is. */
 export function formatHostingDomain(domain: string) {
 	return domain.includes('.') ? domain : `${domain}.modrinth.gg`
 }
@@ -16,23 +16,23 @@ export function getHostingServerAddress(
 	return net.port && net.port !== 25565 ? `${host}:${net.port}` : host
 }
 
-/** Modrinth Studios: true for self-hosted Pterodactyl servers shown in Hosting. */
+/** Sylvite: true for self-hosted Pterodactyl servers shown in Hosting. */
 export function isPterodactylServerId(serverId: string | null | undefined) {
 	return String(serverId ?? '').startsWith('ptero-')
 }
 
-/** Modrinth Studios: true for servers Sylvite hosts on this PC. */
+/** Sylvite: true for servers Sylvite hosts on this PC. */
 export function isLocalServerId(serverId: string | null | undefined) {
 	return String(serverId ?? '').startsWith('local-')
 }
 
-/** Modrinth Studios: any server that isn't on Modrinth Hosting (no billing, sharing or support). */
+/** Sylvite: any server that isn't on Modrinth Hosting (no billing, sharing or support). */
 export function isSelfHostedServerId(serverId: string | null | undefined) {
 	return isPterodactylServerId(serverId) || isLocalServerId(serverId)
 }
 
 /**
- * Modrinth Studios: loaders a Pterodactyl server can switch to. Single-jar loaders
+ * Sylvite: loaders a Pterodactyl server can switch to. Single-jar loaders
  * (vanilla, Fabric, Paper, Purpur) can be dropped in by Studio; Forge, NeoForge
  * and Quilt only when the egg already is that loader.
  */

@@ -255,7 +255,7 @@ onBeforeUnmount(flushQuickInstanceCount)
 </script>
 
 <template>
-	<!-- Modrinth Studios: Play mode lives at the top of Features -->
+	<!-- Sylvite: Play mode lives at the top of Features -->
 	<PlayModeSettings />
 
 	<section class="mt-6 border-0 border-b border-solid border-surface-4 pb-6">

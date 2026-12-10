@@ -1,11 +1,5 @@
 <script setup lang="ts">
-/**
- * Modrinth Studios: the client tabs of a client installation, laid out like
- * Modrinth's own instance tabs (toolbar on top, list underneath):
- * - Horizon: Home, Content (Horizon's registry) and Patch notes
- * - NoRisk: News and NoRisk mods (the pack's own mods)
- * - Lunar, LabyMod: News
- */
+/** The client tabs of a client installation: Horizon gets Home, Content and Patch notes; NoRisk gets News and its mods; Lunar and LabyMod get News. */
 import {
 	CheckIcon,
 	DownloadIcon,
@@ -25,7 +19,6 @@ import {
 	NewsArticleCard,
 } from '@modrinth/ui'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
-import { openUrl } from '@/platform/studio-client-desktop'
 import dayjs from 'dayjs'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -34,6 +27,8 @@ import {
 	findRunningClientTask,
 	runClientPrepare,
 } from '@/components/ui/download-manager/studio-client-tasks'
+import HelpTip from '@/features/studio-clients/HelpTip.vue'
+import { useClientAccount } from '@/features/studio-clients/use-client-account'
 import {
 	clientLogo,
 	clientMeta,
@@ -42,9 +37,8 @@ import {
 	noriskSignedIn,
 	noriskSignIn,
 } from '@/helpers/studio-clients'
-import HelpTip from '@/features/studio-clients/HelpTip.vue'
-import { useClientAccount } from '@/features/studio-clients/use-client-account'
 import { showInstanceInFolder } from '@/helpers/utils.js'
+import { openUrl } from '@/platform/studio-client-desktop'
 import { injectAppEvents } from '@/providers/app-events'
 
 import { injectInstancePage } from '../instance-context'
@@ -70,18 +64,18 @@ const meta = computed(() => clientMeta(install.value?.client))
 const kind = computed(() => install.value?.client ?? null)
 
 /** Which tab this is. */
-const view = computed<
-	'home' | 'content' | 'patch-notes' | 'news' | 'pack-mods' | 'cosmetics'
->(() => {
-	const section = String(route.params.section ?? '')
-	if (section === 'cosmetics') return 'cosmetics'
-	if (kind.value === 'horizon') {
-		if (section === 'news') return 'patch-notes'
-		return section === 'content' ? 'content' : 'home'
-	}
-	if (kind.value === 'norisk' && section === 'mods') return 'pack-mods'
-	return 'news'
-})
+const view = computed<'home' | 'content' | 'patch-notes' | 'news' | 'pack-mods' | 'cosmetics'>(
+	() => {
+		const section = String(route.params.section ?? '')
+		if (section === 'cosmetics') return 'cosmetics'
+		if (kind.value === 'horizon') {
+			if (section === 'news') return 'patch-notes'
+			return section === 'content' ? 'content' : 'home'
+		}
+		if (kind.value === 'norisk' && section === 'mods') return 'pack-mods'
+		return 'news'
+	},
+)
 
 const search = ref('')
 watch([instanceId, view], () => {
@@ -377,7 +371,9 @@ const searchPlaceholder = computed(() => {
 								>
 									<div class="flex min-w-0 flex-1 flex-col">
 										<span class="flex items-center gap-2">
-											<span class="truncate text-base font-bold text-contrast">{{ item.title }}</span>
+											<span class="truncate text-base font-bold text-contrast">{{
+												item.title
+											}}</span>
 											<span
 												v-if="i === 0 && !search.trim()"
 												class="rounded-full bg-brand-highlight px-2 py-0.5 text-xs font-semibold text-brand"
@@ -426,14 +422,20 @@ const searchPlaceholder = computed(() => {
 													v-for="ref in entry.refs"
 													:key="ref"
 													class="cursor-pointer border-0 bg-transparent p-0 text-xs font-semibold text-secondary hover:text-brand hover:underline"
-													@click="openUrl(`https://github.com/horizon-rust/horizon/issues/${ref.slice(1)}`)"
+													@click="
+														openUrl(
+															`https://github.com/horizon-rust/horizon/issues/${ref.slice(1)}`,
+														)
+													"
 												>
 													{{ ref }}
 												</button>
 											</li>
 										</ul>
 										<button
-											v-if="section.items.length > 12 && !expandedSections.has(`${i}:${section.title}`)"
+											v-if="
+												section.items.length > 12 && !expandedSections.has(`${i}:${section.title}`)
+											"
 											class="mt-2 cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold text-brand hover:underline"
 											@click="expandSection(`${i}:${section.title}`)"
 										>

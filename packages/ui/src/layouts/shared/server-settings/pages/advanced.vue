@@ -261,17 +261,17 @@ import SaveBanner from '#ui/components/servers/SaveBanner.vue'
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
 import { useServerPermissions } from '#ui/composables/server-permissions'
 import { injectServerSettings } from '#ui/layouts/shared/server-settings/providers/server-settings'
-import { isPterodactylServerId } from '#ui/utils/servers'
 import {
 	injectModrinthClient,
 	injectModrinthServerContext,
 	injectNotificationManager,
 } from '#ui/providers'
+import { isPterodactylServerId } from '#ui/utils/servers'
 
 const { addNotification } = injectNotificationManager()
 const { server, serverId, worldId } = injectModrinthServerContext()
 const { isApp } = injectServerSettings()
-// Modrinth Studios: Pterodactyl servers use the panel password and egg-defined startup.
+// Sylvite: Pterodactyl servers use the panel password and egg-defined startup.
 const isPtero = isPterodactylServerId(serverId)
 const client = injectModrinthClient()
 const queryClient = useQueryClient()

@@ -239,18 +239,6 @@
   "button.upload-image": {
     "defaultMessage": "Muat naik gambar"
   },
-  "changelog.justNow": {
-    "defaultMessage": "Tadi"
-  },
-  "changelog.product.app": {
-    "defaultMessage": "Aplikasi"
-  },
-  "changelog.product.hosting": {
-    "defaultMessage": "Hosting"
-  },
-  "changelog.product.web": {
-    "defaultMessage": "Platform"
-  },
   "collections.label.private": {
     "defaultMessage": "Peribadi"
   },
@@ -3704,33 +3692,6 @@
   "servers.installing-banner.error.header": {
     "defaultMessage": "Pemasangan gagal"
   },
-  "servers.list-empty.already-have-server-label": {
-    "defaultMessage": "Sudah mempunyai pelayan?"
-  },
-  "servers.list-empty.modrinth-hosting-label": {
-    "defaultMessage": "Modrinth Hosting"
-  },
-  "servers.list-empty.new-server-button": {
-    "defaultMessage": "Pelayan baharu"
-  },
-  "servers.list-empty.no-servers-description": {
-    "defaultMessage": "Pasang mod, jemput rakan dan main bersama-sama, semuanya dari Modrinth App."
-  },
-  "servers.list-empty.one-click-mod-installs-description": {
-    "defaultMessage": "Pilih mod kegemaran anda dan kami uruskan selebihnya."
-  },
-  "servers.list-empty.one-click-mod-installs-title": {
-    "defaultMessage": "Pemasangan mod sekali klik"
-  },
-  "servers.list-empty.play-with-friends-title": {
-    "defaultMessage": "Main bersama rakan"
-  },
-  "servers.list-empty.simple-setup-description": {
-    "defaultMessage": "Sediakan pelayan anda seperti dunia ekapemain."
-  },
-  "servers.list-empty.simple-setup-title": {
-    "defaultMessage": "Persediaan yang mudah"
-  },
   "servers.listing.copied-label": {
     "defaultMessage": "Disalin"
   },
@@ -4749,4 +4710,3 @@
     "defaultMessage": "Jenis"
   }
 }
-

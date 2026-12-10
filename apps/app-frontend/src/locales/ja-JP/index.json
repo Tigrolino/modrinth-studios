@@ -3455,9 +3455,6 @@
   "app.shared-instance.lock-notice.title": {
     "message": "共有インスタンスはロックされています"
   },
-  "app.sidebar.playing-as": {
-    "message": "プレイ中のアカウント"
-  },
   "app.skins.add-button": {
     "message": "スキンを追加"
   },

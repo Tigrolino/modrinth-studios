@@ -40,3 +40,44 @@ export const libraryInstanceMessages = defineMessages({
 		defaultMessage: 'Shared by you',
 	},
 })
+
+export const archiveMessages = defineMessages({
+	archive: { id: 'app.library.instance.action.archive', defaultMessage: 'Archive' },
+	archiving: { id: 'app.library.instance.archiving', defaultMessage: 'Archiving...' },
+	restore: { id: 'app.library.instance.action.restore', defaultMessage: 'Restore' },
+	restoring: { id: 'app.library.instance.restoring', defaultMessage: 'Restoring...' },
+	restoreWithName: {
+		id: 'app.library.instance.restore-with-name',
+		defaultMessage: 'Restore {name}',
+	},
+	archivedBadge: {
+		id: 'app.library.instance.archived-badge',
+		defaultMessage: 'Archived · {size}',
+	},
+	deleteForGood: {
+		id: 'app.library.instance.action.delete-archived',
+		defaultMessage: 'Delete',
+	},
+	swapTitle: {
+		id: 'app.library.instance.archive-swap.title',
+		defaultMessage: 'Swap with the one in your library?',
+	},
+	swapDescription: {
+		id: 'app.library.instance.archive-swap.description',
+		defaultMessage:
+			'A copy of {name} is already in your library, for example because it was downloaded again. Swapping puts that copy in the archive and brings this one back. Nothing is deleted, and you can swap back any time.',
+	},
+	swapButton: {
+		id: 'app.library.instance.archive-swap.button',
+		defaultMessage: 'Swap',
+	},
+	linksNotRestoredTitle: {
+		id: 'app.library.instance.links-not-restored.title',
+		defaultMessage: '{name} is back, but some shortcuts are missing',
+	},
+	linksNotRestoredText: {
+		id: 'app.library.instance.links-not-restored.text',
+		defaultMessage:
+			'{count, plural, one {A shortcut to another folder} other {# shortcuts to other folders}} couldn’t be recreated: {links}. The folders they pointed to weren’t touched, so you can make the shortcuts again yourself.',
+	},
+})

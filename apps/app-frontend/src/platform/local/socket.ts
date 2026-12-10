@@ -1,8 +1,4 @@
-/**
- * Modrinth Studios addition: a WebSocket look-alike that speaks Archon's
- * console protocol to the hosting UI, fed by the local server engine's
- * events. Also hosts the fake Archon `/sync` stream for local servers.
- */
+/** A WebSocket look-alike speaking Archon's console protocol, fed by the local engine. Also feeds `/sync`. */
 import type { Archon } from '@modrinth/api-client'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 
@@ -163,7 +159,7 @@ export class LocalConsoleSocket {
 				ram_usage_bytes: stats.memory_bytes ?? 0,
 				ram_total_bytes: stats.memory_limit_bytes || 1,
 				storage_usage_bytes: stats.disk_bytes,
-				storage_total_bytes: stats.disk_bytes || 1,
+				storage_total_bytes: stats.disk_limit_bytes ?? 0,
 				net_tx_bytes: 0,
 				net_rx_bytes: 0,
 			})

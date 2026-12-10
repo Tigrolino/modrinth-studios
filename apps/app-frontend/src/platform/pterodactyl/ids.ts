@@ -1,9 +1,4 @@
-/**
- * Modrinth Studios addition: Pterodactyl servers are given synthetic ids of
- * the form `ptero-<panelId>-<identifier>` so the hosting UI can treat them
- * like any other server id. Requests that target them are intercepted by
- * PterodactylFeature (see feature.ts) before they reach Modrinth's backends.
- */
+/** Pterodactyl servers get `ptero-<panelId>-<identifier>` ids; PterodactylFeature intercepts their requests. */
 
 export const PTERO_WORLD_ID = 'default'
 const HOST_SUFFIX = '.ptero.studio.invalid'

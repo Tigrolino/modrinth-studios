@@ -49,7 +49,7 @@ import LaunchHooksSettings from '@/features/settings/instance-defaults/launch-ho
 import SandboxSettings from '@/features/settings/instance-defaults/sandbox-settings.vue'
 import WindowSettings from '@/features/settings/instance-defaults/window-settings.vue'
 import type { InstanceDefaultsTab } from '@/features/settings/settings-actions'
-// Modrinth Studios addition, see StorageSettings.vue
+// Sylvite addition, see StorageSettings.vue
 import StorageSettings from '@/features/settings/syncing/StorageSettings.vue'
 import SyncingSettings from '@/features/settings/syncing/syncing-settings.vue'
 import ResourceManagementSettings from '@/features/settings/system/resource-management-settings/index.vue'
@@ -213,7 +213,7 @@ const tabs = [
 		content: ResourceManagementSettings,
 	},
 	{
-		// Modrinth Studios addition — see StorageSettings.vue
+		// Sylvite addition — see StorageSettings.vue
 		name: defineMessage({
 			id: 'app.settings.tabs.storage',
 			defaultMessage: 'Storage',
@@ -296,15 +296,7 @@ const { data: appInfo } = useQuery({
 	staleTime: Infinity,
 })
 
-// Modrinth Studios addition: the official Modrinth App doesn't publish a
-// simple version number to track against — its own package.json/Cargo.toml
-// always read "1.0.0-local" in source (a real version only gets stamped in
-// at their own release-build time, not committed to the repo), and
-// modrinth.com/app itself just calls it a rolling "Beta Release" with no
-// version shown. The one fact that's actually verifiable is the exact
-// upstream commit this fork last synced with — shown here (with a link to
-// it on GitHub) instead of a version number that doesn't really exist.
-// Update this pair whenever pulling newer upstream changes in.
+// Sylvite addition: the upstream commit this fork last synced with. Update it after pulling upstream changes.
 const UPSTREAM_BASE_COMMIT = 'e949f1b2e'
 const UPSTREAM_BASE_DATE = '2026-11-05'
 function openUpstreamCommit() {

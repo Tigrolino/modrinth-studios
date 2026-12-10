@@ -18,7 +18,7 @@ import EventInlineText from './EventInlineText.vue'
 
 defineProps<{
 	rawAction: string
-	/** Modrinth Studios: readable name for panel events Archon doesn't know. */
+	/** Sylvite: readable name for panel events Archon doesn't know. */
 	label?: string | null
 	detail?: string | null
 }>()

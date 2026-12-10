@@ -21,14 +21,14 @@ const messages = defineMessages({
 })
 
 const { data: modrinthNews, error } = useQuery(newsArticlesQueryOptions())
-// Modrinth Studios: our own update articles, in the same list.
+// Sylvite: our own update articles, in the same list.
 const { data: studioNews } = useQuery(studioArticlesQueryOptions())
 
 watch(error, (error) => {
 	if (error) console.error('Failed to fetch news articles', error)
 })
 
-/** Studios and Modrinth articles together, newest first. */
+/** Sylvite and Modrinth articles together, newest first. */
 const news = computed<AppArticle[]>(() =>
 	[...(studioNews.value ?? []), ...(modrinthNews.value ?? []).map(modrinthArticle)]
 		.sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0))
@@ -42,7 +42,7 @@ const news = computed<AppArticle[]>(() =>
 			{{ formatMessage(messages.news) }}
 		</h3>
 		<div class="space-y-4 flex flex-col items-center w-full">
-			<!-- Modrinth Studios: articles open in the app instead of the browser -->
+			<!-- Sylvite: articles open in the app instead of the browser -->
 			<div
 				v-for="item in news"
 				:key="`${item.source}:${item.slug}`"

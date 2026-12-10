@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 
 import { useAppEvent } from '@/composables/use-app-event'
 import { handleSevereError } from '@/composables/use-error.js'
+import { isInstanceArchiveBusy } from '@/features/library/archived-instances/use-archived-instances'
 import { kill, run } from '@/helpers/instance'
 import { get_by_instance_id } from '@/helpers/process'
 import type { GameInstance } from '@/helpers/types'
@@ -39,6 +40,7 @@ export function useInstanceActions(
 			(currentEvent.value === 'launched' && !playing.value),
 	)
 	const installing = computed(() => instance.value.install_stage.includes('installing'))
+	const archiving = computed(() => isInstanceArchiveBusy(instance.value.id))
 
 	const navigate = async (to: Parameters<typeof router.push>[0]) => {
 		if (options.beforeNavigate && !options.beforeNavigate()) return
@@ -52,7 +54,8 @@ export function useInstanceActions(
 
 	const play = async (event: MouseEvent | null) => {
 		event?.stopPropagation()
-		if (instance.value.launch_blocked || installing.value || modLoading.value) return
+		if (instance.value.launch_blocked || installing.value || modLoading.value || archiving.value)
+			return
 		loading.value = true
 		await run(instance.value.id).catch((err) =>
 			handleSevereError(err, { instanceId: instance.value.id }),
@@ -68,7 +71,7 @@ export function useInstanceActions(
 	}
 
 	const seeInstance = async () => {
-		if (installing.value) return
+		if (installing.value || archiving.value) return
 		await navigate(`/instance/${encodeURIComponent(instance.value.id)}`)
 	}
 
@@ -77,7 +80,8 @@ export function useInstanceActions(
 	}
 
 	const addContent = async () => {
-		if (instance.value.content_locked || installing.value || modLoading.value) return
+		if (instance.value.content_locked || installing.value || modLoading.value || archiving.value)
+			return
 		await navigate({
 			path: `/browse/${instance.value.loader === 'vanilla' ? 'datapack' : 'mod'}`,
 			query: { i: instance.value.id },
@@ -110,6 +114,7 @@ export function useInstanceActions(
 		loading,
 		modLoading,
 		installing,
+		archiving,
 		checkProcess,
 		play,
 		stop,

@@ -1,6 +1,6 @@
-name: Modrinth Studios release
+name: Sylvite release
 
-# Modrinth Studios addition. This is a new, self-contained workflow — it
+# Sylvite addition. This is a new, self-contained workflow — it
 # does not touch or reuse Modrinth's own theseus-build.yml/theseus-release.yml,
 # which are wired to Modrinth's private S3 bucket and code-signing certs we
 # don't have. Push a tag like `studio-v1.4.0` to build the app for Windows,
@@ -115,7 +115,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Set up app-lib environment
-        # Modrinth Studios addition: packages/app-lib/build.rs bakes these
+        # Sylvite addition: packages/app-lib/build.rs bakes these
         # URLs into the binary at compile time via `env!(...)`, reading them
         # from a `.env` file (see build.rs's `dotenvy::dotenv_iter()` call).
         # Upstream's own CI does this same copy in theseus-build.yml; without

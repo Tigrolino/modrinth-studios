@@ -305,18 +305,6 @@
   "button.upload-image": {
     "defaultMessage": "Ladda upp bild"
   },
-  "changelog.justNow": {
-    "defaultMessage": "Just nu"
-  },
-  "changelog.product.app": {
-    "defaultMessage": "App"
-  },
-  "changelog.product.hosting": {
-    "defaultMessage": "Hosting"
-  },
-  "changelog.product.web": {
-    "defaultMessage": "Plattform"
-  },
   "collection-widget.empty-collection": {
     "defaultMessage": "Den här samlingen är tom."
   },
@@ -5458,39 +5446,6 @@
   },
   "servers.lift-suspension.minutes": {
     "defaultMessage": "Minuter"
-  },
-  "servers.list-empty.already-have-server-label": {
-    "defaultMessage": "Har du redan en server?"
-  },
-  "servers.list-empty.learn-more-link": {
-    "defaultMessage": "Läs mer"
-  },
-  "servers.list-empty.modrinth-hosting-label": {
-    "defaultMessage": "Modrinth Hosting"
-  },
-  "servers.list-empty.new-server-button": {
-    "defaultMessage": "Ny server"
-  },
-  "servers.list-empty.no-servers-description": {
-    "defaultMessage": "Installera moddar, bjud in vänner och spela tillsammans, allt från Modrinth App."
-  },
-  "servers.list-empty.one-click-mod-installs-description": {
-    "defaultMessage": "Välj dina favorit moddar så hanterar vi resten."
-  },
-  "servers.list-empty.one-click-mod-installs-title": {
-    "defaultMessage": "Installera moddar i ett klick"
-  },
-  "servers.list-empty.play-with-friends-title": {
-    "defaultMessage": "Spela med vänner"
-  },
-  "servers.list-empty.sign-in-button": {
-    "defaultMessage": "Logga in på Modrinth"
-  },
-  "servers.list-empty.simple-setup-description": {
-    "defaultMessage": "Ställ in din server precis som en enspelarvärld."
-  },
-  "servers.list-empty.simple-setup-title": {
-    "defaultMessage": "Enkel start"
   },
   "servers.listing.copied-label": {
     "defaultMessage": "Kopierat"

@@ -1,28 +1,6 @@
-//! Modrinth Studios addition: cross-platform helpers for linking one path to
-//! another. Originally built for the shared Minecraft folder feature (now
-//! removed — see `crate::state::shared_folder_reversion`, which still uses
-//! these helpers to detect and undo old links) to make an instance's
-//! `saves`/`config`/`resourcepacks` folders and `options.txt` file actually
-//! *be* the shared profile's copies, rather than separate copies that would
-//! need to be kept in sync.
-//!
-//! - Directories use an NTFS junction on Windows (via the `junction` crate)
-//!   or a symlink everywhere else. A junction was chosen over a real Windows
-//!   directory symlink specifically because symlinks need
-//!   `SeCreateSymbolicLinkPrivilege` — granted to admins, or when Developer
-//!   Mode is on — while junctions work for any user on the same machine, no
-//!   special privilege required. Both are "reparse points" as far as Windows
-//!   and Rust's `std::fs` are concerned, so the rest of the app (the storage
-//!   walk, the file watcher, Explorer, Minecraft itself) sees an ordinary
-//!   folder either way.
-//! - The single `options.txt` file uses a hard link, both on Windows and
-//!   elsewhere — no admin/dev-mode requirement on any platform, and edits to
-//!   either path show up in the other immediately since they're the same
-//!   file on disk under the hood.
-//!
-//! Every function here only ever touches the *link*, never the data on the
-//! other end of it — removing a link never deletes the shared content, only
-//! the local reparse point/hard link pointing at it.
+//! Sylvite addition: linking helpers, kept so `shared_folder_reversion` can find and undo old links.
+//! Directories use a junction on Windows (no admin needed) or a symlink elsewhere; files use hard links.
+//! Removing a link never touches the data it points to.
 
 use std::path::{Path, PathBuf};
 
@@ -59,11 +37,7 @@ fn is_link_sync(path: &Path) -> bool {
     false
 }
 
-/// Resolves what a directory link (junction on Windows, symlink elsewhere)
-/// at `path` currently points to. Only meaningful for the directory links
-/// this module creates — a hard-linked file (options.txt/servers.dat) has no
-/// separate "target" to read, since both paths just name the same
-/// underlying file; callers never need this for those.
+/// Where a directory link at `path` points.
 pub async fn read_link_target(
     path: impl AsRef<Path>,
 ) -> crate::Result<PathBuf> {
@@ -98,11 +72,7 @@ fn remove_link_sync(path: &Path) -> crate::Result<()> {
     let is_dir_link = {
         #[cfg(windows)]
         {
-            // A Windows junction reports as a directory (unlike a Unix
-            // symlink-to-dir, which reports as a symlink) — `remove_dir`
-            // removes just the reparse point without touching its target's
-            // contents, which is exactly what `std::fs::RemoveDirectoryW`
-            // does for a reparse point.
+            // A junction reports as a directory; `remove_dir` removes only the link.
             path.is_dir()
         }
         #[cfg(not(windows))]

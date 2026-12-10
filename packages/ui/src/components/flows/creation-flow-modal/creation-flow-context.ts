@@ -166,7 +166,7 @@ export interface CreationFlowContextValue {
 
 	// Configuration
 	availableLoaders: string[]
-	/** Modrinth Studios: false when the target can't take CurseForge packs (e.g. Pterodactyl). */
+	/** Sylvite: false when the target can't take CurseForge packs (e.g. Pterodactyl). */
 	curseforgeEnabled: boolean
 	showSnapshotToggle: boolean
 	disableClose: boolean
@@ -196,7 +196,7 @@ export interface CreationFlowContextValue {
 	instanceIconPath: Ref<string | null>
 	randomizeInstanceIcon: (() => Promise<GeneratedInstanceIcon | null>) | null
 	customizeInstanceIcon: (() => void) | null
-	/** Modrinth Studios: opens the app's "client installation" picker. */
+	/** Sylvite: opens the app's "client installation" picker. */
 	openClientInstallation: (() => void) | null
 
 	// Loader/version state (custom setup)

@@ -1,8 +1,8 @@
-//! Modrinth Studios addition: backups for servers on this PC.
+//! Sylvite addition: backups for servers on this PC.
 //!
-//! Each backup is a zip of the whole server folder, kept next to it in
-//! `<server root>/backups/<backup id>.zip`, with names and settings in
-//! `backups/backups.json`. Automatic backups run while the server runs.
+//! Each backup is a zip of the whole server folder, kept in the server's
+//! backups folder as `<backup id>.zip`, with names and settings in
+//! `backups.json` there. Automatic backups run while the server runs.
 
 use std::collections::HashSet;
 use std::io::Write as _;
@@ -16,7 +16,6 @@ use serde::{Deserialize, Serialize};
 
 use super::runner::{ServerState, supervisor};
 
-const FOLDER: &str = "backups";
 const INDEX: &str = "backups.json";
 /// Backup slots per server, automatic and manual together, unless changed.
 pub const DEFAULT_LIMIT: usize = 20;
@@ -107,7 +106,7 @@ static INDEX_LOCK: LazyLock<tokio::sync::Mutex<()>> =
 static AUTO_RUNNING: LazyLock<Mutex<HashSet<String>>> =
     LazyLock::new(|| Mutex::new(HashSet::new()));
 
-fn active_for(id: &str) -> Vec<BackupOperation> {
+pub(super) fn active_for(id: &str) -> Vec<BackupOperation> {
     ACTIVE
         .lock()
         .map(|a| {
@@ -130,7 +129,7 @@ fn set_active(id: &str, op: Option<BackupOperation>, backup_id: &str) {
 }
 
 fn folder(root: &Path) -> PathBuf {
-    root.join(FOLDER)
+    root.to_path_buf()
 }
 
 fn archive(root: &Path, backup_id: &str) -> anyhow::Result<PathBuf> {

@@ -1,7 +1,5 @@
 <script setup lang="ts">
-/**
- * Modrinth Studios: settings page for Play mode (see features/play-mode/state.ts).
- */
+/** Settings page for Play mode. */
 import { CheckIcon, PlayIcon, SearchIcon } from '@modrinth/assets'
 import { Avatar, Input, Toggle } from '@modrinth/ui'
 import { useQuery } from '@tanstack/vue-query'
@@ -49,24 +47,24 @@ function loaderLabel(instance: { loader: string; game_version: string }) {
 	<section class="border-0 border-b border-solid border-surface-4 pb-6">
 		<div class="flex items-center justify-between gap-4">
 			<div>
-				<h2 id="play-mode-label" class="m-0 flex items-center gap-2 text-lg font-semibold text-contrast">
+				<h2
+					id="play-mode-label"
+					class="m-0 flex items-center gap-2 text-lg font-semibold text-contrast"
+				>
 					<PlayIcon class="size-5 text-brand" />
 					Play mode
 				</h2>
 				<p class="m-0 mt-1 text-secondary">
-					For when you mostly play one instance. The Play button in the sidebar opens that
-					instance as a big play screen with its tabs on top and your recent worlds at the
-					bottom. Your library moves to its own button underneath.
+					For when you mostly play one instance. The Play button in the sidebar opens that instance
+					as a big play screen with its tabs on top and your recent worlds at the bottom. Your
+					library moves to its own button underneath.
 				</p>
 			</div>
 			<Toggle id="play-mode" v-model="state.enabled" aria-labelledby="play-mode-label" />
 		</div>
 	</section>
 
-	<section
-		v-if="state.enabled"
-		class="border-0 border-b border-solid border-surface-4 py-6"
-	>
+	<section v-if="state.enabled" class="border-0 border-b border-solid border-surface-4 py-6">
 		<h2 class="m-0 text-xl font-semibold text-contrast">Default instance</h2>
 		<p class="m-0 mt-1 text-secondary">
 			<template v-if="selected">

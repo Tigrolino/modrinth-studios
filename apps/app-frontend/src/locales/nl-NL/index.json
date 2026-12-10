@@ -3416,9 +3416,6 @@
   "app.shared-instance.lock-notice.reason": {
     "message": "Reden"
   },
-  "app.sidebar.playing-as": {
-    "message": "Spelen als"
-  },
   "app.skins.add-button": {
     "message": "Skin toevoegen"
   },

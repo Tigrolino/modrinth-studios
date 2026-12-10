@@ -1,15 +1,7 @@
 /**
- * Modrinth Studios addition: modpack installs, loader switching and game
- * version changes for Pterodactyl servers.
- *
- * Loaders are installed in one of two ways:
- *  - the egg already is that loader → update its version variables and let
- *    Pterodactyl reinstall (the egg's own install script does the work);
- *  - otherwise, for loaders that ship a single runnable server jar (vanilla,
- *    Paper, Purpur, Fabric) Studio drops that jar in as SERVER_JARFILE and
- *    records an override so the UI knows what's really installed.
- * Forge / NeoForge / Quilt need their installer to run, so switching to them
- * needs an egg of that type (changeable by a panel admin).
+ * Modpack installs, loader and version changes on Pterodactyl. If the egg is that loader, its variables are
+ * updated and it reinstalls; single-jar loaders are dropped in as SERVER_JARFILE. Forge, NeoForge and Quilt
+ * need an egg of that type.
  */
 import type { Archon } from '@modrinth/api-client'
 import { listen } from '@tauri-apps/api/event'
@@ -67,7 +59,9 @@ class InstallProgress {
 
 	fail(error: unknown) {
 		const message =
-			error instanceof Error ? error.message : (error as { message?: string })?.message ?? String(error)
+			error instanceof Error
+				? error.message
+				: ((error as { message?: string })?.message ?? String(error))
 		console.error('[pterodactyl] install failed', error)
 		this.set(null, message)
 		setTimeout(() => setPteroInstallProgress(this.serverId, []), 60_000)
@@ -87,7 +81,8 @@ function runInBackground(progress: InstallProgress, task: () => Promise<void>) {
 
 async function getJson<T>(url: string): Promise<T> {
 	const response = await tauriFetch(url, { method: 'GET' })
-	if (!response.ok) throw new Error(`Request to ${new URL(url).host} failed (HTTP ${response.status})`)
+	if (!response.ok)
+		throw new Error(`Request to ${new URL(url).host} failed (HTTP ${response.status})`)
 	return (await response.json()) as T
 }
 
@@ -153,7 +148,9 @@ async function purpurJar(mc: string, build: string | null): Promise<JarSource> {
 	}
 }
 
-const JAR_LOADERS: Partial<Record<PteroFlavor, (mc: string, v: string | null) => Promise<JarSource>>> = {
+const JAR_LOADERS: Partial<
+	Record<PteroFlavor, (mc: string, v: string | null) => Promise<JarSource>>
+> = {
 	vanilla: (mc) => vanillaJar(mc),
 	fabric: fabricJar,
 	paper: paperJar,
@@ -212,20 +209,22 @@ function flavorFromModloader(loader: string): PteroFlavor {
 
 function prettyFlavor(flavor: PteroFlavor) {
 	return (
-		{ neoforge: 'NeoForge', forge: 'Forge', quilt: 'Quilt', fabric: 'Fabric', paper: 'Paper', purpur: 'Purpur' } as Record<
-			string,
-			string
-		>
-	)[flavor] ?? 'Vanilla'
+		(
+			{
+				neoforge: 'NeoForge',
+				forge: 'Forge',
+				quilt: 'Quilt',
+				fabric: 'Fabric',
+				paper: 'Paper',
+				purpur: 'Purpur',
+			} as Record<string, string>
+		)[flavor] ?? 'Vanilla'
+	)
 }
 
 type LoaderPlan = () => Promise<void>
 
-/**
- * Works out how to put `flavor` (mc `mc`, loader version `loader`) on the
- * server and returns the function that does it. Throws up front when it's
- * impossible, so modpack installs can fail before touching any files.
- */
+/** How to put `flavor` on the server. Throws up front when it's impossible. */
 async function planLoader(
 	info: PteroServerInfo,
 	flavor: PteroFlavor,
@@ -233,7 +232,9 @@ async function planLoader(
 	loader: string | null,
 ): Promise<LoaderPlan> {
 	if (info.flavor === 'pumpkin' || info.eggFlavor === 'pumpkin') {
-		throw new Error('Pumpkin servers run their own server software; loaders and modpacks don\'t apply.')
+		throw new Error(
+			"Pumpkin servers run their own server software; loaders and modpacks don't apply.",
+		)
 	}
 	if (info.flavor === 'proxy') throw new Error("Proxy servers can't run a Minecraft loader.")
 
@@ -242,7 +243,8 @@ async function planLoader(
 		names.map((n) => variables.find((v) => v.env_variable === n && v.is_editable)).find(Boolean)
 
 	// 1. The egg already is this loader: change its variables and reinstall.
-	const sameEgg = info.eggFlavor === flavor || (flavor === 'vanilla' && info.eggFlavor === 'unknown')
+	const sameEgg =
+		info.eggFlavor === flavor || (flavor === 'vanilla' && info.eggFlavor === 'unknown')
 	const mcVar = editable(MC_VARIABLES)
 	if (sameEgg && mcVar) {
 		return async () => {
@@ -256,7 +258,11 @@ async function planLoader(
 				await setVariable(info, loaderVar.env_variable, value)
 			}
 			await deleteFiles(info.ref, [LOADER_OVERRIDE_PATH]).catch(() => undefined)
-			await pteroRequest(info.ref.panelId, 'POST', `/servers/${info.ref.identifier}/settings/reinstall`)
+			await pteroRequest(
+				info.ref.panelId,
+				'POST',
+				`/servers/${info.ref.identifier}/settings/reinstall`,
+			)
 		}
 	}
 
@@ -269,7 +275,10 @@ async function planLoader(
 				`This egg doesn't start a server jar, so Sylvite can't put ${prettyFlavor(flavor)} on it. Ask a panel admin to switch the egg.`,
 			)
 		}
-		const jarName = (jarVar?.server_value || jarVar?.default_value || 'server.jar').replace(/^\/+/, '')
+		const jarName = (jarVar?.server_value || jarVar?.default_value || 'server.jar').replace(
+			/^\/+/,
+			'',
+		)
 		const source = await resolveJar(mc, loader)
 		return async () => {
 			await pteroRequest(info.ref.panelId, 'POST', `/servers/${info.ref.identifier}/power`, {
@@ -337,7 +346,11 @@ async function mrpackDependencies(source: { url?: string; versionId?: string }) 
 	if (source.versionId) {
 		const version = await labrinth<LabrinthVersion>(`/version/${source.versionId}`)
 		const loader = version.loaders.find((l) => l !== 'minecraft') ?? 'vanilla'
-		return { flavor: flavorFromModloader(loader), mc: version.game_versions[0] ?? null, loader: null }
+		return {
+			flavor: flavorFromModloader(loader),
+			mc: version.game_versions[0] ?? null,
+			loader: null,
+		}
 	}
 	return null
 }
@@ -401,11 +414,7 @@ async function removePreviousModpack(info: PteroServerInfo) {
 	if (paths.length) await deleteFiles(info.ref, paths).catch(() => undefined)
 }
 
-/**
- * Archon's `soft_override: false` means a full reset: everything on the server
- * is erased (backups are kept by the panel). Studio's own settings and an
- * already-accepted EULA survive.
- */
+/** `soft_override: false` erases the server; Sylvite's settings and an accepted EULA survive. */
 export async function wipeServer(info: PteroServerInfo) {
 	await pteroRequest(info.ref.panelId, 'POST', `/servers/${info.ref.identifier}/power`, {
 		body: { signal: 'kill' },
@@ -663,7 +672,9 @@ export async function gameVersionPreview(
 		const current = versionById.get(plan.currentVersionId)
 		const base = {
 			current_version: current ? { id: current.id, version_number: current.version_number } : null,
-			new_version: plan.next ? { id: plan.next.id, version_number: plan.next.version_number } : null,
+			new_version: plan.next
+				? { id: plan.next.id, version_number: plan.next.version_number }
+				: null,
 			file_name: plan.filename,
 			project_id: plan.projectId,
 			project: project
@@ -689,16 +700,19 @@ export async function gameVersionPreview(
 	}
 }
 
-/** Content files that Studio can't match to a Modrinth project. */
+/** Content files that Sylvite can't match to a Modrinth project. */
 async function getUntrackedCount(info: PteroServerInfo): Promise<number> {
 	const addons = await getAddons(info, new URLSearchParams())
 	return (addons.addons ?? []).filter((a) => !a.project_id).length
 }
 
 export async function changeGameVersion(info: PteroServerInfo, gameVersion: string): Promise<void> {
-	const flavor = info.flavor === 'unknown' || info.flavor === 'spigot' ? info.eggFlavor : info.flavor
+	const flavor =
+		info.flavor === 'unknown' || info.flavor === 'spigot' ? info.eggFlavor : info.flavor
 	if (flavor === 'spigot') {
-		throw new Error('Spigot builds have to be compiled; change MINECRAFT_VERSION on the panel and reinstall.')
+		throw new Error(
+			'Spigot builds have to be compiled; change MINECRAFT_VERSION on the panel and reinstall.',
+		)
 	}
 	const plans = await planGameVersion(info, gameVersion)
 	const keepLoader = flavor === 'fabric' || flavor === 'quilt' ? info.loaderVersion : null

@@ -599,7 +599,7 @@ pub async fn files_save_external<R: Runtime>(
     }
 }
 
-/// Modrinth Studios addition: saves a file or backup of a server on this PC
+/// Sylvite addition: saves a file or backup of a server on this PC
 /// to the place picked with `files_select_external`.
 #[tauri::command]
 pub async fn files_save_local_server<R: Runtime>(

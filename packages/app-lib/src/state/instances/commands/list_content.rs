@@ -1377,20 +1377,7 @@ async fn linked_modpack_ids_for_instance(
     Ok(linked_modpack_ids(&link))
 }
 
-// Modrinth Studios addition: some launchers (observed from Prism Launcher
-// imports) can leave `ManagedPackID`/`ManagedPackVersionID` present in an
-// instance's config but blank — e.g. `ManagedPackID=` with nothing after the
-// `=` — rather than omitting the keys entirely. That deserializes to
-// `Some("")`, not `None`, so every branch below used to treat it exactly like
-// a real link and try to look up a project with an empty ID, which always
-// "succeeds" at parsing but never finds a project — surfacing to the user as
-// a permanent "Linked modpack project  not found" error (note the blank
-// spot) on an otherwise perfectly fine imported instance, with no in-app way
-// to clear it. Filtering out blank IDs here, in the one place every
-// `InstanceLink` variant funnels through before a lookup is even attempted,
-// means an instance like that is correctly treated as having no modpack link
-// at all (same as if the keys had been absent), regardless of which import
-// path let the blank value through.
+// Sylvite addition: blank modpack ids (e.g. `ManagedPackID=` from Prism) mean no link.
 fn non_empty(id: &str) -> Option<&str> {
     let trimmed = id.trim();
     if trimmed.is_empty() {

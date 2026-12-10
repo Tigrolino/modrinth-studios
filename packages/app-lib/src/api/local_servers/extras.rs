@@ -1,4 +1,4 @@
-//! Modrinth Studios addition: extras for servers on this PC.
+//! Sylvite addition: extras for servers on this PC.
 //!
 //! - Geyser + Floodgate, so Bedrock players (phones, consoles, Windows
 //!   Bedrock) can join without a Java account.

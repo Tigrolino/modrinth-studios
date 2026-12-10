@@ -1,9 +1,4 @@
-//! Modrinth Studios addition: small grab-bag of app-only commands specific
-//! to this fork — mostly cosmetic/runtime (backgrounds, icons), plus the
-//! occasional thin Tauri wrapper (like the Storage page's usage command)
-//! for real `theseus` (app-lib) functionality that's fork-only and
-//! therefore doesn't belong in an upstream-shared API file. New plugin
-//! file, doesn't touch any upstream module.
+//! App-only commands: backgrounds, icons and thin wrappers for Sylvite-only features.
 
 use crate::api::Result;
 use tauri::{Manager, Runtime};
@@ -21,7 +16,9 @@ pub fn init<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
             studio_apply_pinned_icon,
             studio_instance_storage_usage,
             studio_instance_storage_usage_single,
-            studio_system_storage_overview
+            studio_system_storage_overview,
+            studio_database_backups,
+            studio_clean_database_backups
         ])
         .build()
 }
@@ -39,17 +36,7 @@ async fn copy_into_studio_dir<R: Runtime>(
     let extension =
         source.extension().and_then(|e| e.to_str()).unwrap_or("png");
 
-    // Modrinth Studios addition: this used to always copy to the exact same
-    // filename (e.g. always `background.png`), so picking a *different*
-    // image with the same extension produced the exact same destination
-    // path/URL as before. The webview loads these via convertFileSrc, and
-    // both it and the OS can cache an image by URL — overwriting the file
-    // in place without changing its name meant a fresh pick could silently
-    // keep showing the old file's cached bytes instead of the new one. This
-    // is the "some images just don't work, the same ones work other times"
-    // bug — it depended on cache state, not the image itself. Giving every
-    // copy a unique name guarantees a new URL each time, so there's nothing
-    // stale to serve.
+    // A unique name per copy, so the webview never serves a cached older image at the same URL.
     let unique = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis())
@@ -98,16 +85,8 @@ fn is_video_file(path: &std::path::Path) -> bool {
     })
 }
 
-/// A fresh, empty `$APPCONFIG/studio/<root_name>/<unique>/` directory, with
-/// every previous batch *under that same root* removed first. Each pick
-/// fully replaces its pool (there's no "add one more" — the frontend always
-/// re-sends the whole set), so nothing here should accumulate across repeated
-/// picks the way a single overwritten file naturally would. `root_name` scopes
-/// this per pool type (`"backgrounds"` for images, `"background-videos"` for
-/// video) — using separate roots, rather than one shared folder for both,
-/// matters because switching from Image to Video mode and picking a video
-/// must never delete the previously-picked *image* pool's files (or vice
-/// versa): each pool needs to survive being temporarily not the active mode.
+/// A fresh `$APPCONFIG/studio/<root_name>/<unique>/` folder, after removing earlier batches under that root.
+/// Images and videos use separate roots so each pool survives the other being picked.
 async fn fresh_batch_dir<R: Runtime>(
     app: &tauri::AppHandle<R>,
     root_name: &str,
@@ -156,14 +135,7 @@ async fn copy_images_into(
     Ok(dest_paths)
 }
 
-/// Copies one or more user-picked image files into a fresh
-/// `$APPCONFIG/studio/backgrounds/` batch and returns their destination
-/// paths, so the frontend can reference them with `convertFileSrc` — the
-/// webview can't load arbitrary filesystem paths directly, only ones inside
-/// the asset-protocol scope declared in `apps/app/tauri.conf.json`. Any
-/// non-image path is silently skipped rather than failing the whole pick,
-/// since the file dialog's own extension filter should already keep these
-/// out in normal use.
+/// Copies picked images into a fresh backgrounds batch (inside the asset scope) and returns their paths.
 #[tauri::command]
 pub async fn studio_set_background_images<R: Runtime>(
     app: tauri::AppHandle<R>,
@@ -178,11 +150,7 @@ pub async fn studio_set_background_images<R: Runtime>(
     copy_images_into(&batch_dir, &sources).await
 }
 
-/// Same idea as `studio_set_background_images`, but for every image file
-/// found directly inside a user-picked folder (not recursive — subfolders
-/// aren't descended into). Returns an empty list if the folder has no
-/// recognized image files; the frontend treats that as "nothing to show" and
-/// leaves the previous background pool alone rather than clearing it.
+/// Like `studio_set_background_images`, for every image directly inside a folder.
 #[tauri::command]
 pub async fn studio_set_background_folder<R: Runtime>(
     app: tauri::AppHandle<R>,
@@ -226,12 +194,7 @@ pub async fn studio_set_background_videos<R: Runtime>(
     copy_images_into(&batch_dir, &sources).await
 }
 
-/// Same idea as `studio_set_background_folder`, but for every video file
-/// found directly inside a user-picked folder (not recursive), copied into
-/// the video pool's own batch dir. Mirrors `studio_set_background_folder`'s
-/// "Choose folder..." convenience for the Video tab, which was previously
-/// missing (Video only had "Choose video(s)..." — picking every video out of
-/// a folder one at a time felt off compared to the Image tab).
+/// Like `studio_set_background_folder`, for videos.
 #[tauri::command]
 pub async fn studio_set_background_video_folder<R: Runtime>(
     app: tauri::AppHandle<R>,
@@ -255,13 +218,7 @@ pub async fn studio_set_background_video_folder<R: Runtime>(
     copy_images_into(&batch_dir, &sources).await
 }
 
-/// Copies a user-picked app icon into `$APPCONFIG/studio/` and returns the
-/// destination path. Copying it (instead of using the originally-picked path
-/// directly) matters for two reasons: the original path is very likely
-/// outside the webview's asset-protocol scope, so the in-app title bar
-/// preview (loaded via `convertFileSrc`) would silently fail to display it;
-/// and the source file could later be moved, renamed, or deleted by the
-/// user, which would otherwise break the icon on the next launch.
+/// Copies a picked app icon into `$APPCONFIG/studio/` (inside the asset scope, safe from the original moving).
 #[tauri::command]
 pub async fn studio_set_app_icon<R: Runtime>(
     app: tauri::AppHandle<R>,
@@ -270,11 +227,7 @@ pub async fn studio_set_app_icon<R: Runtime>(
     copy_into_studio_dir(&app, &source_path, "icon").await
 }
 
-/// Copies a user-picked image into `$APPCONFIG/studio/` to use as the startup
-/// (splash screen) background, in place of the default cube artwork. Same
-/// copy-into-config-dir reasoning as `studio_set_app_icon`: the webview can
-/// only load images from inside the asset-protocol scope, and the originally
-/// picked file could later be moved or deleted.
+/// Copies a picked startup background into `$APPCONFIG/studio/`.
 #[tauri::command]
 pub async fn studio_set_splash_background<R: Runtime>(
     app: tauri::AppHandle<R>,
@@ -283,23 +236,7 @@ pub async fn studio_set_splash_background<R: Runtime>(
     copy_into_studio_dir(&app, &source_path, "splash-background").await
 }
 
-/// Writes a runtime-generated icon (the app's own ring mark recolored to the
-/// current accent color — see `applyAccentIconTint()` in
-/// `use-studio-appearance.ts`) to `$APPCONFIG/studio/` so it can be applied
-/// as the running window/taskbar icon via `setIcon()`.
-///
-/// Modrinth Studios addition: this used to always write the exact same
-/// filename (`generated-icon.png`), overwritten in place on every accent
-/// change. That's the same class of bug `copy_into_studio_dir` documents
-/// above (Windows/the webview can cache an icon by its file path, not just
-/// its bytes) — and on Windows it explains a real symptom: the tinted icon
-/// shows correctly in the title bar, alt-tab, and Task Manager (which all
-/// query the live window icon) but the taskbar button itself can keep
-/// showing a stale icon, because taskbar icon resolution is documented to
-/// cache more aggressively and by path. Giving each write a fresh filename
-/// (mirroring `copy_into_studio_dir`'s pattern, including its best-effort
-/// cleanup of earlier copies) guarantees there's nothing stale at the old
-/// path for anything to keep serving.
+/// Writes the accent-tinted icon to `$APPCONFIG/studio/` under a fresh name, since Windows caches taskbar icons by path.
 #[tauri::command]
 pub async fn studio_set_generated_app_icon<R: Runtime>(
     app: tauri::AppHandle<R>,
@@ -335,14 +272,7 @@ pub async fn studio_set_generated_app_icon<R: Runtime>(
     Ok(dest.to_string_lossy().into_owned())
 }
 
-/// Modrinth Studios addition: applies `bytes` (a `.ico` file, see
-/// `wrapPngAsIco()` in `use-studio-appearance.ts`) as the icon for any
-/// taskbar-pinned or Start-menu shortcut pointing at this app, by editing
-/// the shortcut file(s) directly — see `studio_pinned_icon_windows.rs` for
-/// why that's needed (a pinned shortcut's icon is independent of whatever
-/// the running window sets for itself) and why it's safe (it never touches
-/// the installed exe, only the person's own shortcut files). No-op on
-/// platforms other than Windows, where this class of problem doesn't exist.
+/// Applies `bytes` (an `.ico`) to taskbar and Start menu shortcuts of this app. Windows only.
 #[tauri::command]
 pub async fn studio_apply_pinned_icon<R: Runtime>(
     app: tauri::AppHandle<R>,
@@ -366,23 +296,14 @@ pub async fn studio_apply_pinned_icon<R: Runtime>(
     }
 }
 
-/// Modrinth Studios addition: backs the Settings > Storage page — see
-/// `theseus::instance::instance_storage_usage()` for the actual disk-usage
-/// walk. Thin Tauri wrapper only; kept here rather than in the upstream
-/// `api/instance.rs` so this fork-only feature doesn't touch a file shared
-/// with upstream.
+/// Instance sizes for Settings → Storage.
 #[tauri::command]
 pub async fn studio_instance_storage_usage()
 -> Result<Vec<theseus::instance::InstanceStorageUsage>> {
     Ok(theseus::instance::instance_storage_usage().await?)
 }
 
-/// Modrinth Studios addition: backs the instance page header's "storage next
-/// to playtime" display (behind the toggle on Settings > Storage) — walks
-/// only the one instance asked for, instead of every instance like
-/// `studio_instance_storage_usage` above, so opening an instance page never
-/// pays for measuring unrelated instances. See
-/// `theseus::instance::instance_storage_usage_single()`.
+/// One instance's size, for the instance header.
 #[tauri::command]
 pub async fn studio_instance_storage_usage_single(
     instance_id: String,
@@ -390,11 +311,22 @@ pub async fn studio_instance_storage_usage_single(
     Ok(theseus::instance::instance_storage_usage_single(&instance_id).await?)
 }
 
-/// Modrinth Studios addition: backs the Storage page's Steam-style overview
+/// Sylvite addition: backs the Storage page's Steam-style overview
 /// bar at the top — see `theseus::instance::system_storage_overview()` for
 /// how the segments are actually computed.
 #[tauri::command]
 pub async fn studio_system_storage_overview()
 -> Result<theseus::instance::SystemStorageOverview> {
     Ok(theseus::instance::system_storage_overview().await?)
+}
+
+#[tauri::command]
+pub async fn studio_database_backups()
+-> Result<theseus::instance::DatabaseBackups> {
+    Ok(theseus::instance::database_backups().await?)
+}
+
+#[tauri::command]
+pub async fn studio_clean_database_backups() -> Result<u64> {
+    Ok(theseus::instance::clean_database_backups().await?)
 }

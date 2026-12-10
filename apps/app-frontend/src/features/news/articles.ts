@@ -1,25 +1,13 @@
-/**
- * Modrinth Studios: news articles read inside the app.
- *
- * - Studios articles live in `studio-news/` in this repo (see its README):
- *   fetched from the `studio` branch on GitHub, so they go live when pushed.
- * - Modrinth's own articles are read from Modrinth's open-source blog
- *   (`packages/blog/articles/<slug>.md` in modrinth/code), so they open in
- *   the app too.
- */
+/** News articles read in the app: Sylvite's from `studio-news/` on GitHub, Modrinth's from its open-source blog. */
 import { renderString } from '@modrinth/utils/parse'
-import { invoke } from '@tauri-apps/api/core'
 import { queryOptions } from '@tanstack/vue-query'
+import { invoke } from '@tauri-apps/api/core'
 
 const REMOTE_BASE =
 	'https://raw.githubusercontent.com/Tigrolino/modrinth-studios/studio/studio-news/'
 /** The repo's own `studio-news/`, served by Vite in dev and copied into the build. */
 const LOCAL_BASE = '/studio-news/'
-/**
- * Where to look first: the local folder while developing (so articles can be
- * tried before they're pushed), GitHub in releases (so new articles show up
- * without an app update), each falling back to the other.
- */
+/** The local folder while developing, GitHub in releases, each falling back to the other. */
 const STUDIO_BASES = import.meta.env.DEV ? [LOCAL_BASE, REMOTE_BASE] : [REMOTE_BASE, LOCAL_BASE]
 const STUDIO_SOURCE = 'https://github.com/Tigrolino/modrinth-studios/tree/studio/studio-news/'
 const MODRINTH_BLOG_RAW =
@@ -45,13 +33,13 @@ export interface AppArticle {
 	banner: string | null
 	/** Where it can be read in a browser. */
 	link: string
-	/** Studios: the folder the article was found in (local or GitHub). */
+	/** Sylvite: the folder the article was found in (local or GitHub). */
 	base?: string
 	version?: string
 	popup?: boolean
 }
 
-/** A file next to a Studios article (banner, images, videos). */
+/** A file next to a Sylvite article (banner, images, videos). */
 function studioFile(base: string, slug: string, file: string) {
 	return `${base}${slug}/${file.replace(/^\.\//, '')}`
 }
@@ -173,12 +161,7 @@ export async function articleHtml(article: AppArticle, signal?: AbortSignal): Pr
 	return await withLocalVideos(renderString(md))
 }
 
-/**
- * Modrinth's article videos (webm on modrinth.com) are downloaded by the app
- * and put in the article as in-memory blob URLs, with the attributes the
- * article asked for, so they play inline like on the website. If one can't
- * be downloaded, a link to it is shown instead of an empty box.
- */
+/** Downloads Modrinth's article videos so they play inline. Shows a link if one can't be downloaded. */
 async function withLocalVideos(html: string): Promise<string> {
 	const videos = [...html.matchAll(/<video\b[^>]*>[\s\S]*?<\/video>/g)]
 	let out = html

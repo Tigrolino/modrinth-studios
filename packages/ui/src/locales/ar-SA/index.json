@@ -278,18 +278,6 @@
   "button.upload-image": {
     "defaultMessage": "رفع صورة"
   },
-  "changelog.justNow": {
-    "defaultMessage": "الآن فقط"
-  },
-  "changelog.product.app": {
-    "defaultMessage": "تطبيق"
-  },
-  "changelog.product.hosting": {
-    "defaultMessage": "المضيف"
-  },
-  "changelog.product.web": {
-    "defaultMessage": "منصّة"
-  },
   "collection-widget.empty-collection": {
     "defaultMessage": "هذه المجموعة فارغة."
   },
@@ -1860,4 +1848,3 @@
     "defaultMessage": "ماينكرافت: إصدار جافا"
   }
 }
-

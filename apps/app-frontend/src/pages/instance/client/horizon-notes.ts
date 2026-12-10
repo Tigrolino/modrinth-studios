@@ -1,8 +1,4 @@
-/**
- * Modrinth Studios: Horizon's GitHub release notes, split into their sections
- * ("### New", "### Fixed", ...) so they can be shown as tidy lists instead of
- * a raw markdown dump.
- */
+/** Horizon's release notes split into their sections, shown as lists. */
 export type NoteSection = {
 	title: string
 	tone: 'new' | 'fixed' | 'changed' | 'other'

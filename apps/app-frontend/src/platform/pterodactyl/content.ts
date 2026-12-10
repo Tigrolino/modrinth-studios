@@ -1,14 +1,7 @@
-/**
- * Modrinth Studios addition: Archon content (mods/plugins/datapacks) on a
- * Pterodactyl server.
- *
- * Pterodactyl knows nothing about Modrinth, so Studio keeps a small manifest
- * on the server itself (`/.modrinth-studio/content.json`) recording which
- * Modrinth project/version each file it installed came from. Files that were
- * put there some other way still show up, just without Modrinth metadata.
- */
+/** Content on a Pterodactyl server. `/.modrinth-studio/content.json` on the server records where each file came from. */
 import type { Archon } from '@modrinth/api-client'
 
+import { pteroBytes } from './bridge'
 import {
 	deleteFiles,
 	listDirSafe,
@@ -19,7 +12,6 @@ import {
 	readText,
 	writeText,
 } from './files'
-import { pteroBytes } from './bridge'
 import type { PteroServerRef } from './ids'
 import { contentDirectory, modrinthLoader, type PteroFlavor, type PteroServerInfo } from './server'
 import { emitPteroSyncEvent, getPteroInstallProgress } from './socket'
@@ -41,7 +33,7 @@ export type Manifest = {
 	version: 1
 	files: Record<string, ManifestEntry>
 	modpack?: ManifestModpack | null
-	/** Cache of sha1 hashes for files Studio didn't install itself (see identify). */
+	/** Cache of sha1 hashes for files Sylvite didn't install itself (see identify). */
 	hashes?: Record<string, { size: number; modified: string; sha1: string; checked: boolean }>
 }
 
@@ -118,7 +110,10 @@ export async function labrinth<T>(path: string): Promise<T> {
 	return (await response.json()) as T
 }
 
-export function kindDirectory(flavor: PteroFlavor, kind: Archon.Content.v1.AddonKind): string | null {
+export function kindDirectory(
+	flavor: PteroFlavor,
+	kind: Archon.Content.v1.AddonKind,
+): string | null {
 	if (kind === 'datapack') return '/world/datapacks'
 	if (kind === 'mod' || kind === 'plugin') return contentDirectory(flavor)
 	return null
@@ -140,7 +135,11 @@ function stripDisabled(filename: string) {
 	return filename.endsWith(DISABLED_SUFFIX) ? filename.slice(0, -DISABLED_SUFFIX.length) : filename
 }
 
-function isContentFile(flavor: PteroFlavor, kind: Archon.Content.v1.AddonKind, f: PteroFileAttributes) {
+function isContentFile(
+	flavor: PteroFlavor,
+	kind: Archon.Content.v1.AddonKind,
+	f: PteroFileAttributes,
+) {
 	const name = stripDisabled(f.name.toLowerCase())
 	if (kind === 'datapack') return !f.is_file || name.endsWith('.zip')
 	if (!f.is_file) return false
@@ -150,7 +149,10 @@ function isContentFile(flavor: PteroFlavor, kind: Archon.Content.v1.AddonKind, f
 }
 
 /** Loaders to ask Modrinth for, in order of preference. */
-export function compatibleLoaders(flavor: PteroFlavor, kind: Archon.Content.v1.AddonKind): string[] {
+export function compatibleLoaders(
+	flavor: PteroFlavor,
+	kind: Archon.Content.v1.AddonKind,
+): string[] {
 	if (kind === 'datapack') return ['datapack']
 	switch (flavor) {
 		case 'paper':
@@ -273,9 +275,7 @@ export async function getAddons(
 				icon_url: project?.icon_url ?? null,
 			}
 		})
-		.filter((addon) =>
-			disabledFilter === null ? true : String(addon.disabled) === disabledFilter,
-		)
+		.filter((addon) => (disabledFilter === null ? true : String(addon.disabled) === disabledFilter))
 		.filter((addon) => {
 			const fromModpack = query.get('from_modpack')
 			return fromModpack === null ? true : String(addon.from_modpack) === fromModpack
@@ -325,7 +325,7 @@ async function modpackFields(manifest: Manifest): Promise<Archon.Content.v1.Modp
 	}
 }
 
-// --- identifying files Studio didn't install ---------------------------------
+// --- identifying files Sylvite didn't install ---------------------------------
 
 const identifying = new Set<string>()
 const MAX_IDENTIFY_BYTES = 64 * 1024 * 1024
@@ -335,12 +335,7 @@ async function sha1Hex(buffer: ArrayBuffer): Promise<string> {
 	return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-/**
- * Hashes jars that have no manifest entry and asks Modrinth what they are,
- * so mods/plugins added by hand (or before Studio) get names, icons and
- * update checks too. Runs in the background; results are cached in the
- * manifest so each file is only hashed once.
- */
+/** Identifies jars without a manifest entry on Modrinth in the background, caching the result. */
 async function identifyUnknownFiles(
 	info: PteroServerInfo,
 	found: { kind: Archon.Content.v1.AddonKind; file: PteroFileAttributes }[],
@@ -358,8 +353,12 @@ async function identifyUnknownFiles(
 	if (pending.length === 0) return
 	identifying.add(info.ref.serverId)
 	try {
-		const hashed: { key: string; kind: Archon.Content.v1.AddonKind; file: PteroFileAttributes; sha1: string }[] =
-			[]
+		const hashed: {
+			key: string
+			kind: Archon.Content.v1.AddonKind
+			file: PteroFileAttributes
+			sha1: string
+		}[] = []
 		const queue = [...pending]
 		const worker = async () => {
 			while (queue.length) {
@@ -434,10 +433,14 @@ async function fetchMetadata(
 	try {
 		const [projectList, versionList] = await Promise.all([
 			projectIds.length
-				? labrinth<LabrinthProject[]>(`/projects?ids=${encodeURIComponent(JSON.stringify(projectIds))}`)
+				? labrinth<LabrinthProject[]>(
+						`/projects?ids=${encodeURIComponent(JSON.stringify(projectIds))}`,
+					)
 				: Promise.resolve([] as LabrinthProject[]),
 			versionIds.length
-				? labrinth<LabrinthVersion[]>(`/versions?ids=${encodeURIComponent(JSON.stringify(versionIds))}`)
+				? labrinth<LabrinthVersion[]>(
+						`/versions?ids=${encodeURIComponent(JSON.stringify(versionIds))}`,
+					)
 				: Promise.resolve([] as LabrinthVersion[]),
 		])
 		for (const p of projectList) projects.set(p.id, p)
@@ -445,7 +448,11 @@ async function fetchMetadata(
 		const teamIds = [...new Set(projectList.map((p) => p.team))]
 		if (teamIds.length) {
 			const teamMembers = await labrinth<
-				{ team_id: string; role: string; user: { id: string; username: string; avatar_url: string | null } }[][]
+				{
+					team_id: string
+					role: string
+					user: { id: string; username: string; avatar_url: string | null }
+				}[][]
 			>(`/teams?ids=${encodeURIComponent(JSON.stringify(teamIds))}`).catch(() => [])
 			for (const members of teamMembers) {
 				const owner = members.find((m) => m.role === 'Owner') ?? members[0]
@@ -618,7 +625,8 @@ export async function deleteAddons(
 	})
 	if (existing.length) await deleteFiles(info.ref, existing)
 	await updateManifest(info.ref, (manifest) => {
-		for (const item of items) delete manifest.files[manifestKey(item.kind, item.filename)]
+		for (const item of items)
+			Reflect.deleteProperty(manifest.files, manifestKey(item.kind, item.filename))
 	})
 }
 
@@ -651,7 +659,8 @@ export async function updateAddons(
 			? [kindHint]
 			: [defaultKind(info.flavor), 'datapack']
 		const kind = kinds.find((k) => manifest.files[manifestKey(k, item.filename)])
-		if (!kind) throw new Error(`${item.filename} wasn't installed from Modrinth, so it can't be updated`)
+		if (!kind)
+			throw new Error(`${item.filename} wasn't installed from Modrinth, so it can't be updated`)
 		const entry = manifest.files[manifestKey(kind, item.filename)]
 		const version = item.version_id
 			? await labrinth<LabrinthVersion>(`/version/${item.version_id}`)

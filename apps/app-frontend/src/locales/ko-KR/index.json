@@ -3413,9 +3413,6 @@
   "app.shared-instance.lock-notice.title": {
     "message": "공유 인스턴스 잠김"
   },
-  "app.sidebar.playing-as": {
-    "message": "플레이 중인 계정은"
-  },
   "app.skins.add-button": {
     "message": "스킨 추가"
   },

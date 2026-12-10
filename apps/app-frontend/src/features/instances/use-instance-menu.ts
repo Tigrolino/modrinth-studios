@@ -1,4 +1,5 @@
 import {
+	ArchiveIcon,
 	ClipboardCopyIcon,
 	EditIcon,
 	FolderOpenIcon,
@@ -21,7 +22,9 @@ import {
 	useVIntl,
 } from '@modrinth/ui'
 
+import { useArchivedInstances } from '@/features/library/archived-instances/use-archived-instances'
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
+import { archiveMessages } from '@/features/library/messages'
 import { toError } from '@/helpers/errors'
 import { install_duplicate_instance } from '@/helpers/install'
 import { edit, edit_icon } from '@/helpers/instance'
@@ -93,6 +96,7 @@ export function useInstanceMenu() {
 	const filePicker = injectFilePicker()
 	const { confirmDelete, editIcon } = injectInstanceActions()
 	const { getVisibilityOption } = useHiddenInstances()
+	const { archive, isBusy: isArchiveBusy } = useArchivedInstances()
 
 	const setInstanceGroups = async (item: InstanceCard, groupIds: string[]) =>
 		await edit(item.instance.id, { group_ids: groupIds }).catch((error) =>
@@ -152,7 +156,9 @@ export function useInstanceMenu() {
 	): ButtonMenuOption[] => {
 		const isFavorite = item.instance.group_ids.includes(FAVORITES_GROUP_ID)
 		const installing = item.instance.install_stage.includes('installing')
-		const canAddContent = !item.instance.content_locked && !item.instance.link && !installing
+		const archiveBusy = isArchiveBusy(item.instance.id)
+		const canAddContent =
+			!item.instance.content_locked && !item.instance.link && !installing && !archiveBusy
 
 		return [
 			{
@@ -168,7 +174,7 @@ export function useInstanceMenu() {
 				label: formatMessage(messages.play),
 				icon: PlayIcon,
 				shown: !item.playing && !item.instance.launch_blocked,
-				disabled: installing,
+				disabled: installing || isArchiveBusy(item.instance.id),
 				tone: 'brand',
 				action: () => void item.play(null),
 			},
@@ -197,14 +203,15 @@ export function useInstanceMenu() {
 				id: 'edit',
 				label: formatMessage(messages.viewInstance),
 				icon: SquareArrowOutUpRightIcon,
-				disabled: installing,
+				disabled: installing || archiveBusy,
 				action: () => void item.seeInstance(),
 			},
 			{
 				id: 'duplicate',
 				label: formatMessage(messages.duplicateInstance),
 				icon: ClipboardCopyIcon,
-				disabled: item.instance.install_stage !== 'installed' || item.instance.quarantined,
+				disabled:
+					item.instance.install_stage !== 'installed' || item.instance.quarantined || archiveBusy,
 				action: () => void duplicateInstance(item.instance.id),
 			},
 			{
@@ -240,11 +247,21 @@ export function useInstanceMenu() {
 			getVisibilityOption(item.instance.id),
 			{ type: 'divider' },
 			{
+				id: 'archive',
+				label: formatMessage(
+					isArchiveBusy(item.instance.id) ? archiveMessages.archiving : archiveMessages.archive,
+				),
+				icon: ArchiveIcon,
+				disabled: installing || item.playing || isArchiveBusy(item.instance.id),
+				action: () => void archive([item.instance]),
+			},
+			{
 				id: 'delete',
 				label: formatMessage(messages.delete),
 				icon: TrashIcon,
 				tone: 'red',
 				hoverFilledOnly: true,
+				disabled: archiveBusy,
 				action: () => confirmDelete(item.instance),
 			},
 		]

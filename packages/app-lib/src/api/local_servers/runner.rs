@@ -1,4 +1,4 @@
-//! Modrinth Studios addition: runs local servers and keeps track of them
+//! Sylvite addition: runs local servers and keeps track of them
 //! while they run.
 //!
 //! On macOS and Linux each server runs in Sylvite's sandbox, which can only
@@ -55,6 +55,13 @@ pub enum ServerEvent {
         id: String,
         message: String,
         fraction: Option<f32>,
+    },
+    /// The server's folder reached its storage limit.
+    StorageFull {
+        id: String,
+        name: String,
+        limit: String,
+        stopped: bool,
     },
 }
 
@@ -173,6 +180,21 @@ impl Supervisor {
         });
     }
 
+    pub(super) fn storage_full(
+        &self,
+        id: &str,
+        name: &str,
+        limit: String,
+        stopped: bool,
+    ) {
+        let _ = self.events.send(ServerEvent::StorageFull {
+            id: id.to_string(),
+            name: name.to_string(),
+            limit,
+            stopped,
+        });
+    }
+
     pub(super) fn install_progress(
         &self,
         id: &str,
@@ -285,10 +307,10 @@ impl Supervisor {
             });
         }
 
-        if let Some(root) = spec.dir.parent() {
+        if let Ok(root) = super::folders::data_dir(&spec.id).await {
             tokio::spawn(super::analytics::record(
                 spec.id.clone(),
-                root.to_path_buf(),
+                root,
                 spec.port,
                 u64::from(spec.memory_mb) * 1024 * 1024,
                 exited_tx.subscribe(),

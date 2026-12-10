@@ -1,11 +1,4 @@
-<!--
-	Modrinth Studios addition: new file, not touching any upstream modal.
-	Lets someone set a manual playtime correction for an instance — meant for
-	crediting hours tracked by another launcher (Prism, MultiMC, etc.) before
-	switching to Modrinth, since Modrinth itself has no way to know about
-	those. Kept fully separate from the real Modrinth-tracked total; see
-	packages/app-lib/src/api/playtime_correction.rs.
--->
+<!-- Sets a manual playtime correction, for hours tracked by another launcher. Kept apart from Modrinth's own total. -->
 <script setup lang="ts">
 import { SaveIcon, XIcon } from '@modrinth/assets'
 import {
@@ -22,7 +15,10 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { ref } from 'vue'
 
 import { setPlaytimeCorrection } from '@/helpers/playtime-correction'
-import { instanceKeys, instancePlaytimeCorrectionQueryOptions } from '@/pages/instance/query-options'
+import {
+	instanceKeys,
+	instancePlaytimeCorrectionQueryOptions,
+} from '@/pages/instance/query-options'
 
 const props = defineProps<{
 	instanceId: string
@@ -45,10 +41,6 @@ async function show() {
 	modal.value?.show()
 	loading.value = true
 	try {
-		// Goes through the shared query cache (same key the settings page and
-		// instance header read from) rather than calling the Tauri command
-		// directly, so this always shows whatever was most recently saved —
-		// even if that save happened moments ago from this same modal.
 		const seconds = await queryClient.fetchQuery(
 			instancePlaytimeCorrectionQueryOptions(props.instanceId),
 		)
@@ -70,10 +62,7 @@ async function save() {
 	try {
 		const seconds = Math.round(hours.value * 3600)
 		await setPlaytimeCorrection(props.instanceId, seconds)
-		// Modrinth Studios addition: pushes the new value straight into every
-		// component reading this query key (the settings page's stat line,
-		// the instance header's playtime badge) so they update immediately
-		// instead of only refreshing the next time they happen to remount.
+		// Sylvite addition: update every reader of this query right away.
 		queryClient.setQueryData(instanceKeys.playtimeCorrection(props.instanceId), seconds)
 		emit('saved', seconds)
 		hide()

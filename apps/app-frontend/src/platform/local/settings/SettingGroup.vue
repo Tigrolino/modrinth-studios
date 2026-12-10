@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Modrinth Studios addition: a titled group of settings on a server settings page. */
+/** Sylvite addition: a titled group of settings on a server settings page. */
 defineProps<{ title: string }>()
 </script>
 

@@ -162,7 +162,7 @@ import { get_all as getRunningProcesses, kill as killProcess } from '@/helpers/p
 import type { LoadingBar } from '@/helpers/state'
 import { progress_bars_list } from '@/helpers/state'
 import type { GameInstance } from '@/helpers/types'
-// Modrinth Studios addition: servers on this PC show up here too
+// Sylvite addition: servers on this PC show up here too
 import { useRunningLocalServers } from '@/platform/local/running'
 
 const { handleError } = injectNotificationManager()
@@ -488,6 +488,8 @@ async function refreshLoadingBars() {
 					'pack_download',
 					'minecraft_download',
 					'copy_instance',
+					'instance_archive',
+					'instance_restore',
 				].includes(bar?.bar_type?.type ?? ''),
 		)
 

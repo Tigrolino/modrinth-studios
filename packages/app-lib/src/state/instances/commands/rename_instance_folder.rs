@@ -1,32 +1,13 @@
-//! Modrinth Studios addition: keeps an instance's on-disk folder name in
-//! sync with its display name when it's renamed via Settings — this is the
-//! "when I rename it in Modrinth it renames the folder" half of the
-//! instance-rename feature. `reconcile_instance_paths.rs` handles the
-//! *other* direction (a folder renamed externally in Explorer, without
-//! breaking tracking); the two are complementary and don't step on each
-//! other — this always leaves the instance's marker file in place (renaming
-//! a folder brings every file inside it along, untouched), so if someone
-//! later renames the result again in Explorer, reconciliation still
-//! recognizes it correctly.
+//! Sylvite addition: renaming an instance in the app renames its folder too. The marker file moves along,
+//! so a later rename in Explorer is still recognised.
 
 use super::create_instance::resolve_instance_path;
 use crate::state::State;
 use crate::state::instances::adapters::sqlite::instance_rows;
 use crate::state::instances::watcher;
 
-/// Renames `instance_id`'s on-disk folder to match `new_name`, if it
-/// doesn't already (sanitized/collision-resolved exactly like a brand new
-/// instance's folder would be — see `resolve_instance_path()`). No-op if
-/// that resolves to the same folder name the instance already has.
-///
-/// Returns an error, without touching the database or the folder, if the
-/// instance is currently running — never rename a live instance's folder
-/// out from under it. On any other failure (most commonly Windows refusing
-/// because something still has a file inside the folder open) the folder is
-/// left exactly as it was and the error is returned; the caller should stop
-/// there and not go on to apply the rest of an edit (in particular, not the
-/// display-name change itself), so the name and the folder can never end up
-/// disagreeing with each other.
+/// Renames the instance's folder to match `new_name`, resolved like a new instance's folder. Fails without
+/// changing anything if the instance is running or the rename fails; the caller should then stop the edit.
 pub(crate) async fn rename_instance_folder_for_name_change(
     instance_id: &str,
     new_name: &str,
@@ -64,15 +45,7 @@ pub(crate) async fn rename_instance_folder_for_name_change(
     let old_path = instance.path;
     let old_full_path = state.directories.instances_dir().join(&old_path);
 
-    // Drop this instance's watches *before* renaming. On Windows, the
-    // watcher holds an open directory handle on every instance folder for
-    // as long as the app is running (see watch_instance_folder()) — which
-    // by itself is enough for Windows to refuse a rename, including one
-    // coming from this same process. This is also, incidentally, exactly
-    // why an *external* rename in Explorer fails with "folder in use" the
-    // whole time the app is open at all, regardless of which page is
-    // showing — but here we control both ends, so we can just stop
-    // watching, rename, then watch the new location instead.
+    // Stop watching first: on Windows the watcher's handle blocks the rename.
     watcher::unwatch_instance_folder(
         instance_id,
         &old_path,
@@ -81,14 +54,7 @@ pub(crate) async fn rename_instance_folder_for_name_change(
     )
     .await;
 
-    // Modrinth Studios addition: `unwatch_instance_folder()` above asks the
-    // underlying OS-level watch (`ReadDirectoryChangesW` on Windows) to
-    // stop, but that isn't guaranteed to release its directory handle the
-    // instant the call returns — a rename attempted immediately afterward
-    // can still lose a race against that teardown. Retry a few times with a
-    // short, increasing delay before giving up; this only ever helps with
-    // that specific race and costs nothing when the rename just succeeds on
-    // the first try (the overwhelmingly common case).
+    // Sylvite addition: retry briefly, since the watch handle may not be released at once.
     let mut last_err = None;
     let mut renamed = false;
     for attempt in 0..5u32 {

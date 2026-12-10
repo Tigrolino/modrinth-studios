@@ -52,6 +52,7 @@ import { useFormatBytes } from '#ui/composables'
 import { useServerPreferences } from '#ui/composables/server-preferences'
 import { injectModrinthServerContext, injectPageContext } from '#ui/providers'
 import type { ServerStats } from '#ui/providers/server-context'
+import { isLocalServerId } from '#ui/utils/servers'
 
 import ServerStatCard from './ServerStatCard.vue'
 
@@ -166,12 +167,20 @@ const ramChartOptions = computed(() => buildChartOptions(ramWarning.value, 1, ra
 const cpuSeries = computed(() => [{ name: 'CPU', data: cpuData.value }])
 const ramSeries = computed(() => [{ name: 'Memory', data: ramData.value }])
 
+/** Sylvite: servers on this PC show their storage limit, if they have one. */
+const isLocal = isLocalServerId(serverId)
+const storageSecondary = computed<string | null>(() => {
+	if (!isLocal) return null
+	const total = stats.value.storage_total_bytes ?? 0
+	return total > 0 ? `/ ${formatBytes(total, 0)}` : null
+})
+
 const metrics = computed(() => {
 	const storageMetric = {
 		title: 'Storage',
 		value: formatBytes(props.loading ? 0 : (stats.value.storage_usage_bytes ?? 0), 1),
 		compactValue: formatBytes(props.loading ? 0 : (stats.value.storage_usage_bytes ?? 0), 0),
-		secondary: null as string | null,
+		secondary: storageSecondary.value,
 		icon: FolderOpenIcon,
 		showGraph: false,
 		chartOptions: null as ReturnType<typeof buildChartOptions> | null,

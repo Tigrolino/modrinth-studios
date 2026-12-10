@@ -1,6 +1,6 @@
-# Modrinth Studios
+# Sylvite
 
-Modrinth Studios is a fork of the [Modrinth App](https://modrinth.com/app), the Minecraft launcher for mods and modpacks. It keeps everything the official app does and adds a few bigger things on top:
+Sylvite is a fork of the [Modrinth App](https://modrinth.com/app), the Minecraft launcher for mods and modpacks. It keeps everything the official app does and adds a few bigger things on top:
 
 - Play Lunar Client, LabyMod, NoRisk Client and Horizon as normal instances, with their news, capes and patch notes built in, and Modrinth mods next to Lunar and NoRisk.
 - Manage your own servers from a Pterodactyl panel in the Hosting tab, with the same console, file manager, backups and mod browser that Modrinth Hosting servers get. You don't need a Modrinth account for this.

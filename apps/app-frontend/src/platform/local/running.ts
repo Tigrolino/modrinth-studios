@@ -1,7 +1,5 @@
-/**
- * Modrinth Studios addition: the servers on this PC that are running right
- * now, for the "running" pill at the top of the app.
- */
+/** Running servers on this PC, for the pill at the top. Also warns when a server's storage is full. */
+import { injectNotificationManager } from '@modrinth/ui'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
@@ -23,6 +21,7 @@ export type RunningLocalServer = {
 
 export function useRunningLocalServers() {
 	const servers = ref<RunningLocalServer[]>([])
+	const { addNotification } = injectNotificationManager()
 
 	const toRunning = (info: LocalServerInfo): RunningLocalServer => ({
 		id: info.id,
@@ -45,7 +44,17 @@ export function useRunningLocalServers() {
 	onMounted(async () => {
 		await refresh()
 		unlisten = await listen<LocalServerEvent>(LOCAL_SERVER_EVENT, (event) => {
-			if (event.payload.event === 'state') refresh()
+			const payload = event.payload
+			if (payload.event === 'state') refresh()
+			if (payload.event === 'storage_full') {
+				addNotification({
+					type: 'warning',
+					title: `${payload.name} is out of storage`,
+					text: payload.stopped
+						? `It used all of its ${payload.limit}, so Sylvite stopped it. Raise the limit in its General settings or delete some files.`
+						: `It used all of its ${payload.limit}. It keeps running; raise the limit in its General settings or delete some files.`,
+				})
+			}
 		})
 	})
 	onBeforeUnmount(() => unlisten?.())

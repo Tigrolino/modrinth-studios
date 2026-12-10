@@ -1,14 +1,5 @@
-//! Modrinth Studios addition: install CurseForge modpack exports.
-//!
-//! A CurseForge export (`manifest.json` + `overrides/` in a .zip) only lists
-//! its mods as CurseForge project/file numbers, and turning those into files
-//! needs CurseForge's API key. Instead, each mod is looked up on Modrinth by
-//! its name (from the export's `modlist.html`) and the Modrinth version made
-//! for the pack's Minecraft version and loader is used. The result is written
-//! as a normal .mrpack, which the regular modpack install then handles.
-//!
-//! Versions can differ slightly from the original pack, and mods that aren't
-//! on Modrinth are reported so they can be added by hand.
+//! Installs CurseForge modpack exports by finding each mod on Modrinth by name and writing a normal
+//! .mrpack. Versions may differ slightly; mods that aren't on Modrinth are reported.
 
 use super::{HTTP, safe_file_name};
 use anyhow::{Context, bail};
@@ -113,7 +104,7 @@ fn parse_loader(loaders: &[ManifestLoader]) -> crate::Result<Loader> {
         "forge" => ("forge", "forge"),
         "neoforge" => ("neoforge", "neoforge"),
         other => {
-            bail!("This modpack uses a loader Studio doesn't know ({other})")
+            bail!("This modpack uses a loader Sylvite doesn't know ({other})")
         }
     };
     if version.is_empty() {
@@ -695,7 +686,7 @@ pub async fn convert_curseforge_pack(
     .await
     .ok();
     let out_dir = std::env::temp_dir()
-        .join("modrinth-studio")
+        .join("sylvite")
         .join("curseforge")
         .join(uuid::Uuid::new_v4().simple().to_string());
     let result = convert(path, &out_dir, |total| {

@@ -186,6 +186,22 @@ function deserialize_LOADING_BAR_TYPE(d) {
                 current_version: d.deserialize_string()
             }
         };
+    case 12:
+        return {
+            tag: "instance_archive",
+            value: {
+                instance_id: d.deserialize_string(),
+                instance_name: d.deserialize_string()
+            }
+        };
+    case 13:
+        return {
+            tag: "instance_restore",
+            value: {
+                instance_id: d.deserialize_string(),
+                instance_name: d.deserialize_string()
+            }
+        };
     default:
         throw "variant not implemented"
     }

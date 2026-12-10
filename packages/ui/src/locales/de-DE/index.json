@@ -350,18 +350,6 @@
   "button.upload-image": {
     "defaultMessage": "Bild hochladen"
   },
-  "changelog.justNow": {
-    "defaultMessage": "Gerade eben"
-  },
-  "changelog.product.app": {
-    "defaultMessage": "App"
-  },
-  "changelog.product.hosting": {
-    "defaultMessage": "Hosting"
-  },
-  "changelog.product.web": {
-    "defaultMessage": "Plattform"
-  },
   "collection-widget.empty-collection": {
     "defaultMessage": "Diese Kollektion ist leer."
   },
@@ -6461,42 +6449,6 @@
   "servers.lift-suspension.temporary.header": {
     "defaultMessage": "Diese Aufhebung ist vorübergehend"
   },
-  "servers.list-empty.already-have-server-label": {
-    "defaultMessage": "Du hast bereits einen Server?"
-  },
-  "servers.list-empty.learn-more-link": {
-    "defaultMessage": "Mehr erfahren"
-  },
-  "servers.list-empty.modrinth-hosting-label": {
-    "defaultMessage": "Modrinth Hosting"
-  },
-  "servers.list-empty.new-server-button": {
-    "defaultMessage": "Neuer Server"
-  },
-  "servers.list-empty.no-servers-description": {
-    "defaultMessage": "Installiere Mods, lade Freunde ein und spiel gemeinsam, alles über die Modrinth App."
-  },
-  "servers.list-empty.one-click-mod-installs-description": {
-    "defaultMessage": "Wähle deine Lieblingsmods aus, den Rest erledigen wir."
-  },
-  "servers.list-empty.one-click-mod-installs-title": {
-    "defaultMessage": "Installation von Mods mit nur einem Klick"
-  },
-  "servers.list-empty.play-with-friends-description": {
-    "defaultMessage": "Lade Freunde mit nur einem Klick über die Modrinth App zu deinem Server ein."
-  },
-  "servers.list-empty.play-with-friends-title": {
-    "defaultMessage": "Spiel mit Freunden"
-  },
-  "servers.list-empty.sign-in-button": {
-    "defaultMessage": "Bei Modrinth anmelden"
-  },
-  "servers.list-empty.simple-setup-description": {
-    "defaultMessage": "Richte deinen Server genauso wie eine Einzelspielerwelt ein."
-  },
-  "servers.list-empty.simple-setup-title": {
-    "defaultMessage": "Einfache Einrichtung"
-  },
   "servers.listing.copied-label": {
     "defaultMessage": "Kopiert"
   },
@@ -8694,4 +8646,3 @@
     "defaultMessage": "Typ"
   }
 }
-

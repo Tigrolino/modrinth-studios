@@ -1,14 +1,6 @@
 /**
- * Modrinth Studios: records server analytics while a server is open in the
- * Hosting tab (any of its pages). Works for Modrinth Hosting and Pterodactyl
- * alike, because both feed the same Archon websocket events.
- *
- * - Resource usage (CPU, RAM, network in/out) from the `stats` socket event.
- * - Player count + latency from a Minecraft status ping every minute.
- *
- * Samples are kept per minute for 7 days in localStorage (per server).
- * Servers on this PC are the exception: Sylvite's engine records those the
- * whole time they run, so their history is read from there instead.
+ * Records server analytics while a server is open: resources from the `stats` event, players and latency
+ * from a ping every minute. Kept per minute for 7 days. Servers on this PC are recorded by the backend.
  */
 import type { Archon } from '@modrinth/api-client'
 import { getHostingServerAddress, type injectModrinthClient } from '@modrinth/ui'
@@ -199,10 +191,7 @@ function pingCandidates(server: Archon.Servers.v0.Server | undefined): string[] 
 	return out
 }
 
-/**
- * Starts recording for `serverId` for as long as the calling scope lives.
- * Call it from the server layout so every tab of the server contributes.
- */
+/** Records `serverId` for as long as the calling scope lives. */
 export function useServerAnalyticsCollector(
 	client: ReturnType<typeof injectModrinthClient>,
 	serverId: Ref<string>,

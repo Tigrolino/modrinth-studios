@@ -14,7 +14,7 @@ import { open_ads_consent_preferences } from '@/helpers/ads.js'
 import { get, set } from '@/helpers/settings.ts'
 import { resetAnalyticsInstallationId } from '@/platform/app-lib/settings/commands'
 
-// Modrinth Studios addition: customizable Discord Rich Presence, see
+// Sylvite addition: customizable Discord Rich Presence, see
 // helpers/discord-rpc.ts and packages/app-lib/src/api/discord_rpc.rs.
 import DiscordRpcSettingsModal from './DiscordRpcSettingsModal.vue'
 
@@ -23,7 +23,7 @@ const { addNotification, handleError } = injectNotificationManager()
 const { adConsentAvailable } = injectPageContext()
 const settings = ref(await get())
 
-// Modrinth Studios addition: see DiscordRpcSettingsModal.vue.
+// Sylvite addition: see DiscordRpcSettingsModal.vue.
 const discordRpcModal = ref<InstanceType<typeof DiscordRpcSettingsModal>>()
 
 const messages = defineMessages({
@@ -79,7 +79,7 @@ const messages = defineMessages({
 		defaultMessage:
 			'Show Sylvite as your current activity on Discord. This does not affect Rich Presence added to instances by mods. Requires an app restart.',
 	},
-	// Modrinth Studios addition.
+	// Sylvite addition.
 	discordRichPresenceCustomize: {
 		id: 'app.settings.privacy.discord-rich-presence.customize',
 		defaultMessage: 'Customize',
@@ -195,6 +195,6 @@ watch(
 		</div>
 	</section>
 
-	<!-- Modrinth Studios addition -->
+	<!-- Sylvite addition -->
 	<DiscordRpcSettingsModal ref="discordRpcModal" />
 </template>

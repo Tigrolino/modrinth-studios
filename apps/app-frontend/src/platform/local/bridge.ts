@@ -1,5 +1,5 @@
 /**
- * Modrinth Studios addition: calls into Sylvite's local server engine
+ * Sylvite addition: calls into Sylvite's local server engine
  * (apps/app/src/api/local_servers.rs).
  */
 import { invoke } from '@tauri-apps/api/core'
@@ -52,12 +52,14 @@ export type LocalServerInfo = {
 	installed: boolean
 	sandboxed: boolean
 	folder: string
+	backups_folder: string
 }
 
 export type LocalServerEvent =
 	| { event: 'console'; id: string; line: string }
 	| { event: 'state'; id: string; state: LocalServerState; exit_code: number | null }
 	| { event: 'install'; id: string; message: string; fraction: number | null }
+	| { event: 'storage_full'; id: string; name: string; limit: string; stopped: boolean }
 
 export type LocalServerStats = {
 	memory_bytes?: number
@@ -65,6 +67,7 @@ export type LocalServerStats = {
 	uptime_secs?: number
 	memory_limit_bytes: number
 	disk_bytes: number
+	disk_limit_bytes: number | null
 }
 
 export type LocalFileEntry = {
@@ -113,6 +116,22 @@ export type CreateLocalServerRequest = {
 	modpack?: LocalModpackSource | null
 	instance?: LocalInstanceSource | null
 	loader_version?: string | null
+	location?: string | null
+	backups_location?: string | null
+	existing?: string | null
+}
+
+export type LocalDetectedServer = {
+	folder: string
+	name: string
+	software: LocalServerSoftware | null
+	game_version: string | null
+	port: number | null
+}
+
+export type LocalDefaultLocations = {
+	servers: string
+	backups: string
 }
 
 export type LocalInstanceSource = {
@@ -130,6 +149,8 @@ export type LocalServerOptions = {
 	java_major: number | null
 	performance_flags: boolean
 	extra_jvm_args: string
+	storage_limit_mb: number | null
+	storage_enforce: boolean
 }
 
 export type LocalPlayerList = 'whitelist' | 'ops' | 'banned'
@@ -200,6 +221,12 @@ export const localServers = {
 		call<void>('close_choice', { keepRunning, remember }),
 	versions: (software: LocalServerSoftware) => call<LocalGameVersion[]>('versions', { software }),
 	suggestPort: () => call<number>('suggest_port'),
+	defaultLocations: () => call<LocalDefaultLocations>('default_locations'),
+	detectExisting: (folder: string) => call<LocalDetectedServer>('detect_existing', { folder }),
+	moveServerFolder: (id: string, parent: string) =>
+		call<LocalServerInfo>('move_server_folder', { id, parent }),
+	moveBackupsFolder: (id: string, parent: string) =>
+		call<LocalServerInfo>('move_backups_folder', { id, parent }),
 	create: (request: CreateLocalServerRequest) => call<LocalServerInfo>('create', { request }),
 	javaInfo: (software: LocalServerSoftware, gameVersion: string) =>
 		call<LocalJavaInfo>('java_info', { software, gameVersion }),

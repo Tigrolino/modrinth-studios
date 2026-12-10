@@ -278,18 +278,6 @@
   "button.upload-image": {
     "defaultMessage": "Lataa kuva"
   },
-  "changelog.justNow": {
-    "defaultMessage": "Juuri nyt"
-  },
-  "changelog.product.app": {
-    "defaultMessage": "Sovellus"
-  },
-  "changelog.product.hosting": {
-    "defaultMessage": "Isännöinti"
-  },
-  "changelog.product.web": {
-    "defaultMessage": "Alusta"
-  },
   "collection-widget.empty-collection": {
     "defaultMessage": "Tämä kokoelma on tyhjä."
   },
@@ -1161,4 +1149,3 @@
     "defaultMessage": "Sinulla on tallentamattomia muutoksia."
   }
 }
-

@@ -1,6 +1,7 @@
 /**
- * Modrinth Studios addition: lets the app add its own server settings tabs,
- * for example the extra sections of servers hosted on this PC.
+ * Sylvite addition: lets the app add its own server settings tabs,
+ * and extra sections inside the built-in tabs, for example for servers
+ * hosted on this PC.
  */
 import { type Component, inject, provide } from 'vue'
 
@@ -24,4 +25,27 @@ export function provideExtraServerSettingsTabs(tabs: ExtraServerSettingsTab[]) {
 
 export function injectExtraServerSettingsTabs(): ExtraServerSettingsTab[] {
 	return inject<ExtraServerSettingsTab[]>(KEY, [])
+}
+
+/** A section the app adds to the end of a built-in settings tab. */
+export type ExtraServerSettingsSection = {
+	id: string
+	tab: ServerSettingsTabId
+	content: Component
+	shown: (serverId: string) => boolean
+}
+
+const SECTIONS_KEY = Symbol('extra-server-settings-sections')
+
+export function provideExtraServerSettingsSections(sections: ExtraServerSettingsSection[]) {
+	provide(SECTIONS_KEY, sections)
+}
+
+export function injectExtraServerSettingsSections(
+	tab: ServerSettingsTabId,
+	serverId: string,
+): ExtraServerSettingsSection[] {
+	return inject<ExtraServerSettingsSection[]>(SECTIONS_KEY, []).filter(
+		(section) => section.tab === tab && section.shown(serverId),
+	)
 }

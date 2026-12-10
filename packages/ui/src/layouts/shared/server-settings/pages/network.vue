@@ -329,12 +329,12 @@ import type { TableColumn } from '#ui/components/base'
 import { Button, IconButton } from '#ui/components/base/buttons'
 import { useServerPermissions } from '#ui/composables/server-permissions'
 import { injectServerSettings } from '#ui/layouts/shared/server-settings/providers/server-settings'
-import { isPterodactylServerId } from '#ui/utils/servers'
 import {
 	injectModrinthClient,
 	injectModrinthServerContext,
 	injectNotificationManager,
 } from '#ui/providers'
+import { isPterodactylServerId } from '#ui/utils/servers'
 
 const { addNotification } = injectNotificationManager()
 const { server, serverId } = injectModrinthServerContext()
@@ -398,7 +398,7 @@ const creatingAllocation = ref(false)
 const advancedActionTooltip = computed(() =>
 	canUseAdvancedSettings.value ? undefined : permissionDeniedMessage.value,
 )
-// Modrinth Studios: Pterodactyl port limit is set by the panel admin.
+// Sylvite: Pterodactyl port limit is set by the panel admin.
 const isPtero = isPterodactylServerId(serverId)
 const pteroAllocationLimit = computed(
 	() =>

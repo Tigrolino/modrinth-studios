@@ -3455,9 +3455,6 @@
   "app.shared-instance.lock-notice.title": {
     "message": "Instância compartilhada bloqueada"
   },
-  "app.sidebar.playing-as": {
-    "message": "Jogando como"
-  },
   "app.skins.add-button": {
     "message": "Adicionar skin"
   },

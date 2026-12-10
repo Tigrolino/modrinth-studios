@@ -1,17 +1,5 @@
-//! Modrinth Studios addition: manual per-instance playtime correction, so
-//! someone switching from another launcher (Prism, MultiMC, etc.) can credit
-//! hours Modrinth itself never tracked. Kept in its own table (see the
-//! `studio_playtime_corrections` migration) instead of a new column on
-//! `instances`, and uses the plain runtime `sqlx::query()` API rather than
-//! the compile-time-checked `sqlx::query!` macro upstream's instance queries
-//! use — `packages/app-lib/.cargo/config.toml` forces `SQLX_OFFLINE`, so any
-//! change to a `query!` call needs a regenerated `.sqlx` cache via
-//! `cargo sqlx prepare`. A brand-new module using only the runtime API sides
-//! steps that entirely and can't touch upstream's own queries.
-//!
-//! The correction is stored and shown completely separately from
-//! `Instance::submitted_time_played` / `recent_time_played` (the actual
-//! Modrinth-tracked total) — it's only added to that total for display.
+//! Manual per-instance playtime correction, for hours tracked by another launcher. Stored in its own table
+//! with the runtime `sqlx::query()` API, and only added to Modrinth's own total for display.
 
 use crate::Result;
 use crate::state::State;

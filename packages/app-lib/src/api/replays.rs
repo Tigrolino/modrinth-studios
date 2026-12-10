@@ -1,12 +1,5 @@
-//! Modrinth Studios addition: support for the ReplayMod / Flashback replay
-//! recording mods.
-//!
-//! Neither mod publishes a stable, versioned file format spec, so everything
-//! here is intentionally lenient: we read whatever fields happen to be in
-//! the zip's metadata JSON and fall back to filesystem info (size, mtime,
-//! filename) for anything we can't find. This is a brand-new module (no
-//! upstream Modrinth code touched) so it should never conflict with future
-//! `git merge`s from upstream.
+//! ReplayMod and Flashback recordings. Neither has a stable file format, so reading is lenient and falls
+//! back to file info.
 
 use crate::state::State;
 use crate::util::io;
@@ -18,7 +11,7 @@ use std::collections::{HashMap, HashSet};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-// Modrinth Studios addition: see the comment where this is used, in
+// Sylvite addition: see the comment where this is used, in
 // `list_replays` below.
 const REPLAY_METADATA_READ_CONCURRENCY: usize = 16;
 
@@ -47,12 +40,7 @@ impl ReplayKind {
         [ReplayKind::ReplayMod, ReplayKind::Flashback]
     }
 
-    // Modrinth Studios addition: a stable string key for
-    // `studio_replay_metadata_cache` — kept separate from `serde`'s
-    // `snake_case` rename (which would also work, "replay_mod"/"flashback")
-    // so the DB's on-disk format never silently changes just because a
-    // `#[serde(...)]` attribute above changes for some unrelated (e.g. JSON
-    // wire format) reason.
+    // Stable key for `studio_replay_metadata_cache`, independent of serde renames.
     fn db_key(self) -> &'static str {
         match self {
             ReplayKind::ReplayMod => "replay_mod",
@@ -89,12 +77,7 @@ pub struct Replay {
     pub minecraft_version: Option<String>,
     pub server_name: Option<String>,
     pub singleplayer: Option<bool>,
-    /// Flashback-only. Flashback's `metadata.json` (see its `FlashbackMeta`
-    /// class) has no `serverName`/`singleplayer` fields at all — it never
-    /// records that distinction — so guessing one from the other fields used
-    /// to be flat-out wrong. `world_name` is the actual field it does write
-    /// (the recorded world/server's display name), so surface that verbatim
-    /// instead of pretending we know singleplayer/multiplayer status.
+    /// Flashback only: the recorded world or server name (it doesn't record singleplayer vs server).
     pub world_name: Option<String>,
 }
 
@@ -116,25 +99,7 @@ pub async fn list_replays(
     instance: &Path,
     instance_id: &str,
 ) -> Result<Vec<Replay>> {
-    // Three-phase: first collect cheap filesystem info for every replay
-    // (fast, just directory listing + stat calls), then check
-    // `studio_replay_metadata_cache` for each one (one indexed SELECT,
-    // regardless of how many replays there are), and only for whatever's
-    // left — new replays, or ones whose size/mtime changed since they were
-    // last cached — open its zip archive and read the embedded metadata
-    // JSON. That last part is slow enough (a few ms to tens of ms each) that
-    // doing it for every replay on every single visit to this tab (which is
-    // what used to happen — there was no cache at all) made this tab take a
-    // very long time for anyone with hundreds/thousands of replays, the same
-    // problem the Screenshots tab already solved for itself by keeping an
-    // on-disk index instead of re-scanning from scratch every time (see
-    // `reconcile_source_screenshots`). `read_zip_metadata_json` is
-    // synchronous/blocking, so each one still gets farmed out to tokio's
-    // blocking thread pool via `spawn_blocking`, with a bounded number
-    // running concurrently at once (see `REPLAY_METADATA_READ_CONCURRENCY`
-    // below) rather than either waiting on each other one at a time or all
-    // racing at once with no limit — this part is unchanged, it just now
-    // runs on a much smaller list most of the time.
+    // Collect file info, reuse cached metadata, and only open the zips of new or changed replays.
     let mut entries = Vec::new();
 
     for kind in ReplayKind::all() {
@@ -192,7 +157,7 @@ pub async fn list_replays(
         }
     }
 
-    // Modrinth Studios addition: check the cache before opening anything.
+    // Sylvite addition: check the cache before opening anything.
     // A hit (same file_size/modified_at as what's on disk right now) means
     // this replay's zip doesn't need to be touched at all this time.
     let state = State::get().await?;
@@ -212,29 +177,7 @@ pub async fn list_replays(
         }
     }
 
-    // Modrinth Studios addition: cap how many replay archives get opened and
-    // read for metadata at once, rather than firing one `spawn_blocking` per
-    // replay and letting all of them race each other with no limit. That was
-    // fine for a handful of replays, but with hundreds or (as reported)
-    // ~1000, it meant opening and inflating ~1000 zip archives at the exact
-    // same instant every single time this tab was opened — a burst of disk
-    // I/O and CPU contention severe enough on its own to freeze the app for
-    // several seconds, entirely on the backend, before any row on the
-    // frontend ever gets a chance to render. Bounding concurrency means the
-    // reads that *are* running can actually make progress instead of all
-    // fighting over the same disk and CPU, while still running many in
-    // parallel rather than one at a time. Now that the cache above already
-    // filters this down to just new/changed replays, this bound mostly
-    // matters again on the very first load (or after adding a big batch of
-    // replays at once) rather than every single visit.
-    // Collecting owned `PathBuf`s first (rather than mapping `entries.iter()`
-    // directly into the `async move` below) sidesteps a real rustc
-    // limitation: a closure that both borrows from an outer iterator *and*
-    // returns a future capturing that borrow triggers "implementation of
-    // `FnOnce` is not general enough" (an HRTB error) once combined with
-    // `stream::iter`/`buffer_unordered` — the same reason the equivalent
-    // scan in `screenshots/operations.rs` maps over `sources.into_iter()`
-    // (owned values) rather than `sources.iter()`.
+    // Open a bounded number of replay zips at once. Owned paths avoid an HRTB error with buffer_unordered.
     let paths: Vec<(usize, PathBuf)> = needs_parse
         .iter()
         .map(|&index| (index, entries[index].0.clone()))
@@ -272,7 +215,7 @@ pub async fn list_replays(
     )
     .await
     {
-        // Modrinth Studios addition: the cache is purely a speed
+        // Sylvite addition: the cache is purely a speed
         // optimization — a write failure (e.g. a locked database at just
         // the wrong moment) shouldn't turn into a hard error for the whole
         // tab. Worst case, this list is fully re-derived again next time.
@@ -289,7 +232,7 @@ fn replay_size_as_i64(size: u64) -> i64 {
     i64::try_from(size).unwrap_or(i64::MAX)
 }
 
-/// Modrinth Studios addition: one row of `studio_replay_metadata_cache`.
+/// Sylvite addition: one row of `studio_replay_metadata_cache`.
 struct CachedReplayMetadata {
     file_size: i64,
     modified_at: i64,
@@ -353,12 +296,7 @@ async fn load_replay_metadata_cache(
     Ok(cache)
 }
 
-/// Writes a fresh cache row for every replay whose metadata was just
-/// (re-)parsed, and prunes rows for replays that no longer exist on disk
-/// (deleted, or renamed — a rename produces a new `file_name`, so the old
-/// row would otherwise never get revisited by anything). No-ops without
-/// touching the database at all when there's nothing to write or prune,
-/// which is the common case once everything is already cached.
+/// Saves freshly parsed metadata and prunes rows for replays that are gone. Does nothing when there's nothing to do.
 async fn write_replay_metadata_cache(
     state: &State,
     instance_id: &str,
@@ -469,13 +407,7 @@ fn apply_metadata_json(replay: &mut Replay, bytes: &[u8]) {
         return;
     };
 
-    // `duration`/`date`/`mcversion`/`serverName`/`customServerName`/
-    // `singleplayer` below are ReplayMod-only — confirmed against
-    // ReplayStudio's `ReplayMetaData.java` (the library ReplayMod itself is
-    // built on). Flashback's `metadata.json` (confirmed against its own
-    // `FlashbackMeta.java`) never has any of these; it uses `world_name`
-    // instead (handled separately below), so these all naturally stay `None`
-    // for Flashback replays rather than being guessed.
+    // These fields are ReplayMod only; Flashback uses `world_name`.
     if let Some(duration) = value.get("duration").and_then(|v| v.as_u64()) {
         replay.duration_ms = Some(duration);
     }
@@ -524,24 +456,14 @@ fn apply_metadata_json(replay: &mut Replay, bytes: &[u8]) {
         if let Some(total_ticks) =
             value.get("total_ticks").and_then(|v| v.as_u64())
         {
-            // Flashback stores tick count, not a millisecond duration. This
-            // assumes a steady 20 ticks/sec, which is the normal case but
-            // won't be exactly right if the recording was ever paused or the
-            // game's tick rate was altered mid-recording — an approximation,
-            // not the same guarantee ReplayMod's own `duration` field gives.
+            // Flashback stores ticks; assumes 20 per second.
             replay.duration_ms = Some(total_ticks * 50);
         }
     }
 }
 
-/// Reads whichever thumbnail entry the replay's zip actually has, returning
-/// raw image bytes plus a best-guess MIME type. Both formats are confirmed
-/// against their respective mods' own source:
-///   - Flashback (`ReplayExporter.java`) embeds `icon.png` on a
-///     best-effort basis (only written if the recorder captured one).
-///   - ReplayMod (`AbstractReplayFile.java`) writes `thumb.jpg`; very old
-///     replays may instead have a legacy `thumb` entry, optionally prefixed
-///     with a short "magic number" header that must be stripped first.
+/// The replay's thumbnail bytes and MIME type: Flashback's `icon.png`, or ReplayMod's `thumb.jpg`
+/// (or a legacy `thumb` with a header to strip).
 fn read_zip_thumbnail(
     path: &Path,
     kind: ReplayKind,
@@ -581,11 +503,7 @@ fn read_zip_thumbnail(
     Ok(None)
 }
 
-/// Lazily fetches one replay's thumbnail as a data URL, rather than bundling
-/// image bytes into every entry from `list_replays` — with hundreds of
-/// replays, eagerly decoding + shipping every thumbnail up front would bring
-/// back the exact loading-time problem the metadata-only bulk load was built
-/// to avoid. The frontend calls this per-row once it's actually rendered.
+/// One replay's thumbnail as a data URL, fetched per row instead of with `list_replays`.
 pub async fn get_replay_thumbnail(
     instance: &Path,
     kind: ReplayKind,

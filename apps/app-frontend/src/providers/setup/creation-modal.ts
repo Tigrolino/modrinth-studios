@@ -131,7 +131,7 @@ export function setupCreationModal(
 				return
 			}
 
-			// Modrinth Studios: a CurseForge export is converted (mods from Modrinth) first.
+			// Sylvite: a CurseForge export is converted (mods from Modrinth) first.
 			if (config.modpackFilePath.value && isZip(config.modpackFilePath.value)) {
 				await importCurseForgePack(config.modpackFilePath.value, handleError)
 				return

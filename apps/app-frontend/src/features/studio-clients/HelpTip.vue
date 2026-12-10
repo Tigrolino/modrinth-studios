@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Modrinth Studios: the small round "?" that explains something on hover (Modrinth's own icon). */
+/** Sylvite: the small round "?" that explains something on hover (Modrinth's own icon). */
 import { UnknownIcon } from '@modrinth/assets'
 
 defineProps<{ text: string }>()

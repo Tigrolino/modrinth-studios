@@ -3,6 +3,7 @@ import { useEventListener } from '@vueuse/core'
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 
 import { injectImageViewerEditor } from '#ui/providers/image-viewer-editor'
+import { lockBackgroundScroll, unlockBackgroundScroll } from '#ui/utils/background-scroll-lock'
 
 import Editor from './editor.vue'
 import type { ImageViewerEditorMode } from './image-viewer-editor-types'
@@ -228,7 +229,22 @@ useEventListener(
 	'beforeunload',
 	() => hide(),
 )
+let scrollLockedDocument: Document | null = null
+watch(
+	() => !!activeItem.value,
+	(shown) => {
+		if (shown && !scrollLockedDocument) {
+			scrollLockedDocument = viewerDocument.value ?? document
+			lockBackgroundScroll(scrollLockedDocument)
+		} else if (!shown && scrollLockedDocument) {
+			unlockBackgroundScroll(scrollLockedDocument)
+			scrollLockedDocument = null
+		}
+	},
+	{ immediate: true },
+)
 onBeforeUnmount(() => {
+	if (scrollLockedDocument) unlockBackgroundScroll(scrollLockedDocument)
 	itemDataCache.clear()
 	itemImageCache.clear()
 	if (activeId.value !== null) context?.onHide?.()

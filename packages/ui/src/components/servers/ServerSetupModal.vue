@@ -61,7 +61,7 @@ const client = injectModrinthClient()
 const serverContext = injectModrinthServerContext()
 const { addNotification } = injectNotificationManager()
 
-// Modrinth Studios: Pterodactyl servers can only switch to loaders their egg supports
+// Sylvite: Pterodactyl servers can only switch to loaders their egg supports
 // (single-jar loaders, plus whatever the egg itself is).
 const isPtero = isPterodactylServerId(serverContext.serverId)
 const serverLoaders = computed(() =>

@@ -53,6 +53,7 @@ import {
 	commonMessages,
 	injectAuth,
 	injectModrinthClient,
+	provideExtraServerSettingsSections,
 	provideExtraServerSettingsTabs,
 	ServersManageRootLayout,
 	useVIntl,
@@ -67,10 +68,10 @@ import { config } from '@/config'
 import { useServerAnalyticsCollector } from '@/features/server-analytics/collector'
 import { get_user } from '@/helpers/cache'
 import { get as getCreds } from '@/helpers/mr_auth'
-// Modrinth Studios addition: join addresses and extra settings for servers on this PC
+// Sylvite addition: join addresses and extra settings for servers on this PC
 import { useLocalServerAddresses } from '@/platform/local/addresses'
 import { useLocalServerMenu } from '@/platform/local/menu'
-import { LOCAL_SETTINGS_TABS } from '@/platform/local/settings'
+import { LOCAL_SETTINGS_SECTIONS, LOCAL_SETTINGS_TABS } from '@/platform/local/settings'
 import { provideBreadcrumbParent, useBreadcrumb, useRootBreadcrumb } from '@/shared/breadcrumbs'
 import { useCachedServerIcon } from '@/shared/composables/use-cached-server-icon'
 
@@ -117,7 +118,7 @@ const { data: serverData } = useQuery({
 	staleTime: 30_000,
 })
 
-// Modrinth Studios: analytics tab + background recording while this server is open.
+// Sylvite: analytics tab + background recording while this server is open.
 const analyticsTabs = computed(() => [
 	{
 		label: 'Analytics',
@@ -130,6 +131,7 @@ useServerAnalyticsCollector(client, serverId, serverData)
 const localAddresses = useLocalServerAddresses(serverId)
 const localMenu = useLocalServerMenu(serverId, localAddresses)
 provideExtraServerSettingsTabs(LOCAL_SETTINGS_TABS)
+provideExtraServerSettingsSections(LOCAL_SETTINGS_SECTIONS)
 
 const breadcrumbServerId = ref(serverId.value)
 const breadcrumbLabel = ref(

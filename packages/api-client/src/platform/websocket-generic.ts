@@ -10,11 +10,7 @@ type WSEventMap = {
 
 const NORMAL_CLOSURE = 1000
 
-/**
- * Modrinth Studios addition: lets the app supply its own socket for some
- * servers (e.g. self-hosted Pterodactyl servers, whose console is proxied
- * through Rust). Return null to use a normal WebSocket.
- */
+/** Sylvite addition: lets the app supply its own socket for some servers. Return null for a normal WebSocket. */
 export type WebSocketFactory = (serverId: string, url: string) => WebSocket | null
 let webSocketFactory: WebSocketFactory | null = null
 export function setWebSocketFactory(factory: WebSocketFactory | null) {

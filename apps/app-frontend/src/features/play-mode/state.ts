@@ -1,11 +1,4 @@
-/**
- * Modrinth Studios: "Play mode". For people who mostly play one instance:
- * the Play button in the sidebar opens that instance as a big play screen
- * (tabs on top, large Play button, jump back in at the bottom), and the
- * library moves to its own sidebar button.
- *
- * Stored per device in localStorage.
- */
+/** Play mode: the sidebar's Play button opens one instance as a big play screen. Stored per device. */
 import { computed, reactive, ref, watch } from 'vue'
 
 const STORAGE_KEY = 'studio-play-mode:v1'
@@ -45,11 +38,7 @@ watch(
 	{ deep: true },
 )
 
-/**
- * True while the play-mode instance is shown in its play view (entered via the
- * Play button). Opening the same instance any other way (sidebar, library)
- * shows the normal instance page instead.
- */
+/** True while the play-mode instance is shown in its play view. */
 const inPlayView = ref(false)
 
 /** Play mode is on and an instance has been picked. */

@@ -9,11 +9,7 @@
 	>
 		<!-- Only when no custom app background is set; otherwise that shows through. -->
 		<PlayBackdrop v-if="showPlayBackdrop" :instance-id="instance.id" :icon-src="icon" />
-		<!-- Modrinth Studios: Play mode puts the instance tabs at the very top -->
-		<!--
-			Play view tab bar: centred and frosted over the artwork on the Play tab; on the
-			other tabs a normal row with the instance's icon + name so it reads as a page.
-		-->
+		<!-- Sylvite: Play mode puts the instance tabs at the top -->
 		<div
 			v-if="isPlayModeInstance"
 			:class="[
@@ -243,7 +239,7 @@ import SharedInstanceUpdateModal from '@/components/ui/shared-instances/SharedIn
 import { useAppEvent } from '@/composables/use-app-event'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { handleSevereError } from '@/composables/use-error.js'
-// Modrinth Studios addition, see StorageSettings.vue
+// Sylvite addition, see StorageSettings.vue
 import { useStudioAppearance } from '@/composables/use-studio-appearance.ts'
 import {
 	fetchInstanceStorageUsageSingle,
@@ -255,6 +251,7 @@ import { injectInstanceLaunchState } from '@/features/instances/launch-state'
 import { useLinkedServer } from '@/features/instances/linked-server/use-linked-server'
 import { linkedModpackContentCountsQueryOptions } from '@/features/instances/queries'
 import InstanceSettingsModal from '@/features/instances/settings-modal/index.vue'
+import { isInstanceArchiveBusy } from '@/features/library/archived-instances/use-archived-instances'
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
 import PlayInstancePicker from '@/features/play-mode/instance-picker.vue'
 import { usePlayMode } from '@/features/play-mode/state'
@@ -278,10 +275,11 @@ import {
 	run,
 	sync_content_files,
 } from '@/helpers/instance'
-// Modrinth Studios addition: per-process stop, used by the Stop All dropdown
+// Sylvite addition: per-process stop, used by the Stop All dropdown
 // (kill(instanceId) above stops every process; this stops just one window).
 import { kill as killProcess } from '@/helpers/process'
 import { useSharedInstanceErrors } from '@/helpers/shared-instance-errors'
+import { traceStartupStep } from '@/helpers/startup-debug'
 import { clientMeta, getClientInstall } from '@/helpers/studio-clients'
 import type { GameInstance } from '@/helpers/types'
 import { createInstanceShortcut, showInstanceInFolder } from '@/helpers/utils.js'
@@ -297,7 +295,7 @@ import PlayBackdrop from './play/play-backdrop.vue'
 import {
 	instanceContentQueryOptions,
 	instanceDetailQueryOptions,
-	// Modrinth Studios addition
+	// Sylvite addition
 	instanceHasReplaysQueryOptions,
 	instanceKeys,
 	instanceLinkedProjectQueryOptions,
@@ -342,7 +340,7 @@ const messages = defineMessages({
 	filesTab: { id: 'app.instance.tab.files', defaultMessage: 'Files' },
 	screenshotsTab: { id: 'app.instance.tab.screenshots', defaultMessage: 'Screenshots' },
 	worldsTab: { id: 'app.instance.tab.worlds', defaultMessage: 'Worlds' },
-	// Modrinth Studios addition
+	// Sylvite addition
 	replaysTab: { id: 'app.instance.tab.replays', defaultMessage: 'Replays' },
 	logsTab: { id: 'app.instance.tab.logs', defaultMessage: 'Logs' },
 	shareTab: { id: 'app.instance.tab.share', defaultMessage: 'Share' },
@@ -357,9 +355,7 @@ const messages = defineMessages({
 })
 
 const router = useRouter()
-// Modrinth Studios: this layout serves two separate route trees: the normal
-// instance page (/instance/:id) and Play mode (/play/:id). Each mounted copy
-// only follows routes of its own tree.
+// Sylvite: this layout serves both /instance/:id and /play/:id; each copy follows only its own routes.
 const routeTreePrefix = router.currentRoute.value.path.startsWith('/play/')
 	? '/play/'
 	: '/instance/'
@@ -376,11 +372,7 @@ watch(
 const appSettings = useAppSettings()
 const showInstancePlayTime = computed(() => appSettings.showPlayTime)
 
-// Modrinth Studios addition: instance storage size shown next to playtime,
-// gated by the toggle in Settings > Storage (StorageSettings.vue). The
-// underlying fetch measures every instance's folder (see
-// use-studio-instance-storage.ts), so it's only run when the toggle is on
-// and re-run whenever the displayed instance changes — not on every render.
+// Sylvite addition: instance size next to playtime, only when enabled in Settings → Storage.
 const studioAppearance = useStudioAppearance()
 const showInstanceStorageUsage = computed(() => studioAppearance.showInstanceStorageUsage)
 const instanceStorageBytes = ref(null)
@@ -391,11 +383,7 @@ watch(
 			instanceStorageBytes.value = null
 			return
 		}
-		// Show a cached size (from a previous visit, or from having looked at
-		// Settings > Storage already) immediately rather than leaving this
-		// blank until the walk below finishes — this is what actually fixes
-		// the "shows up late/randomly" complaint, since a fresh walk still
-		// takes real time proportional to that instance's own size.
+		// Show a cached size first, since measuring takes time.
 		instanceStorageBytes.value = getCachedInstanceStorageUsage(id) ?? null
 		try {
 			const bytes = await fetchInstanceStorageUsageSingle(id)
@@ -429,7 +417,7 @@ useQuery(
 )
 const instance = computed(() => instanceQuery.data.value)
 
-// Modrinth Studios addition: only show the Replays tab once we've confirmed
+// Sylvite addition: only show the Replays tab once we've confirmed
 // there's actually a replay_recordings/ or flashback/replays/ folder here.
 const hasReplaysQuery = useQuery(
 	computed(() => ({
@@ -439,7 +427,7 @@ const hasReplaysQuery = useQuery(
 )
 const showReplaysTab = computed(() => hasReplaysQuery.data.value === true)
 
-// Modrinth Studios: client installations (Lunar, LabyMod, NoRisk, Horizon).
+// Sylvite: client installations (Lunar, LabyMod, NoRisk, Horizon).
 // They get a client tab; the ones that can't use Modrinth mods lose Content.
 const clientInstallQuery = useQuery({
 	queryKey: computed(() => ['studio-client', instanceId.value]),
@@ -494,12 +482,13 @@ const contentSyncQuery = useQuery(
 		return {
 			queryKey: instanceKeys.contentSync(targetInstanceId),
 			queryFn: async () => {
+				if (isInstanceArchiveBusy(targetInstanceId)) return null
 				try {
 					await sync_content_files(targetInstanceId)
 					await invalidateContent(targetInstanceId)
 					return targetInstanceId
 				} catch (error) {
-					handleError(toError(error))
+					if (!isInstanceArchiveBusy(targetInstanceId)) handleError(toError(error))
 					throw error
 				}
 			},
@@ -555,10 +544,7 @@ const processesQuery = useQuery(
 	})),
 )
 const playing = computed(() => (processesQuery.data.value?.length ?? 0) > 0)
-// Modrinth Studios addition: the real per-window process list (uuid +
-// start_time), for the Stop All dropdown — filters out the transient `true`
-// placeholders set below for instant optimistic UI between clicking Play and
-// the backend's 'launched' event confirming the real process.
+// Sylvite addition: the real process list for the Stop all menu, without the optimistic placeholders.
 const runningProcesses = computed(() =>
 	(processesQuery.data.value ?? []).filter(
 		(entry): entry is { uuid: string; instance_id: string; start_time: string } =>
@@ -578,11 +564,19 @@ async function prefetchLinkedContentCounts(targetInstanceId: string) {
 	await queryClient.prefetchQuery(linkedModpackContentCountsQueryOptions(targetInstanceId))
 }
 
-async function ensureCriticalInstanceData(targetInstanceId: string) {
+/** Sylvite: the Play tab doesn't wait for the content list, which can take seconds to build. */
+async function ensureCriticalInstanceData(targetInstanceId: string, routeName = route.name) {
+	const waitForContent = routeName !== 'InstancePlay'
 	await Promise.all([
-		queryClient.ensureQueryData(instanceDetailQueryOptions(targetInstanceId)),
-		ensureCriticalContent(targetInstanceId),
-		prefetchLinkedContentCounts(targetInstanceId),
+		traceStartupStep('Load instance details', () =>
+			queryClient.ensureQueryData(instanceDetailQueryOptions(targetInstanceId)),
+		),
+		waitForContent
+			? traceStartupStep('Load instance content', () => ensureCriticalContent(targetInstanceId))
+			: undefined,
+		traceStartupStep('Load modpack content counts', () =>
+			prefetchLinkedContentCounts(targetInstanceId),
+		),
 	])
 }
 
@@ -603,7 +597,7 @@ onBeforeRouteUpdate(async (to, from) => {
 	if (!targetInstanceId || targetInstanceId === currentInstanceId) return
 
 	try {
-		await ensureCriticalInstanceData(targetInstanceId)
+		await ensureCriticalInstanceData(targetInstanceId, to.name)
 		instanceId.value = targetInstanceId
 	} catch (error) {
 		if (isUnmanagedInstanceError(error)) return { path: '/' }
@@ -774,7 +768,7 @@ const showShareTab = computed(() => {
 
 	return (
 		currentUserCanUseSharedInstances.value &&
-		// Modrinth Studios: client installations can't be shared.
+		// Sylvite: client installations can't be shared.
 		!clientInfo.value &&
 		!instance.value?.quarantined &&
 		instance.value?.shared_instance?.role !== 'member' &&
@@ -783,7 +777,7 @@ const showShareTab = computed(() => {
 	)
 })
 
-// Modrinth Studios: Play mode (features/play-mode)
+// Sylvite: Play mode (features/play-mode)
 const playMode = usePlayMode()
 const isPlayRoute = computed(() => displayedInstanceRoute.value.name === 'InstancePlay')
 // Play view = this layout is mounted for the /play tree. It never mixes with
@@ -801,7 +795,7 @@ const tabs = computed(() => {
 		...(isPlayModeInstance.value
 			? [{ label: 'Play', href: `${basePath.value}`, icon: PlayIcon }]
 			: []),
-		// Modrinth Studios: client installations get their own tabs
+		// Sylvite: client installations get their own tabs
 		...(clientInfo.value?.kind === 'horizon'
 			? [
 					{ label: 'Home', href: `${basePath.value}/client`, icon: HomeIcon },
@@ -860,7 +854,7 @@ const tabs = computed(() => {
 		})
 	}
 
-	// Modrinth Studios addition
+	// Sylvite addition
 	if (showReplaysTab.value) {
 		instanceTabs.push({
 			label: formatMessage(messages.replaysTab),
@@ -934,9 +928,7 @@ const launchInstance = async (address?: string) => {
 		await instanceLaunch.run(currentInstance.id, async () => {
 			if (address) await start_join_server(currentInstance.id, address)
 			else await run(currentInstance.id)
-			// Modrinth Studios note: append rather than replace — a concurrent
-			// "launch another instance" call may have already optimistically
-			// added its own placeholder here, and replacing would drop it.
+			// Append: another launch may already have added its placeholder.
 			queryClient.setQueryData(instanceKeys.processes(currentInstance.id), (old: unknown) => [
 				...(Array.isArray(old) ? old : []),
 				true,
@@ -948,11 +940,7 @@ const launchInstance = async (address?: string) => {
 	loading.value = false
 }
 
-// Modrinth Studios addition: launch a second, independent copy of this
-// instance while one is already running — the "Launch another instance"
-// overflow menu option. Deliberately skips launchInstance()'s shared-instance
-// update-check/loading-button flow: those exist for the main Play button's
-// first launch, not this secondary action.
+// Sylvite addition: "Launch another instance", without the first launch's update checks.
 const startAnotherInstance = async () => {
 	if (!instance.value || instance.value.launch_blocked) return
 	const currentInstance = instance.value
@@ -967,7 +955,7 @@ const startAnotherInstance = async () => {
 	}
 }
 
-// Modrinth Studios addition: stop just one running window, from the Stop All
+// Sylvite addition: stop just one running window, from the Stop All
 // dropdown — distinct from stopInstance() below, which stops all of them.
 const stopOneProcess = async (uuid: string) => {
 	const currentInstance = instance.value
@@ -1335,9 +1323,7 @@ useAppEvent('process', (event) => {
 		useInstanceConsole(event.instance_id).invalidate()
 		void queryClient.invalidateQueries({ queryKey: instanceKeys.logs(event.instance_id) })
 	} else if (event.event === 'launched') {
-		// Modrinth Studios note: invalidate (refetch the real list) rather than
-		// overwriting with a placeholder — with multi-launch, a second launch's
-		// 'launched' event must not stomp the first process still in the cache.
+		// Refetch instead of overwriting, so a second launch doesn't drop the first process.
 		void queryClient.invalidateQueries({
 			queryKey: instanceKeys.processes(event.instance_id),
 			exact: true,
@@ -1347,12 +1333,7 @@ useAppEvent('process', (event) => {
 
 const icon = computed(() => getInstanceIconUrl(instance.value?.icon_path))
 
-// Modrinth Studios addition: manual playtime correction (see
-// PlaytimeCorrectionModal.vue / packages/app-lib/src/api/playtime_correction.rs).
-// Read through the same shared vue-query cache the settings modal writes to
-// on save, so this header total updates immediately when a correction is
-// set — without this, it only picked up the new value the next time the
-// instance page happened to remount.
+// Sylvite addition: manual playtime correction, read from the cache the settings modal writes to.
 const playtimeCorrectionQuery = useQuery(
 	computed(() => ({
 		...instancePlaytimeCorrectionQueryOptions(instance.value?.id ?? ''),
@@ -1376,11 +1357,7 @@ onUnmounted(() => {
 </script>
 
 <style>
-/*
- * Modrinth Studios: a client installation's tint. Painted on the scrolling
- * viewport itself (not this page), so it also covers the reserved scrollbar
- * gutter instead of leaving a dark strip next to the sidebar.
- */
+/* Sylvite: a client installation's tint, painted on the scroll viewport so it covers the scrollbar gutter. */
 .app-viewport:has([data-client]) {
 	background: radial-gradient(ellipse at 90% 0%, var(--client-glow), transparent 65%), #101216;
 	border-top-left-radius: var(--radius-xl);

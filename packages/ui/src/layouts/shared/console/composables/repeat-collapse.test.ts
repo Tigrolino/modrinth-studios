@@ -45,9 +45,21 @@ describe('continuation lines', () => {
 	})
 
 	it('spots stack frames that a launcher timestamped line by line', () => {
-		expect(isContinuationLine('[17:50:36] [Client thread/INFO]: [STDERR]:      at xaero.Foo.bar(Foo.java:59)')).toBe(true)
-		expect(isContinuationLine('[17:50:36] [Client thread/INFO]: [STDERR]: Caused by: java.io.IOException')).toBe(true)
-		expect(isContinuationLine('[17:50:36] [Client thread/INFO]: [STDERR]: java.lang.RuntimeException: x')).toBe(false)
+		expect(
+			isContinuationLine(
+				'[17:50:36] [Client thread/INFO]: [STDERR]:      at xaero.Foo.bar(Foo.java:59)',
+			),
+		).toBe(true)
+		expect(
+			isContinuationLine(
+				'[17:50:36] [Client thread/INFO]: [STDERR]: Caused by: java.io.IOException',
+			),
+		).toBe(true)
+		expect(
+			isContinuationLine(
+				'[17:50:36] [Client thread/INFO]: [STDERR]: java.lang.RuntimeException: x',
+			),
+		).toBe(false)
 	})
 })
 
@@ -59,8 +71,12 @@ describe('normalizing log text', () => {
 	})
 
 	it('ignores numbers only for warnings and errors', () => {
-		expect(normalizeLogText('Running 2221ms behind', true)).toBe(normalizeLogText('Running 54ms behind', true))
-		expect(normalizeLogText('Spawn area: 28%', false)).not.toBe(normalizeLogText('Spawn area: 62%', false))
+		expect(normalizeLogText('Running 2221ms behind', true)).toBe(
+			normalizeLogText('Running 54ms behind', true),
+		)
+		expect(normalizeLogText('Spawn area: 28%', false)).not.toBe(
+			normalizeLogText('Spawn area: 62%', false),
+		)
 	})
 })
 
@@ -143,6 +159,9 @@ describe('collapsing repeated entries', () => {
 		c.reset()
 		c.feed({ text: '[10:00:01] [main/ERROR]: x', level: 'error' })
 		c.finishPending()
-		expect(out.map((l) => l.text)).toEqual(['[10:00:00] [main/ERROR]: x', '[10:00:01] [main/ERROR]: x'])
+		expect(out.map((l) => l.text)).toEqual([
+			'[10:00:00] [main/ERROR]: x',
+			'[10:00:01] [main/ERROR]: x',
+		])
 	})
 })

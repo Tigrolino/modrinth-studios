@@ -990,11 +990,7 @@ pub async fn launch_minecraft(
     post_exit_hook: Option<String>,
     context: &InstanceLaunchContext,
     mut quick_play_type: QuickPlayType,
-    // Modrinth Studios addition: lets a caller deliberately launch a second,
-    // independent process for an instance that's already running (see
-    // "Launch another instance" in the instance page's overflow menu) —
-    // the check right below this parameter's doc comment is the one that
-    // would otherwise always refuse a second launch.
+    // Sylvite addition: `true` allows a second process ("Launch another instance").
     allow_multiple: bool,
     state: &Arc<State>,
 ) -> crate::Result<ProcessMetadata> {
@@ -1129,11 +1125,7 @@ pub async fn launch_minecraft(
 
     // Check if instance has a running process, and reject running the command if it does
     // Done late so a quick double call doesn't launch two instances
-    //
-    // Modrinth Studios addition: `allow_multiple` bypasses this — set only by
-    // the deliberate "Launch another instance" action, never by the normal
-    // Play button (which still can't be double-clicked into launching twice
-    // by accident, exactly as this comment originally described).
+    // Sylvite addition: `allow_multiple` skips this, only for "Launch another instance".
     if !allow_multiple
         && crate::state::instance_has_running_process(&instance.id, state)
             .await?
@@ -1373,7 +1365,7 @@ pub async fn launch_minecraft(
             game_args,
             granted_paths: if sandboxed {
                 let mut granted = sandbox::granted_paths(sandbox_settings);
-                // Modrinth Studios: a client installation (NoRisk) also
+                // Sylvite: a client installation (NoRisk) also
                 // reads its own files.
                 crate::api::studio_clients::grant_client_paths(
                     &instance_path,
@@ -1411,11 +1403,7 @@ pub async fn launch_minecraft(
         }
     }
 
-    // Modrinth Studios addition: builds the full context (loader/version
-    // are already on hand here from the launch context, no need to look
-    // them back up) so the customizable Discord Rich Presence settings
-    // (`crate::api::discord_rpc`) can fill them into "Detailed"/"Custom"
-    // mode templates. See `state::discord::DiscordGuard::set_instance_activity`.
+    // Sylvite addition: full context for the customizable Discord activity.
     let _ = state
         .presence
         .discord_rpc

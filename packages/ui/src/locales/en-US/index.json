@@ -350,18 +350,6 @@
   "button.upload-image": {
     "defaultMessage": "Upload image"
   },
-  "changelog.justNow": {
-    "defaultMessage": "Just now"
-  },
-  "changelog.product.app": {
-    "defaultMessage": "App"
-  },
-  "changelog.product.hosting": {
-    "defaultMessage": "Hosting"
-  },
-  "changelog.product.web": {
-    "defaultMessage": "Platform"
-  },
   "collection-widget.empty-collection": {
     "defaultMessage": "This collection is empty."
   },
@@ -5270,6 +5258,9 @@
   "servers.access-page.activity-log-filter.action-group.files": {
     "defaultMessage": "Files and SFTP"
   },
+  "servers.access-page.activity-log-filter.action-group.panel": {
+    "defaultMessage": "Panel (Pterodactyl)"
+  },
   "servers.access-page.activity-log-filter.action-group.power-console": {
     "defaultMessage": "Power and console"
   },
@@ -5428,6 +5419,12 @@
   },
   "servers.access-page.activity-log-filter.action.startup-command-modified": {
     "defaultMessage": "Changed startup command"
+  },
+  "servers.access-page.activity-log-filter.action.studio-event": {
+    "defaultMessage": "Other panel events"
+  },
+  "servers.access-page.activity-log-filter.action.studio-file-read": {
+    "defaultMessage": "Opened files (hidden by default)"
   },
   "servers.access-page.activity-log-filter.action.user-invite-revoked": {
     "defaultMessage": "Revoked user invite"
@@ -6463,42 +6460,6 @@
   },
   "servers.lift-suspension.temporary.header": {
     "defaultMessage": "This lift is temporary"
-  },
-  "servers.list-empty.already-have-server-label": {
-    "defaultMessage": "Already have a server?"
-  },
-  "servers.list-empty.learn-more-link": {
-    "defaultMessage": "Learn more"
-  },
-  "servers.list-empty.modrinth-hosting-label": {
-    "defaultMessage": "Modrinth Hosting"
-  },
-  "servers.list-empty.new-server-button": {
-    "defaultMessage": "New server"
-  },
-  "servers.list-empty.no-servers-description": {
-    "defaultMessage": "Install mods, invite friends, and play together all from the Modrinth App."
-  },
-  "servers.list-empty.one-click-mod-installs-description": {
-    "defaultMessage": "Pick your favorite mods and we handle the rest."
-  },
-  "servers.list-empty.one-click-mod-installs-title": {
-    "defaultMessage": "One-click mod installs"
-  },
-  "servers.list-empty.play-with-friends-description": {
-    "defaultMessage": "Invite friends to play your server with one-click play from the Modrinth App."
-  },
-  "servers.list-empty.play-with-friends-title": {
-    "defaultMessage": "Play with friends"
-  },
-  "servers.list-empty.sign-in-button": {
-    "defaultMessage": "Sign in to Modrinth"
-  },
-  "servers.list-empty.simple-setup-description": {
-    "defaultMessage": "Set up your server just like a single player world."
-  },
-  "servers.list-empty.simple-setup-title": {
-    "defaultMessage": "Simple setup"
   },
   "servers.listing.copied-label": {
     "defaultMessage": "Copied"

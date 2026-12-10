@@ -338,6 +338,18 @@
   "app.download-manager.active": {
     "message": "Active"
   },
+  "app.download-manager.archive.done": {
+    "message": "Archived"
+  },
+  "app.download-manager.archive.done-size": {
+    "message": "Archived ({size})"
+  },
+  "app.download-manager.archive.running": {
+    "message": "Archiving…"
+  },
+  "app.download-manager.archive.type": {
+    "message": "Archive"
+  },
   "app.download-manager.attention": {
     "message": "Needs attention"
   },
@@ -397,6 +409,15 @@
   },
   "app.download-manager.remove": {
     "message": "Remove from history"
+  },
+  "app.download-manager.restore.done": {
+    "message": "Restored"
+  },
+  "app.download-manager.restore.running": {
+    "message": "Restoring…"
+  },
+  "app.download-manager.restore.type": {
+    "message": "Restore"
   },
   "app.download-manager.resume": {
     "message": "Resume installation"
@@ -1205,6 +1226,9 @@
   "app.library.filter.install-state": {
     "message": "Install status"
   },
+  "app.library.filter.install-state.archived": {
+    "message": "Archived"
+  },
   "app.library.filter.install-state.installed": {
     "message": "Installed"
   },
@@ -1370,10 +1394,16 @@
   "app.library.instance.action.add-to-favorites": {
     "message": "Add to favorites"
   },
+  "app.library.instance.action.archive": {
+    "message": "Archive"
+  },
   "app.library.instance.action.copy-path": {
     "message": "Copy path"
   },
   "app.library.instance.action.delete": {
+    "message": "Delete"
+  },
+  "app.library.instance.action.delete-archived": {
     "message": "Delete"
   },
   "app.library.instance.action.duplicate": {
@@ -1397,6 +1427,9 @@
   "app.library.instance.action.remove-from-group": {
     "message": "Remove from group"
   },
+  "app.library.instance.action.restore": {
+    "message": "Restore"
+  },
   "app.library.instance.action.show-in-library": {
     "message": "Show in library"
   },
@@ -1415,6 +1448,21 @@
   "app.library.instance.actions.label": {
     "message": "Instance actions"
   },
+  "app.library.instance.archive-swap.button": {
+    "message": "Swap"
+  },
+  "app.library.instance.archive-swap.description": {
+    "message": "A copy of {name} is already in your library, for example because it was downloaded again. Swapping puts that copy in the archive and brings this one back. Nothing is deleted, and you can swap back any time."
+  },
+  "app.library.instance.archive-swap.title": {
+    "message": "Swap with the one in your library?"
+  },
+  "app.library.instance.archived-badge": {
+    "message": "Archived · {size}"
+  },
+  "app.library.instance.archiving": {
+    "message": "Archiving..."
+  },
   "app.library.instance.deselect": {
     "message": "Deselect instance"
   },
@@ -1430,6 +1478,12 @@
   "app.library.instance.installing": {
     "message": "Installing..."
   },
+  "app.library.instance.links-not-restored.text": {
+    "message": "{count, plural, one {A shortcut to another folder} other {# shortcuts to other folders}} couldn’t be recreated: {links}. The folders they pointed to weren’t touched, so you can make the shortcuts again yourself."
+  },
+  "app.library.instance.links-not-restored.title": {
+    "message": "{name} is back, but some shortcuts are missing"
+  },
   "app.library.instance.loading": {
     "message": "Instance is loading..."
   },
@@ -1444,6 +1498,12 @@
   },
   "app.library.instance.repair": {
     "message": "Repair"
+  },
+  "app.library.instance.restore-with-name": {
+    "message": "Restore {name}"
+  },
+  "app.library.instance.restoring": {
+    "message": "Restoring..."
   },
   "app.library.instance.select": {
     "message": "Select instance"
@@ -1477,6 +1537,9 @@
   },
   "app.library.search.placeholder": {
     "message": "Search"
+  },
+  "app.library.selection.archiving": {
+    "message": "Archiving selected instances"
   },
   "app.library.selection.aria-label": {
     "message": "Selected instances"
@@ -1969,6 +2032,36 @@
   },
   "app.settings.app-version": {
     "message": "Sylvite {version}"
+  },
+  "app.settings.db-backups.clean": {
+    "message": "Clean up"
+  },
+  "app.settings.db-backups.cleaned": {
+    "message": "Freed {size} of old backups"
+  },
+  "app.settings.db-backups.confirm-description": {
+    "message": "This deletes {count, plural, one {# old backup} other {# old backups}} and frees {size}. The newest backup is kept. Deleted backups can’t be brought back."
+  },
+  "app.settings.db-backups.confirm-title": {
+    "message": "Delete old database backups?"
+  },
+  "app.settings.db-backups.description": {
+    "message": "Before an update changes your launcher data, Sylvite and the Modrinth App save a copy of it. The newest copy is always kept, just in case."
+  },
+  "app.settings.db-backups.nothing": {
+    "message": "No old backups to clean up"
+  },
+  "app.settings.db-backups.nothing-details": {
+    "message": "Only the newest backup ({size}) is left, as a safety copy."
+  },
+  "app.settings.db-backups.removable": {
+    "message": "{size} in old backups"
+  },
+  "app.settings.db-backups.removable-details": {
+    "message": "{count, plural, one {# old backup} other {# old backups}} can be deleted. The newest one stays."
+  },
+  "app.settings.db-backups.title": {
+    "message": "Database backups"
   },
   "app.settings.default-instance-options.environment-variables.description": {
     "message": "Environment variables set when launching an instance."
@@ -3449,6 +3542,27 @@
   "app.settings.sidebar.label.system": {
     "message": "System"
   },
+  "app.settings.storage.archive-action": {
+    "message": "Archive"
+  },
+  "app.settings.storage.archive.description": {
+    "message": "Archived instances are packed together, so files they share are only stored once."
+  },
+  "app.settings.storage.archive.details": {
+    "message": "{count, plural, one {# archived instance} other {# archived instances}} would take {original}, the archive takes {packed} ({percent}% smaller)."
+  },
+  "app.settings.storage.archive.empty": {
+    "message": "Nothing archived yet. Right-click an instance in the library and choose Archive to save space."
+  },
+  "app.settings.storage.archive.location": {
+    "message": "Stored in {folder}"
+  },
+  "app.settings.storage.archive.saved": {
+    "message": "{saved} saved"
+  },
+  "app.settings.storage.archive.title": {
+    "message": "Archive"
+  },
   "app.settings.storage.description": {
     "message": "Sorted largest first. Each bar shows what that instance's own space is made up of."
   },
@@ -3457,6 +3571,9 @@
   },
   "app.settings.storage.more-options": {
     "message": "More options"
+  },
+  "app.settings.storage.overview.category.archive": {
+    "message": "Archive"
   },
   "app.settings.storage.overview.category.content": {
     "message": "Mods & content"
@@ -3477,13 +3594,16 @@
     "message": "Worlds"
   },
   "app.settings.storage.overview.description": {
-    "message": "How the drive Sylvite's data lives on is being used, system-wide."
+    "message": "Everything on the drive where Sylvite keeps its data, and how much is free."
   },
   "app.settings.storage.overview.disk-unknown": {
     "message": "Couldn't read this drive's total capacity."
   },
   "app.settings.storage.overview.title": {
     "message": "Overview"
+  },
+  "app.settings.storage.refreshing": {
+    "message": "Refreshing storage info"
   },
   "app.settings.storage.show-toggle.description": {
     "message": "Show each instance's storage size alongside its total playtime on its page."
@@ -3802,9 +3922,6 @@
   },
   "app.shared-instance.lock-notice.title": {
     "message": "Shared instance locked"
-  },
-  "app.sidebar.playing-as": {
-    "message": "Playing as"
   },
   "app.skins.add-button": {
     "message": "Add skin"
@@ -4534,6 +4651,12 @@
   },
   "instance.settings.tabs.general": {
     "message": "General"
+  },
+  "instance.settings.tabs.general.archive": {
+    "message": "Archive instance"
+  },
+  "instance.settings.tabs.general.archive.description": {
+    "message": "Packs this instance into the archive to save space. Files shared with other archived instances, like the same mod in two of them, are only stored once. Nothing is lost: restore it from the library any time and it comes back exactly as it was."
   },
   "instance.settings.tabs.general.delete": {
     "message": "Delete instance"

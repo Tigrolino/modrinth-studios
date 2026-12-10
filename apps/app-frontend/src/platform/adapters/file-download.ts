@@ -14,10 +14,10 @@ import {
 	saveExternal,
 	selectExternal,
 } from '@/platform/app-lib/files/commands'
-// Modrinth Studios addition: servers on this PC copy straight from their folder
+// Sylvite addition: servers on this PC copy straight from their folder
 import { saveLocalServerFile } from '@/platform/local/bridge'
 import { engineId, findLocalServerId } from '@/platform/local/ids'
-// Modrinth Studios addition: Pterodactyl download "tokens" are signed Wings URLs
+// Sylvite addition: Pterodactyl download "tokens" are signed Wings URLs
 import { resolvePteroDownloadUrl } from '@/platform/pterodactyl/ids'
 
 export interface FileDownloadTask {

@@ -121,7 +121,16 @@ describe('Pterodactyl server ids', () => {
 	})
 
 	it('rejects ids that are not Pterodactyl ones', () => {
-		for (const id of [null, undefined, '', 'ptero-', 'ptero-a', 'ptero-a-b-c', 'abc-123', 'x ptero-a-b']) {
+		for (const id of [
+			null,
+			undefined,
+			'',
+			'ptero-',
+			'ptero-a',
+			'ptero-a-b-c',
+			'abc-123',
+			'x ptero-a-b',
+		]) {
 			expect(isPteroServerId(id), String(id)).toBe(false)
 		}
 	})
@@ -204,9 +213,9 @@ describe('Pterodactyl server flavors', () => {
 	})
 
 	it('checks NeoForge before Forge (its name contains "forge")', () => {
-		expect(flavorOf('Generic', { invocation: 'java @libraries/net/neoforged/neoforge/args.txt' })).toBe(
-			'neoforge',
-		)
+		expect(
+			flavorOf('Generic', { invocation: 'java @libraries/net/neoforged/neoforge/args.txt' }),
+		).toBe('neoforge')
 	})
 
 	it('maps every flavor onto a loader, Modrinth loader and content folder', () => {
@@ -324,7 +333,19 @@ describe('Pterodactyl servers as Modrinth hosting servers', () => {
 	})
 
 	it('reports unlimited CPU as 0 and rounds partial cores up to one', () => {
-		expect(toArchonServerV1(info({ attributes: attributes({ limits: { memory: 1, swap: 0, disk: 1, io: 1, cpu: 0 } }) })).specs.cpu).toBe(0)
-		expect(toArchonServerV1(info({ attributes: attributes({ limits: { memory: 1, swap: 0, disk: 1, io: 1, cpu: 30 } }) })).specs.cpu).toBe(1)
+		expect(
+			toArchonServerV1(
+				info({
+					attributes: attributes({ limits: { memory: 1, swap: 0, disk: 1, io: 1, cpu: 0 } }),
+				}),
+			).specs.cpu,
+		).toBe(0)
+		expect(
+			toArchonServerV1(
+				info({
+					attributes: attributes({ limits: { memory: 1, swap: 0, disk: 1, io: 1, cpu: 30 } }),
+				}),
+			).specs.cpu,
+		).toBe(1)
 	})
 })

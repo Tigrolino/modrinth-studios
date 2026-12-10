@@ -140,20 +140,8 @@ fn main() {
         .expect("failed to create app async runtime");
     tauri::async_runtime::set(runtime.handle().clone());
 
-    // Modrinth Studios addition: fixes the runtime-applied window icon
-    // (custom icon, or the accent-tinted default — see
-    // applyAccentIconTint() in use-studio-appearance.ts) reverting to the
-    // exe's built-in default specifically once the app is pinned to the
-    // Windows taskbar. Windows groups a pinned shortcut and its running
-    // window into one combined taskbar button by "Application User Model
-    // ID" (AUMID); without an AUMID explicitly set, both the shortcut and
-    // the running process fall back to an *implicit* one derived from the
-    // exe's file path, and in practice that implicit identity is what
-    // pinning can key the combined button's icon off, ignoring whatever
-    // icon the running window set for itself via `setIcon()`/`WM_SETICON`.
-    // Explicitly claiming a stable, real AUMID for this process is the
-    // standard fix for that class of bug. Must run before any window is
-    // created — first thing in `main()`, on Windows only.
+    // Sylvite addition: claim a stable AppUserModelID so a pinned taskbar button keeps the window's
+    // runtime icon. Must run before any window is created.
     #[cfg(target_os = "windows")]
     {
         use windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
@@ -229,7 +217,7 @@ fn main() {
                 ));
             }
 
-            // Modrinth Studios: also brings Sylvite back from the tray.
+            // Sylvite: also brings Sylvite back from the tray.
             api::local_servers::show_window(app);
         }))
         .plugin(tauri_plugin_http::init())
@@ -371,7 +359,7 @@ fn main() {
         .plugin(api::files::init())
         .plugin(api::ads::init())
         .plugin(api::friends::init())
-        // Modrinth Studios additions
+        // Sylvite additions
         .plugin(api::discord_rpc::init())
         .plugin(api::playtime_correction::init())
         .plugin(api::replays::init())
@@ -414,7 +402,7 @@ fn main() {
                     );
                 }
 
-                // Modrinth Studios: let servers hosted on this PC save and
+                // Sylvite: let servers hosted on this PC save and
                 // stop before Sylvite closes.
                 if matches!(&event, tauri::RunEvent::ExitRequested { .. }) {
                     tauri::async_runtime::block_on(

@@ -1,17 +1,10 @@
-<!--
-	Modrinth Studios addition: shows ReplayMod / Flashback recordings found in
-	this instance. New file, new route — doesn't modify any existing
-	upstream instance tab. Row rendering lives in ReplayItem.vue, built to
-	mirror WorldItem.vue's card so this tab looks consistent with Worlds.
--->
+<!-- ReplayMod and Flashback recordings in this instance. -->
 <template>
 	<RenameReplayModal ref="renameModal" :instance-id="instance.id" @submit="onRenamed" />
 	<ConfirmModal
 		ref="bulkDeleteModal"
 		:title="formatMessage(messages.bulkDeleteTitle)"
-		:description="
-			formatMessage(messages.bulkDeleteDescription, { count: selectedKeys.size })
-		"
+		:description="formatMessage(messages.bulkDeleteDescription, { count: selectedKeys.size })"
 		:proceed-label="formatMessage(commonMessages.deleteLabel)"
 		:markdown="false"
 		@proceed="deleteSelected"
@@ -40,13 +33,7 @@
 					wrapper-class="min-w-[16rem] flex-1"
 					:placeholder="formatMessage(messages.searchPlaceholder, { count: replays.length })"
 				/>
-				<!--
-					Modrinth Studios addition: sort/group controls — mirrors the
-					Screenshots tab's toolbar.vue (same Combobox usage, same
-					sortOptions/groupOptions shape) so browsing hundreds of
-					replays has the same tools browsing hundreds of screenshots
-					already does.
-				-->
+				<!-- Sort and group controls, like the Screenshots tab -->
 				<Combobox
 					v-model="sortModel"
 					class="w-max"
@@ -82,20 +69,6 @@
 					</template>
 				</Combobox>
 			</div>
-			<!--
-				Modrinth Studios addition: groups render in normal document
-				flow (a plain v-for, no per-group absolute positioning) —
-				exactly how the Screenshots tab lays out its own groups (see
-				screenshots-page/index.vue's `virtualizedScreenshotGroups`
-				and group.vue). Only the ROWS inside an open group are
-				virtualized (`renderedReplays`/`virtualRowsTop` below,
-				windowed the same way Screenshots windows its photo grid),
-				since one group here can still hold hundreds of replays.
-				Keeping groups themselves in normal flow is also what makes
-				ReplayGroupSection's open/close animation actually work —
-				see its own comment for why the earlier absolutely-positioned
-				single-list approach couldn't animate at all.
-			-->
 			<div ref="listContainer" class="flex w-full flex-col">
 				<ReplayGroupSection
 					v-for="group in virtualizedReplayGroups"
@@ -133,11 +106,7 @@
 		</EmptyState>
 	</ReadyTransition>
 
-	<!--
-		Modrinth Studios addition: bulk-selection action bar — mirrors
-		screenshots-page/index.vue's FloatingActionBar usage. Only a Delete
-		action for now (rename/move don't make sense in bulk for replays).
-	-->
+	<!-- Bulk selection bar, like the Screenshots tab -->
 	<FloatingActionBar
 		:shown="selectedKeys.size > 0"
 		:aria-label="formatMessage(messages.selectionAriaLabel)"
@@ -176,7 +145,14 @@
 	</FloatingActionBar>
 </template>
 <script setup lang="ts">
-import { ArrowUpDownIcon, LayoutGridIcon, PlusIcon, SearchIcon, TrashIcon, XIcon } from '@modrinth/assets'
+import {
+	ArrowUpDownIcon,
+	LayoutGridIcon,
+	PlusIcon,
+	SearchIcon,
+	TrashIcon,
+	XIcon,
+} from '@modrinth/assets'
 import {
 	Button,
 	Combobox,
@@ -199,8 +175,8 @@ import { useStorage } from '@vueuse/core'
 import dayjs from 'dayjs'
 import { computed, ref } from 'vue'
 
-import ReplayGroupSection from '@/components/ui/replays/ReplayGroupSection.vue'
 import RenameReplayModal from '@/components/ui/replays/RenameReplayModal.vue'
+import ReplayGroupSection from '@/components/ui/replays/ReplayGroupSection.vue'
 import { get_full_path } from '@/helpers/instance'
 import { deleteReplay, importReplay, type Replay } from '@/helpers/replays'
 import { openPath } from '@/helpers/utils'
@@ -319,10 +295,7 @@ const filteredReplays = computed(() => {
 	)
 })
 
-// Modrinth Studios addition: sort + group controls, mirroring the
-// Screenshots tab's own sort/group state (see screenshots-page/index.vue's
-// `sort`/`groupBy` `useStorage` refs) so "so many replays I can't find
-// anything" gets the same answer here as it already does there.
+// Sort and group, like the Screenshots tab.
 const sort = useStorage<ReplaySort>('replays-sort', 'newest')
 const groupBy = useStorage<ReplayGroupBy>('replays-group', 'none')
 const sortModel = computed<string>({
@@ -338,9 +311,7 @@ const groupByModel = computed<string>({
 	},
 })
 
-// Modrinth Studios addition: per-group collapse state, keyed by the same
-// `header:${key}` id used in `replayGroups` below — mirrors the Screenshots
-// tab's own `collapsedGroups` (screenshots-page/index.vue).
+// Collapsed groups, keyed by `header:${key}`.
 const collapsedGroups = useStorage<Record<string, boolean>>('replays-collapsed-groups', {})
 function toggleGroupCollapsed(headerId: string) {
 	collapsedGroups.value = {
@@ -406,17 +377,7 @@ function dateGroupOf(replay: Replay): string {
 	return recorded.format('MMMM YYYY')
 }
 
-// Modrinth Studios addition: groups render in normal document flow (see
-// the template) — the same architecture the Screenshots tab uses for its
-// own groups (screenshots-page/index.vue's `screenshotGroupLayouts` /
-// `virtualizedScreenshotGroups`), copied here row-list-shaped instead of
-// grid-shaped. `replayGroups` builds the groups themselves (by walking the
-// *already sorted* list and bucketing as we go, so a group's position
-// naturally follows wherever its first — by the active sort — replay
-// falls); `replayGroupLayouts` gives each one a `top`/`height` in the
-// page's overall flow; `virtualizedReplayGroups` then windows the ROWS
-// inside whichever groups are actually near the viewport, exactly like
-// Screenshots windows the photos inside its own groups.
+// Groups in normal flow, rows inside open groups virtualized, like the Screenshots tab.
 interface ReplayGroupData {
 	id: string
 	label: string
@@ -447,18 +408,14 @@ const replayGroups = computed<ReplayGroupData[]>(() => {
 	return order.map((key) => ({ id: `header:${key}`, label: key, replays: buckets.get(key)! }))
 })
 
-// ReplayItem's card is `min-h-20` (80px) with single-line/truncated content
-// throughout, so it doesn't grow with content — 88px accounts for that plus
-// the 8px (`gap-2`) row spacing the old flex layout used.
+// Row height: the 80px card plus 8px spacing.
 const REPLAY_ROW_HEIGHT = 88
 // Matches ReplayGroupHeader's own `h-11` (44px).
 const REPLAY_GROUP_HEADER_HEIGHT = 44
 // Breathing room between one group's content and the next group's header —
 // mirrors Screenshots' own SCREENSHOT_GROUP_SPACING.
 const REPLAY_GROUP_SPACING = 12
-// How far past the visible viewport (in px) a group's rows still get
-// rendered — mirrors Screenshots' own SCREENSHOT_GROUP_OVERSCAN, sized down
-// a bit since replay rows are single-column (narrower render cost per row).
+// How far past the viewport rows still render, in px.
 const REPLAY_GROUP_OVERSCAN = 1200
 
 interface ReplayGroupLayout extends ReplayGroupData {
@@ -524,7 +481,7 @@ const virtualizedReplayGroups = computed<VirtualizedReplayGroupLayout[]>(() => {
 	})
 })
 
-// Modrinth Studios addition: bulk selection, keyed the same way the row
+// Sylvite addition: bulk selection, keyed the same way the row
 // `:key` already is (kind + file name is unique per instance).
 function selectionKey(replay: Replay): string {
 	return `${replay.kind}-${replay.fileName}`
@@ -590,10 +547,13 @@ async function onRenamed() {
 }
 
 async function promptDelete(replay: Replay) {
-	const confirmed = await confirm(formatMessage(messages.deleteConfirmBody, { name: replay.name }), {
-		title: formatMessage(messages.deleteConfirmTitle),
-		kind: 'warning',
-	})
+	const confirmed = await confirm(
+		formatMessage(messages.deleteConfirmBody, { name: replay.name }),
+		{
+			title: formatMessage(messages.deleteConfirmTitle),
+			kind: 'warning',
+		},
+	)
 	if (!confirmed) return
 	await deleteReplay(instance.value.id, replay.kind, replay.fileName).catch(handleError)
 	await refresh()

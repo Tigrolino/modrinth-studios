@@ -1,6 +1,4 @@
-// Modrinth Studios addition: bindings for the `replays` Tauri plugin
-// (packages/app-lib/src/api/replays.rs + apps/app/src/api/replays.rs).
-// New file — nothing here touches upstream Modrinth code.
+// Bindings for the `replays` plugin.
 import { invoke } from '@tauri-apps/api/core'
 
 export type ReplayKind = 'replay_mod' | 'flashback'
@@ -57,11 +55,7 @@ export async function importReplay(instanceId: string, sourcePath: string): Prom
 	return await invoke('plugin:replays|replays_import', { instanceId, sourcePath })
 }
 
-/**
- * Lazily fetches a replay's embedded thumbnail as a `data:` URL. Not
- * included on `Replay` from `listReplays` — see the comment on
- * `get_replay_thumbnail` in replays.rs for why this is a separate call.
- */
+/** A replay's thumbnail as a `data:` URL, fetched separately from `listReplays`. */
 export async function getReplayThumbnail(
 	instanceId: string,
 	kind: ReplayKind,

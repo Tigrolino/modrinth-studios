@@ -1,6 +1,6 @@
-name: Modrinth Studios download page
+name: Sylvite download page
 
-# Modrinth Studios addition: publishes studio-site/ (the download page) to
+# Sylvite addition: publishes studio-site/ (the download page) to
 # GitHub Pages at https://tigrolino.github.io/modrinth-studios/.
 #
 # The page itself asks GitHub for the latest release when someone opens it,

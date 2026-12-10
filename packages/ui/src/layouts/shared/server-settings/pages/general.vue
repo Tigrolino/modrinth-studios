@@ -57,8 +57,8 @@
 							<span v-if="isCustomAddress">
 								Your own domain for this server. Point a DNS record at the node (an
 								<code>SRV</code> record <code>_minecraft._tcp.&lt;address&gt;</code> → node IP and
-								port, or an <code>A</code> record if it runs on port 25565). Studio shows and copies
-								this address; leave it empty to use the IP.
+								port, or an <code>A</code> record if it runs on port 25565). Sylvite shows and
+								copies this address; leave it empty to use the IP.
 							</span>
 							<span v-else>Your friends can connect to your server using this address.</span>
 							<div v-if="showSubdomainErrors && isCustomAddress" class="text-red font-medium">
@@ -156,6 +156,8 @@
 					</div>
 				</div>
 
+				<component :is="section.content" v-for="section in extraSections" :key="section.id" />
+
 				<!-- Info -->
 				<div class="flex flex-col gap-2.5 pb-10">
 					<div class="text-lg m-0 font-semibold text-contrast">Info</div>
@@ -210,6 +212,7 @@ import SaveBanner from '#ui/components/servers/SaveBanner.vue'
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
 import { useServerPermissions } from '#ui/composables/server-permissions'
 import { useServerPreferences } from '#ui/composables/server-preferences'
+import { injectExtraServerSettingsSections } from '#ui/layouts/shared/server-settings/providers/extra-tabs'
 import { injectServerSettings } from '#ui/layouts/shared/server-settings/providers/server-settings'
 import {
 	injectModrinthClient,
@@ -240,10 +243,11 @@ watch(data, (newData) => {
 		serverSubdomain.value = newData.net?.domain ?? ''
 	}
 })
-// Modrinth Studios: Pterodactyl servers use a free-form custom address instead of a modrinth.gg subdomain.
+// Sylvite: Pterodactyl servers use a free-form custom address instead of a modrinth.gg subdomain.
 const isCustomAddress = computed(() => String(serverId ?? '').startsWith('ptero-'))
-/** Modrinth Studios: servers on this PC have no hostname, update channel or Archon restart. */
+/** Sylvite: servers on this PC have no hostname, update channel or Archon restart. */
 const isLocal = isLocalServerId(serverId)
+const extraSections = injectExtraServerSettingsSections('general', serverId)
 const isValidLengthSubdomain = computed(
 	() => isCustomAddress.value || serverSubdomain.value.length >= 5,
 )
@@ -526,7 +530,7 @@ type InfoProperty =
 	  }
 
 // Info properties
-// Modrinth Studios: Pterodactyl servers show panel details and their panel limits.
+// Sylvite: Pterodactyl servers show panel details and their panel limits.
 const pteroInfoProperties = computed<InfoProperty[]>(() => {
 	const ptero = (
 		data.value as { studio_ptero?: { panel_url?: string | null; identifier?: string } } | null

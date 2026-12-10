@@ -347,18 +347,6 @@
   "button.upload-image": {
     "defaultMessage": "Prześlij obraz"
   },
-  "changelog.justNow": {
-    "defaultMessage": "Przed chwilą"
-  },
-  "changelog.product.app": {
-    "defaultMessage": "Aplikacja"
-  },
-  "changelog.product.hosting": {
-    "defaultMessage": "Hosting"
-  },
-  "changelog.product.web": {
-    "defaultMessage": "Platforma"
-  },
   "collection-widget.empty-collection": {
     "defaultMessage": "Ta kolekcja jest pusta."
   },
@@ -6436,42 +6424,6 @@
   },
   "servers.lift-suspension.temporary.header": {
     "defaultMessage": "Zdjęcie zawieszenia jest tymczasowe"
-  },
-  "servers.list-empty.already-have-server-label": {
-    "defaultMessage": "Posiadasz już serwer?"
-  },
-  "servers.list-empty.learn-more-link": {
-    "defaultMessage": "Dowiedz się więcej"
-  },
-  "servers.list-empty.modrinth-hosting-label": {
-    "defaultMessage": "Modrinth Hosting"
-  },
-  "servers.list-empty.new-server-button": {
-    "defaultMessage": "Nowy serwer"
-  },
-  "servers.list-empty.no-servers-description": {
-    "defaultMessage": "Instaluj modyfikacje, zapraszaj znajomych i graj z nimi przy użyciu Modrinth App."
-  },
-  "servers.list-empty.one-click-mod-installs-description": {
-    "defaultMessage": "Wybierz swoje ulubione mody, a my zajmiemy się resztą."
-  },
-  "servers.list-empty.one-click-mod-installs-title": {
-    "defaultMessage": "Instalacja modyfikacji za jednym kliknięciem"
-  },
-  "servers.list-empty.play-with-friends-description": {
-    "defaultMessage": "Zaproś znajomych do grania na swoim serwerze jednym kliknięciem z aplikacji Modrinth."
-  },
-  "servers.list-empty.play-with-friends-title": {
-    "defaultMessage": "Graj z przyjaciółmi"
-  },
-  "servers.list-empty.sign-in-button": {
-    "defaultMessage": "Zaloguj się na Modrinth"
-  },
-  "servers.list-empty.simple-setup-description": {
-    "defaultMessage": "Ustaw serwer tak, jak zwykły świat w trybie jednoosobowym."
-  },
-  "servers.list-empty.simple-setup-title": {
-    "defaultMessage": "Prosta konfiguracja"
   },
   "servers.listing.copied-label": {
     "defaultMessage": "Skopiowano"

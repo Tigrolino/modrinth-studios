@@ -1,9 +1,4 @@
-/**
- * Modrinth Studios addition: thin wrappers around the Rust Pterodactyl bridge
- * (apps/app/src/api/pterodactyl.rs). All network traffic to the panel and to
- * Wings goes through Rust, so the API key stays out of the webview and the
- * panel can be any URL (including plain http on the LAN).
- */
+/** Wrappers around the Rust Pterodactyl bridge, which keeps the API key out of the webview and allows any panel URL. */
 import { invoke } from '@tauri-apps/api/core'
 
 export type PteroPanel = { id: string; name: string; url: string }
@@ -33,7 +28,10 @@ export class PteroHttpError extends Error {
 function describeError(status: number, body: string): string {
 	try {
 		const parsed = JSON.parse(body) as { errors?: { detail?: string; code?: string }[] }
-		const detail = parsed.errors?.map((e) => e.detail ?? e.code).filter(Boolean).join(' ')
+		const detail = parsed.errors
+			?.map((e) => e.detail ?? e.code)
+			.filter(Boolean)
+			.join(' ')
 		if (detail) return `${detail} (HTTP ${status})`
 	} catch {
 		// not JSON
@@ -74,11 +72,7 @@ export function pteroBytes(panelId: string, path: string): Promise<ArrayBuffer> 
 	return invoke<ArrayBuffer>('plugin:pterodactyl|ptero_request_bytes', { panelId, path })
 }
 
-/**
- * Writes bytes to `path` on the server. `write` uses the Client API write
- * endpoint (text files / small edits); `upload` goes through a signed Wings
- * upload and works for any size.
- */
+/** Writes bytes to `path`: `write` for small text edits, `upload` for any size. */
 export async function pteroWrite(
 	panelId: string,
 	server: string,

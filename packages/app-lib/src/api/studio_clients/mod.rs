@@ -1,24 +1,7 @@
-//! Modrinth Studios addition: "client installations".
-//!
-//! An ordinary instance in the library that, instead of plain Minecraft,
-//! starts a third-party client: Horizon (Minecraft rewritten in Rust),
-//! NoRisk Client (a Fabric mod set), Lunar Client or LabyMod 4.
-//!
-//! The instance itself is created the normal way (vanilla, or Fabric for
-//! NoRisk) so Modrinth downloads the game files, Java, assets and so on. What
-//! makes it a client installation is a small sidecar file,
-//! `<instance>/.studio/client.json`. `run_credentials` checks for it and hands
-//! the launch to [`launch`] here, which either adds a few JVM arguments to the
-//! normal launch (NoRisk) or starts the client's own process (the others) and
-//! registers it with the process manager, so playtime, logs, the Stop button
-//! and "running" state work like any other instance.
-//!
-//! Client files live in `<meta>/studio_clients/<client>/`.
-//!
-//! None of these clients publish an official API for third-party launchers.
-//! Horizon and NoRisk are open source and their own launchers were used as the
-//! reference; Lunar and LabyMod use the same endpoints their launchers use,
-//! which can change without notice.
+//! Client installations: an ordinary instance that starts Horizon, NoRisk Client, Lunar Client or LabyMod 4.
+//! `<instance>/.studio/client.json` marks it; [`launch`] then adds JVM arguments (NoRisk) or starts the
+//! client's own process, registered so playtime, logs and Stop work as usual. Files live in
+//! `<meta>/studio_clients/<client>/`. None of these clients have an official launcher API.
 
 mod curseforge_pack;
 mod horizon;
@@ -674,7 +657,7 @@ pub(crate) fn strip_tags(html: &str) -> String {
         .join(" ")
 }
 
-/// Modrinth Studios news: an article or index from GitHub, fetched here so
+/// Sylvite news: an article or index from GitHub, fetched here so
 /// the webview's CSP/CORS never gets in the way. Only the two article
 /// sources are allowed.
 pub async fn news_text(url: &str) -> crate::Result<String> {
@@ -1142,7 +1125,7 @@ fn sandbox_command(
 
 /// Folders a client installation uses besides its instance folder, granted
 /// when it runs in the sandbox: Modrinth's shared game files, the client's
-/// own Studio folder and, for Lunar, `~/.lunarclient`. Does nothing for
+/// own Sylvite folder and, for Lunar, `~/.lunarclient`. Does nothing for
 /// other instances.
 pub(crate) async fn grant_client_paths(
     instance_dir: &Path,
@@ -1183,7 +1166,7 @@ pub(crate) static HTTP: LazyLock<reqwest::Client> = LazyLock::new(|| {
     reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(20))
         .user_agent(concat!(
-            "ModrinthStudios/",
+            "Sylvite/",
             env!("CARGO_PKG_VERSION"),
             " (+https://github.com/Tigrolino/modrinth-studios)"
         ))
@@ -1872,7 +1855,7 @@ mod tests {
             "https://raw.githubusercontent.com/Tigrolino/modrinth-studios/studio/studio-news/index.json",
         )
         .await
-        .expect("Studios news index");
+        .expect("Sylvite news index");
         let index: serde_json::Value =
             serde_json::from_str(&text).expect("index.json isn't JSON");
         assert!(index.is_array() || index.is_object());

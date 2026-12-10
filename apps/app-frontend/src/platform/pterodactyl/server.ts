@@ -1,5 +1,5 @@
 /**
- * Modrinth Studios addition: Pterodactyl server info, flavor detection and
+ * Sylvite addition: Pterodactyl server info, flavor detection and
  * mapping onto the Archon server shapes the hosting UI expects.
  */
 import type { Archon } from '@modrinth/api-client'
@@ -79,7 +79,7 @@ export type PteroServerInfo = {
 	attributes: PteroServerAttributes
 	username: string
 	flavor: PteroFlavor
-	/** Flavor implied by the egg alone (ignores a Studio loader override). */
+	/** Flavor implied by the egg alone (ignores a Sylvite loader override). */
 	eggFlavor: PteroFlavor
 	settings: StudioServerSettings
 	mcVersion: string | null
@@ -202,7 +202,7 @@ export async function fetchServerInfo(ref: PteroServerRef): Promise<PteroServerI
 }
 
 /**
- * When Studio installs a loader jar itself (e.g. Fabric on a Paper egg) it
+ * When Sylvite installs a loader jar itself (e.g. Fabric on a Paper egg) it
  * records what it installed here, since the egg no longer describes the server.
  */
 export const LOADER_OVERRIDE_PATH = '/.modrinth-studio/loader.json'
@@ -213,7 +213,7 @@ export type LoaderOverride = {
 	loader_version: string | null
 }
 
-/** Per-server Studio settings (custom address, backup schedule split, …). */
+/** Per-server Sylvite settings (custom address, backup schedule split, …). */
 export const STUDIO_SETTINGS_PATH = '/.modrinth-studio/settings.json'
 
 export type StudioServerSettings = {

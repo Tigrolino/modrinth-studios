@@ -159,7 +159,7 @@ export namespace Archon {
 				| 'startup_command_modified'
 				| 'java_runtime_modified'
 				| 'java_version_modified'
-				// Modrinth Studios: Pterodactyl panel events without an Archon equivalent
+				// Sylvite: Pterodactyl panel events without an Archon equivalent
 				| 'studio_event'
 				| 'studio_file_read'
 

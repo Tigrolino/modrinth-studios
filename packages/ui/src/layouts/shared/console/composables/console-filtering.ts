@@ -2,11 +2,18 @@ import type { IDecoration, Terminal } from '@xterm/xterm'
 import { ref } from 'vue'
 
 import type { LogLevel, LogLine } from '../types'
+import { foldMarker, unfold } from './similar-collapse'
 
 export type FilterPredicate = (line: LogLine) => boolean
 
 export function colorize(line: LogLine, _searchQuery?: string): string {
 	if (line.repeat) return `\x1b[90;3m${line.text}\x1b[0m`
+	const marker = foldMarker(line)
+	if (marker) return `${colorizeText(line).replace('\x1b[K', '')}\x1b[90;3m${marker}\x1b[0m`
+	return colorizeText(line)
+}
+
+function colorizeText(line: LogLine): string {
 	switch (line.level) {
 		case 'error':
 			return `\x1b[31;40m${line.text}\x1b[K\x1b[0m`
@@ -204,7 +211,7 @@ export function rewriteTerminal(
 	terminal.reset()
 	terminal.write('\x1b[?25l')
 
-	const filtered = predicate ? allLines.filter(predicate) : allLines
+	const filtered = unfold(predicate ? allLines.filter(predicate) : allLines)
 	if (filtered.length === 0) {
 		if (searchQuery) applySearchHighlights(terminal, searchQuery)
 		callback?.()

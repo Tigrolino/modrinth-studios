@@ -1,18 +1,15 @@
 <script setup lang="ts">
-/**
- * Modrinth Studios: the "NoRisk mods" tab. Modrinth's own content page
- * (ContentPageLayout) with NoRisk's pack shown like a modpack: a managed
- * card on top and its mods underneath, read-only.
- */
+/** The "NoRisk mods" tab: NoRisk's pack shown like a modpack, read-only. */
 import { DownloadIcon } from '@modrinth/assets'
 import { Button, type ContentItem, ContentPageLayout, provideContentManager } from '@modrinth/ui'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
-import { injectInstancePage } from '../instance-context'
 
 import { get_project_many } from '@/helpers/cache.js'
 import { clientLogo, noriskPackMods } from '@/helpers/studio-clients'
 import { showInstanceInFolder } from '@/helpers/utils.js'
+
+import { injectInstancePage } from '../instance-context'
 
 const props = defineProps<{
 	instanceId: string

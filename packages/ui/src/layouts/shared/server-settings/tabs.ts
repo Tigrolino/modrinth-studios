@@ -33,11 +33,11 @@ export interface ServerSettingsTabContext {
 	isAdmin: boolean
 	isShared: boolean
 	hideSupportFeatures: boolean
-	/** Modrinth Studios: self-hosted Pterodactyl server (no billing, sharing or Modrinth support). */
+	/** Sylvite: self-hosted Pterodactyl server (no billing, sharing or Modrinth support). */
 	isPterodactyl?: boolean
-	/** Modrinth Studios: no switchable loader (e.g. Pumpkin or a proxy on Pterodactyl). */
+	/** Sylvite: no switchable loader (e.g. Pumpkin or a proxy on Pterodactyl). */
 	noLoaderChoice?: boolean
-	/** Modrinth Studios: hosted on this PC; no Installation, Network or Advanced tabs. */
+	/** Sylvite: hosted on this PC; no Installation, Network or Advanced tabs. */
 	isLocal?: boolean
 }
 
